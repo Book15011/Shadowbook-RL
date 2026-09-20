@@ -12,6 +12,8 @@ function-level, with a dependency map — see **[`docs/PROJECT_ARCHITECTURE.md`]
 `docs/TRACK_STATUS.md` carries the full chronological working log behind it; `docs/reports/`
 holds every per-track detail report.
 
+Open review findings (suspected or confirmed, not yet fixed) are tracked in [`docs/REVIEW_LOG.md`](docs/REVIEW_LOG.md).
+
 ## What it looks like
 
 Same episode (seed, day, order quantity, arrival price) run twice — once with frozen L3
