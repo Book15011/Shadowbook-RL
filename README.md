@@ -25,7 +25,7 @@ arms, not a cherry-picked one:
 </tr>
 <tr>
 <td align="center"><em>Frozen L3, unsteered — fills in 39 ticks at a flat price</em></td>
-<td align="center"><em>Under L2's policy — front-loads, throttles down, finishes over 218 ticks</em></td>
+<td align="center"><em>Under L2's policy — throttled participation targets, finishes over 218 ticks</em></td>
 </tr>
 </table>
 

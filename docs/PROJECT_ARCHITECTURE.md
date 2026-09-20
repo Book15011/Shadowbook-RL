@@ -407,6 +407,25 @@ map for participation would discard the schedule's own built-in monotonic struct
 exactly what `tests/test_wrappers.py::test_apply_l2_action_participation_multiplier_scales_
 twap_not_1to1` pins down.
 
+**What `l2_target_slice_ratio` means — and what it does not** (easy to misread). `twap_baseline`
+is `ticks_elapsed / horizon_ticks` (`_twap_schedule_baseline`, `wrappers.py:108`): a
+**cumulative** schedule fraction, 0→1 over the episode, *not* a per-slice amount. The override is
+set once per 50-tick window (`wrappers.py:289`) and is exactly 0 at the first decision (tick 0),
+so the participation multiplier has no effect on the target for the first window; a held 2.0
+multiplier only reaches 1.0 once the baseline reaches 0.5 (tick 1500 of 3000). It is also only an
+**observation feature** (idx 15, consumed in `_build_obs()`): nothing in `LOBExecutionEnv.step()`
+sizes or caps orders from it, so "2x cap" language is wrong — L3 merely sees it and reacts.
+
+**L3 never saw `l2_urgency` vary in training (untested hazard).** `train_l3.py` builds a plain
+`LOBExecutionEnv` (no wrapper, no `l2_urgency` argument), so idx 16 held the 0.5 default on every
+training tick; the frozen `VecNormalize` therefore stores mean 0.5 / variance 1.2e-10 for it (and
+variance ≈1e-10 for idx 17/18, the L1 stubs). Under `normalize_obs` (divisor ≈1e-4, clip ±5), any
+urgency ≠ 0.5 that `FrozenL3Wrapper` writes becomes ±5 — a saturated out-of-distribution input
+whose effect on L3 is *undetermined*, not "ignored". Idx 15, by contrast, varied during L3's
+training (variance 0.071). Whether this contributes to L2's negative result is **an untested
+hypothesis** — no run has clamped urgency to 0.5. See the final report's §7 (limitations) and §8
+(the proposed ablation); §8 below lists it as a known issue.
+
 **Four corrections made during implementation, each with its own regression test** — worth
 knowing before touching this file again:
 
@@ -1897,6 +1916,15 @@ check the process list).
   `apply_diff()` should genuinely own gap-detection (a real design change) or whether the test's
   premise should be corrected to exercise `L2CaptureDaemon._apply_event()` instead, which already
   has the right logic.
+- **L2's `urgency` action is out-of-distribution for the frozen L3 (possible cause of L2's
+  negative result — untested).** L3 was trained with obs idx 16 (`l2_urgency`) constant at 0.5, so
+  its `VecNormalize` variance for that dimension is ~1e-10 and any other urgency saturates to ±5
+  at inference (same for idx 17/18, `l1_risk_score`/`l1_confidence`). In the final L2's
+  validation decisions, 81% of urgency values fall below 0.5 and 19% above, so L3 sees a nearly
+  binary ±5 signal. Not proven to matter; the check is an urgency-fixed-at-0.5 ablation (eval-time
+  clamp first, then a participation-only L2 if it moves the result), described in the final
+  report's §8. A proper fix would randomize urgency during L3's own training. See §4.1
+  (`FrozenL3Wrapper`) for the mechanism and the final report's §7 for the numbers.
 - **Dependency list drift**: `pyproject.toml` doesn't declare `matplotlib` (used by
   `scripts/replay_episode.py`) or `scipy` (used throughout the eval/analysis layer), both
   present and load-bearing in the real `.venv`. `scikit-learn==1.9.0` *is* declared (added

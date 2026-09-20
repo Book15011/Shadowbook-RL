@@ -306,7 +306,9 @@ execution quality.
 Six explanations, six real tests, six eliminations. What remains is the plain conclusion: **in
 this environment, at this cadence, with this action space, L2 steering does not have an
 exploitable edge over an unsteered, frozen L3** — not because any one identifiable thing was
-broken, but because none of the things that plausibly could have been broken, were, once checked.
+broken, but because none of the six things tested were, once checked. One further candidate, L2's
+urgency output reaching L3 as an out-of-distribution input, was identified only after these six
+tests and has **not** been tested; it is a hypothesis, not a finding (Section 7).
 
 *Illustrative figures* (`docs/reports/figures/`, same seed run twice — once unsteered, once under
 L2's final policy — same day, quantity, and arrival price both times, a near-median outcome for
@@ -317,12 +319,25 @@ decision individually labeled with its exact chosen value — under the `_price.
 and `_steering.png` suffixes of the same two base names.
 
 The unsteered run fills the entire order in 39 ticks at a flat price (IS=+1.03bps); L2's policy
-takes a very different path — front-loads aggressively (participation multiplier at its 2.0
-ceiling for the first 50 ticks: D1 in the price/steering figures below), throttles down to 0.21x
-by D2, then 0.33x and 0.70x at D3/D4, and finishes over 218 ticks while the market moves through a
-real drawdown (IS=+1.04bps). Two visibly different execution strategies, statistically the same
-outcome — a visual version of Section 5's central finding. These two episodes are illustrative of
-mechanism, not representative of the aggregate — Section 2's n=500 tables are the actual evidence.
+takes a very different path and finishes over 218 ticks while the market moves through a real
+drawdown (IS=+1.04bps). Its five decisions (D1–D5 in the price/steering figures below) chose
+participation multipliers of 1.99, 0.21, 0.33, 0.70 and 0.66.
+
+Two points about how to read those numbers. **D1's near-2.0 multiplier did not front-load
+anything.** The multiplier scales the env's *cumulative* on-schedule TWAP fraction
+(`ticks_elapsed / horizon_ticks`, `src/envs/wrappers.py:108`, override set at `:289`), which is
+exactly 0 at tick 0 — so L3 saw a target of 0.0 for the entire first 50-tick window whatever
+the multiplier was (pinned by `tests/test_wrappers.py::test_apply_l2_action_participation_
+multiplier_scales_twap_not_1to1`). And that target is only an observation feature: nothing in
+`LOBExecutionEnv.step()` sizes or caps child orders from it. **Separately, L2's urgency was
+0.006–0.054 at all five decisions**, far from the constant 0.5 L3 was trained with — an input
+the frozen L3's normalizer maps to its saturation clip (Section 7). This project has not
+isolated whether the slower 218-tick path comes from the throttled participation targets, the
+saturated urgency input, or both.
+
+Two visibly different execution strategies, statistically the same outcome — a visual version of
+Section 5's central finding. These two episodes are illustrative of mechanism, not representative
+of the aggregate — Section 2's n=500 tables are the actual evidence.
 
 ![L2's steering decisions, one at a time, seed 5000167](figures/l2_replay_l2v3steered_seed5000167_steering.png)
 *Every one of L2's 5 decisions in this episode, with the exact participation-rate multiplier and
@@ -426,7 +441,33 @@ Worth stating on their own because they generalize past this specific project.
   its own analogous ratio every tick** (`LOBExecutionEnv._compute_l2_target_slice_ratio()`,
   `src/envs/lob_execution_env.py:946-957`, called every tick via `_build_obs()`). This is a real,
   precisely located difference between how L3 is trained/evaluated standalone and how it behaves
-  wrapped under L2 — its practical impact was not separately quantified in this project.
+  wrapped under L2 — its practical impact was not separately quantified in this project. (What
+  that target *means* is also easy to misread: `l2_target_slice_ratio` is a **cumulative**
+  schedule fraction, 0→1 over the episode — not a per-slice amount — and it is only an
+  observation feature for L3; nothing in `step()` sizes or caps orders from it.)
+- **L2's urgency output reaches L3 as a saturated, out-of-distribution input — a possible,
+  untested contributor to L2's negative result.** L3 was trained by `train_l3.py` with no L2
+  wrapper: `make_env` builds a plain `LOBExecutionEnv` and never passes `l2_urgency`, which
+  defaults to 0.5 (`src/envs/lob_execution_env.py:329`) and is never reassigned inside the env —
+  so observation idx 16 was exactly 0.5 on every tick of L3's training. The frozen checkpoint's
+  saved `VecNormalize` statistics confirm it (`models/l3_frozen_backup/l3_vecnormalize_frozen.pkl`:
+  idx 16 mean 0.5, variance 1.2e-10). Normalization divides by `sqrt(var + 1e-8)` ≈ 1e-4 and
+  clips at ±5, so any urgency that L2 emits away from 0.5 — 0.51 as much as 0.9 — is mapped to
+  +5, and anything below 0.5 to −5. `FrozenL3Wrapper` feeds L3 through exactly this normalizer
+  (`src/envs/wrappers.py:299`). This is **not** "L3 learned to ignore urgency": an input that
+  never varied during training gives the network no gradient signal about what to do with it, so
+  its effect at run time is undetermined — possibly near zero, possibly large in an arbitrary
+  direction — not zero by construction. In practice L3 receives an almost binary signal: in the
+  final L2 checkpoint's validation decisions (n=15,537, `models/l2_diagnostics_l2v3final_val_
+  actions.csv`) 80.9% of urgency values are below 0.499, 19.0% above 0.501, and 0.08% within
+  0.001 of 0.5. The same mechanism applies to idx 17/18 (`l1_risk_score`, `l1_confidence`, both
+  variance ≈1e-10), which reinforces the L1 out-of-distribution point above. By contrast,
+  idx 15 (`l2_target_slice_ratio`) did vary during L3's training (variance 0.071), so L3 did learn
+  to respond to it. **Status: hypothesis.** No run in this project has clamped urgency to 0.5 —
+  the TWAP-passthrough arm holds *both* multiplier=1 and urgency=0.5, which is the unsteered
+  baseline, not this ablation — so whether the urgency channel contributes to L2's negative
+  result, or is inert, is unknown. It is not proven to matter, and the six eliminations in
+  Section 5 are unaffected by it.
 - **The test split was never spent, deliberately, on either track.** One L2 test-split
   confirmation run was pre-registered before execution (committed before the code that would run
   it, specifically so its terms couldn't be adjusted after seeing a result) and launched once — but
@@ -452,6 +493,13 @@ high-volatility/crash regimes, would directly test the open question this projec
 could not answer: does any of this generalize beyond calm markets? Given six other explanations
 were checked and eliminated (Section 5), regime coverage is the remaining, untested, and most
 promising lever — not a new reward, not more training budget, and not a bigger LLM.
+
+The cheapest untested item is the urgency channel (Section 7): re-run the n=500 paired evaluation
+of the existing L2 checkpoint with urgency forced to 0.5 at inference (participation unchanged),
+and, if that moves the result, retrain L2 with urgency fixed at 0.5 (participation-only action
+space). A tie or loss under that ablation would argue against urgency as a cause; a gain would support
+the hypothesis and motivate retraining L3 with urgency randomized during its own training so it
+actually learns what the input means. Neither run has been done — the outcome is unknown.
 
 One secondary item, lower priority but cheap given the infrastructure already built: replicate the
 strongest single result (l2v2's pre-divergence checkpoint, or the gamma=0.983 stability finding)
