@@ -6,6 +6,10 @@ claim to be checked, not a conclusion, unless its status says so. Newest entries
 **Status values:** `suspected` (seen, not verified) · `confirmed` (verified) · `fixed` · `rejected`
 (checked and ruled out; keep the entry so it is not re-raised).
 
+**Process:** current phase is capture only — log every suspected issue as it's found, don't
+verify or fix yet. Running each entry's "How to check" and updating status is a separate,
+later phase.
+
 For the older, unstructured list of code-level debt see §8 of
 [`PROJECT_ARCHITECTURE.md`](PROJECT_ARCHITECTURE.md).
 
