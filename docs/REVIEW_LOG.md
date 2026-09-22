@@ -219,3 +219,39 @@ choices, the weights it uses, and the upstream fill-simulation signals (`_estima
 - **How to check:** compute the real median (and spread) of the gap between consecutive ticks in
   a day file, directly from the archive's own timestamps.
 - **Date found:** 2026-09-23
+
+## R-010 · Reward-signal balance for L3 — never checked directly
+
+- **Status:** open question, not a confirmed defect
+- **Where:** `scripts/analyze_l2_reward_components.py` (`_install_capture`, lines 41-113, the
+  monkeypatch that intercepts `lob_execution_env`'s local `step_reward` name binding — module
+  docstring lines 1-16 explain why a name-binding patch, not a call-site edit, is required);
+  `src/envs/l2_reward.py` docstring (states the measured figures and how they were produced);
+  `docs/reports/PROJECT_FINAL_REPORT.md:237-249`; `docs/reports/l2_reward_redesign_proposal.md:
+  13-15,255`; `src/envs/reward.py` (`RewardWeights.zeta: float = 0.06` default); `src/envs/
+  lob_execution_env.py:1193` (L3's own `step_reward()` call site, unmodified by `l2_reward.py`).
+- **What we saw:** `analyze_l2_reward_components.py` measured that **r_stale was 85.6% of L2's
+  old (pre-redesign) net reward and terminal IS was 6.9%**, over 100 real val episodes — this
+  measurement triggered the `l2_reward.py` potential-based redesign. Important nuance: that
+  figure comes from `FrozenL3Wrapper` summing **L3's own raw `step_reward()`** over each 50-tick
+  L2 decision window, on a *frozen* L3 checkpoint's eval rollouts — it is technically a
+  decomposition of the same components L3 trains on, but run post-hoc on frozen-policy eval
+  episodes at L2's window cadence, not on L3's own training rollouts. **No decomposition has been
+  run against L3's own training process**, and L3 still trains on the unmodified six-component
+  `step_reward()` (`l2_reward.py`'s own docstring: "This is NOT L3's reward — `src/envs/reward.py`'s
+  own `step_reward()` is completely untouched by this file").
+- **Rough scale check** (not a measurement, an order-of-magnitude sanity check): at the default
+  `zeta=0.06` and a mid-episode normalized staleness of ~0.5, `r_stale` accrues roughly
+  -0.03/tick; summed over a substantial fraction of a 3,000-tick episode this reaches the tens of
+  reward units, against a terminal `kappa=1.0 * IS_total_bps` term that is typically single-digit
+  bps — the same order-of-magnitude imbalance as the measured L2 figures, but not independently
+  re-measured for L3's own training distribution.
+- **Possible effect:** if L3's PPO training is dominated by shaping terms (`r_stale` chief among
+  them) in the same proportion, its policy gradient may be shaped mostly by staleness avoidance
+  rather than by the terminal IS objective it is ultimately evaluated on — the same wrong-reward-
+  balance problem `l2_reward.py` was built to fix for L2, left unaddressed for L3.
+- **How to check:** run the same component decomposition directly against L3 training/eval
+  episodes — the monkeypatch pattern already in `analyze_l2_reward_components.py` intercepts
+  `lob_execution_env`'s local `step_reward` binding and can be pointed at plain (unwrapped)
+  `LOBExecutionEnv` rollouts instead of `FrozenL3Wrapper`'s L2-window aggregation.
+- **Date found:** 2026-09-23
