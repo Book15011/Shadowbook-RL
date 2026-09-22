@@ -61,3 +61,26 @@ For the older, unstructured list of code-level debt see §8 of
 - **How to check:** already confirmed by code and test. To size the impact: paired eval with the
   D1 multiplier forced to 0.0 vs 2.0, same seeds; window-1 targets should be identical.
 - **Date found:** 2026-09-21
+
+## R-004 · r_inv's `dt` is a constant tick length, not time remaining to the deadline
+
+- **Status:** open question, not a defect
+- **Where:** `src/envs/reward.py` (`step_reward`, `r_inv = -w.lam * (1 + max(0, l1_risk_score)) *
+  (qty_remaining / qty_total) ** 2 * dt`); `src/envs/lob_execution_env.py:1197` (call site,
+  `dt=self.tick_interval_s`); `:320` (`tick_interval_s: float = 0.1`, constructor default)
+- **What we saw:** `dt` is `tick_interval_s`, a fixed constructor constant (default 0.1s) that is
+  the same on every tick of every episode — it is real time-per-tick, not time-remaining-in-
+  episode. So the per-tick inventory penalty scales with `qty_remaining` alone; it does not grow
+  as the horizon deadline approaches. Only the terminal opportunity-cost term
+  (`compute_implementation_shortfall`'s `is_opp_bps`, `(1 - fill_ratio) * side * (terminal_mid -
+  arrival) / arrival * 1e4`, added once at episode end) actually punishes running out of time —
+  and it lands up to 3,000 ticks after the behaviour that caused it.
+- **Possible effect:** no per-tick incentive to accelerate as the deadline nears; whatever
+  deadline-awareness exists is carried entirely by the single terminal opportunity-cost term,
+  credit-assigned very late (up to the full 3,000-tick horizon) back to earlier inaction.
+- **How to check:** open question, not yet a check to run. First: search `docs/reports/` and
+  `docs/architecture_spec.md` for whether a time-scaled or deadline-aware inventory penalty (e.g.
+  `dt` replaced by ticks-remaining-normalized, or a term that grows near the horizon) was ever
+  considered or tried. If not found, this is a new candidate reward change, not a re-check of
+  discarded work.
+- **Date found:** 2026-09-23
