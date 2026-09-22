@@ -88,3 +88,134 @@ For the older, unstructured list of code-level debt see §8 of
   considered or tried. If not found, this is a new candidate reward change, not a re-check of
   discarded work.
 - **Date found:** 2026-09-23
+
+---
+
+## Reward function & its fill-simulation inputs (`src/envs/reward.py` and related)
+
+The five entries below (R-005–R-009) all concern `reward.py`'s `step_reward()` — its own design
+choices, the weights it uses, and the upstream fill-simulation signals (`_estimate_trade_volume`,
+`update_queue`, `tick_interval_s`) it's computed from.
+
+## R-005 · `r_queue` design questions (possible double-count, off-book charge, queue-inflation input)
+
+- **Status:** open design questions, not confirmed defects
+- **Where:** `src/envs/reward.py` `step_reward()` r_queue branch (`canceled_via_market` at line
+  309, flat `r_queue -= w.beta` at line 312, `r_queue -= w.gamma * (1.0 - queue_ahead_at_cancel /
+  queue_at_level)` at lines 319 and 339 for both cancel paths) and the `r_slip` accumulation
+  earlier in the same function; `src/envs/matching_engine.py:61-77` (`update_queue`, the source
+  of `queue_ahead_at_cancel`/`q_ahead`).
+- **What we saw:**
+  (a) MARKET's flat `-beta` may double-count: crossing the spread already worsens the fill price,
+      which `r_slip` already prices per-fill. `-beta` looks like it exists mainly to stop MARKET
+      dominating CANCEL_AND_REPLACE (module docstring, EXPERIMENTAL ADDITION 3).
+  (b) Off-book placements (`q_ahead=0`) now pay the *maximum* abandonment penalty under the
+      EXPERIMENTAL ADDITION 4 direction (ratio = `1 - 0/queue_at_level` = 1, full `-gamma`), but
+      economically have near-zero real queue value. The module docstring documents this as an
+      accepted trade-off made specifically to close the off-book spam-replace loophole, not as an
+      overlooked side effect.
+  (c) The ratio depends on `q_ahead`, which `update_queue` advances using `v_cancel=0.0` always
+      (see R-006) — so queue position likely advances faster than real depth would, and `r_queue`
+      inherits that optimism through its input.
+- **Possible effect:** `r_queue` may over-penalize MARKET beyond what's economically justified,
+  may over-penalize economically-cheap off-book placements, and its magnitude is coupled to an
+  already-suspected optimistic queue signal (R-006). Direction and size of any net bias not
+  determined.
+- **How to check:** read `step_reward()`'s r_queue branch (done above) and check whether any run
+  varied `beta`/`gamma` from their defaults (0.5/0.3) — no CLI override exists for either in
+  `train_l3.py`'s argument parser (only `--reward-zeta`/`--reward-eta-replace` are exposed,
+  `train_l3.py:288,297`), so any variation would have been a hand-edited default, not yet checked
+  for in run history/configs.
+- **Date found:** 2026-09-23
+
+## R-006 · `v_cancel` is always 0 in the fill simulation
+
+- **Status:** suspected, root cause documented in the guide; downstream effect on results not
+  quantified
+- **Where:** `src/envs/lob_execution_env.py:1062` (`_estimate_trade_volume`, docstring notes
+  "v_cancel=0 in this adapter" — also lines 6, 32, 41, 47); call sites at `:814` and `:1135`
+  (`update_queue(..., v_cancel=0.0, ...)`); `src/envs/matching_engine.py:61-77` (`update_queue`'s
+  use of `v_cancel`).
+- **What we saw:** `_estimate_trade_volume` always passes `v_cancel=0.0` because the Bybit
+  snapshot archive cannot distinguish a cancel from a trade at the same price — every decrease in
+  resting depth between ticks is attributed entirely to trade volume, which advances the queue
+  ahead of the agent's own resting order.
+- **Possible effect:** resting limit orders (both L3's and, since TWAP also rests limit orders,
+  TWAP's) may advance through the queue and fill faster than a real market with actual
+  cancellations would allow — an optimistic-fill bias shared by both arms of every comparison in
+  this project, not unique to one policy.
+- **How to check:** read `_estimate_trade_volume` (done above); consider whether an external
+  trade tape could be joined to the Bybit snapshots to separate real trades from cancels at the
+  same price and re-derive `v_cancel` from that.
+- **Date found:** 2026-09-23
+
+## R-007 · Reward weights were never systematically swept
+
+- **Status:** open question, not a defect
+- **Where:** `src/envs/reward.py` `RewardWeights` dataclass (`alpha`, `lam`, `beta`, `gamma`,
+  `delta`, `kappa` — the Section 3.3 weights); `src/train/train_l3.py:288,297` (only `--reward-zeta`
+  and `--reward-eta-replace`, the two experimental-addition weights, have CLI override flags at
+  all).
+- **What we saw:** `alpha`, `lam`, `beta`, `gamma`, `delta`, `zeta` were set by judgment and by
+  reacting to measured checkpoint behaviour (per the module's own "EXPERIMENTAL ADDITION"
+  history), not by a systematic search. The six original Section 3.3 weights have no CLI-exposed
+  override mechanism in either training entry point — only `zeta`/`eta_replace` do.
+- **Possible effect:** if every L3 result in this project comes from one fixed weight set (modulo
+  the documented zeta/eta_replace probes), "L3 ties TWAP" may be partly a statement about these
+  particular weights rather than about the approach in general.
+- **How to check:** whether any sweep or ablation over the six non-CLI weights was ever run —
+  e.g. by hand-editing `RewardWeights` defaults between runs and checking run configs/logs for
+  evidence of that. Not yet checked.
+- **Date found:** 2026-09-23
+
+## R-008 · Passive placement only measured in the calm regime
+
+- **Status:** untested. Connects to the regime-coverage gap named in the final report's §8
+  conclusion.
+- **Where:** `scripts/replace_value_probe.py` (`PassivePolicy`, lines 41-60; offset sweep
+  `a_offsets = [-5, -4, -3, -2, -1, 0, 1]`, line 141; fixed `HORIZON_TICKS`, used at lines 101/137);
+  finding stated in `docs/reports/l3_replace_value_probe.md:171,329-332` ("40.4% is therefore a
+  structural ceiling for 'place once, then only HOLD,' not a point an [optimizer could improve on
+  without changing strategy]").
+- **What we saw:** no `PassivePolicy` configuration exceeds a 40.4% fill rate (offset=0),
+  described in the probe report as a structural ceiling, not a sweep gap — but measured entirely
+  on val's calm regime at the project's standard 3,000-tick horizon.
+- **Possible effect (open question):** does patient placement away from the touch become viable
+  in volatile conditions, or with a longer horizon, where price is more likely to return to the
+  resting level within the episode? Unknown either way.
+- **Proposed cheap test** (exploratory, training days, not a pre-registered result): reuse
+  `PassivePolicy` (hand-written, no model, no training, no GPU) across
+  - day pools: calm vs. high-volatility buckets, using the boundaries in
+    `models/l2_day_conditions_train.csv` (columns: `split, day, day_return_bps, abs_return_bps,
+    realized_vol_bps, mean_spread`) and the `env._files`-override pattern already used by
+    `scripts/eval_l2_bucketed.py` (`restrict_to_dates`, `bucket_dates`)
+  - `horizon_ticks`: 3000 vs. 9000
+  - the existing 7 passive offsets
+
+  Report fill rate and IS per cell. Never touch the test split.
+- **Before running, confirm:** (i) day files contain enough consecutive ticks for a 9,000-tick
+  episode, and (ii) nothing outside the policy assumes `horizon_ticks=3000` — the observation's
+  elapsed-time fraction (`lob_execution_env.py:956-957`, `ticks_elapsed / horizon_ticks`) is
+  itself horizon-generic, but that is only one call site and not an exhaustive check.
+- **Date found:** 2026-09-23
+
+## R-009 · `tick_interval_s=0.1` assumption unverified against real snapshot cadence
+
+- **Status:** unverified assumption
+- **Where:** `src/envs/lob_execution_env.py:320` (`tick_interval_s: float = 0.1` constructor
+  default); `:553-554` (`ticks_5s`/`ticks_60s` derived from it); `:1197` (`dt=self.tick_interval_s`,
+  the value `r_inv` uses); `src/data/l2_capture_daemon.py:76` (live capture stream is literally
+  named `depth@100ms` — the *live* capture path, not necessarily the same as the historical Bybit
+  snapshot archive actually used for training/eval).
+- **What we saw:** the environment assumes 0.1s per tick, which is what makes 3,000 ticks "~5
+  minutes" and 600 ticks "~60s" throughout the docs (e.g. `PROJECT_FINAL_REPORT.md:431`,
+  `PROJECT_ARCHITECTURE.md:68,773`). Whether 0.1s is only a constant used for reward scaling
+  (`dt`), or the archive's snapshots are actually confirmed to sit on a fixed 100ms grid, has not
+  been checked from the data itself.
+- **Possible effect:** `dt` feeds `r_inv` directly (`r_inv = -lam * (1 + max(0, l1_risk_score)) *
+  (qty_remaining/qty_total)**2 * dt`) — a mismatch between assumed and real tick spacing would
+  scale `r_inv` incorrectly relative to the other reward terms, and would also mean the "~60s"/"~5
+  minute" framing used throughout the docs is off by whatever the real ratio is.
+- **How to check:** compute the real median (and spread) of the gap between consecutive ticks in
+  a day file, directly from the archive's own timestamps.
+- **Date found:** 2026-09-23
