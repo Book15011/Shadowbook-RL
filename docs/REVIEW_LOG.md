@@ -35,6 +35,10 @@ For the older, unstructured list of code-level debt see §8 of
   checkpoint with urgency forced to 0.5 at inference, same seeds. No shift vs. the current L2
   → urgency is inert; a shift → the hypothesis has support.
 - **Date found:** 2026-09-21
+- **Check (2026-11-23):** premise re-verified live — idx 16 has mean 0.500000 and variance
+  1.2e-10 / 6.3e-11 / 6.2e-12 in the frozen, v1-step-2M and 20M-baseline `VecNormalize` files.
+  The probe (does L3 react?) is not run yet. **Fix direction chosen by the user:** retrain L3 with
+  urgency varying and tied to reward, bundled with the other L3-retrain fixes (REVIEW_PLAN.md).
 
 ## R-002 · Frozen L3 `VecNormalize` sample count is ~1.0M, not ~20M
 
@@ -89,6 +93,12 @@ For the older, unstructured list of code-level debt see §8 of
 ## R-003 · Cumulative target is 0 at tick 0, so L2's first decision cannot set a target
 
 - **Status:** confirmed (design limit); fix undecided
+- **Check (2026-11-23, impact sized from existing CSVs, read-only):** in
+  `models/l2_diagnostics_l2v3final_val_actions.csv` / `_episodes.csv` (final L2, n=500 val):
+  **6.0%** of L2 episodes end inside window 1 (exactly one L2 decision) — on those L2's
+  participation lever has no effect at all; 9.4% end within 2 windows, 17.2% within 5. Median
+  episode = 29 decisions (~1,450 ticks). D1's multiplier averaged 0.91, and 36% of D1 choices were
+  ≥ 1.5 — all of them inert.
 - **Where:** `src/envs/wrappers.py:108` (`_twap_schedule_baseline`), `:289` (override =
   `clip(baseline * participation_mult, 0, 1)`); pinned by
   `tests/test_wrappers.py::test_apply_l2_action_participation_multiplier_scales_twap_not_1to1`
@@ -106,7 +116,17 @@ For the older, unstructured list of code-level debt see §8 of
 
 ## R-004 · r_inv's `dt` is a constant tick length, not time remaining to the deadline
 
-- **Status:** open question, not a defect
+- **Status:** confirmed (behaviour) — L3 often fails to finish; that the missing deadline
+  pressure is the *cause* is not proven
+- **Check (2026-11-23, read-only):** (1) No prior consideration found: `grep` over `docs/`,
+  `docs/reports/` and `reward.py` finds only the `time_remaining_norm` *observation*, never a
+  time-scaled inventory penalty. (2) In `models/l2_diagnostics_l2v3final_val_episodes.csv`
+  (n=500 val, paired seeds): **15.0%** of frozen-L3 episodes (`twap_passthrough` arm) and 14.4% of
+  L2-steered episodes end below 95% filled (0.4% with zero fills), vs **2.0%** for `pure_twap`.
+  Mean fill 0.919 / 0.916 vs 0.996. Those unfinished episodes have a low *mean* IS (0.08 bps
+  passthrough) but carry **27% / 32%** of all |IS| — they add variance rather than average cost,
+  which lowers the power of every paired L2-vs-baseline test. 42 of the ~75 unfinished seeds are
+  shared between the two L3 arms.
 - **Where:** `src/envs/reward.py` (`step_reward`, `r_inv = -w.lam * (1 + max(0, l1_risk_score)) *
   (qty_remaining / qty_total) ** 2 * dt`); `src/envs/lob_execution_env.py:1197` (call site,
   `dt=self.tick_interval_s`); `:320` (`tick_interval_s: float = 0.1`, constructor default)
@@ -138,6 +158,11 @@ choices, the weights it uses, and the upstream fill-simulation signals (`_estima
 ## R-005 · `r_queue` design questions (possible double-count, off-book charge, queue-inflation input)
 
 - **Status:** open design questions, not confirmed defects
+- **Check (2026-11-23, partial, read-only):** `beta`/`gamma` were never varied:
+  `git log -S "beta: float"` / `-S "lam: float"` on `reward.py` return only `6e7fa4b`, and every L3
+  training log that prints its weights prints `RewardWeights()` (defaults). Measuring r_queue's
+  share of L3's reward needs a model run (shared with R-010) — not done. (c) now rests on R-006,
+  which is confirmed below.
 - **Where:** `src/envs/reward.py` `step_reward()` r_queue branch (`canceled_via_market` at line
   309, flat `r_queue -= w.beta` at line 312, `r_queue -= w.gamma * (1.0 - queue_ahead_at_cancel /
   queue_at_level)` at lines 319 and 339 for both cancel paths) and the `r_slip` accumulation
@@ -168,8 +193,27 @@ choices, the weights it uses, and the upstream fill-simulation signals (`_estima
 
 ## R-006 · `v_cancel` is always 0 in the fill simulation
 
-- **Status:** suspected, root cause documented in the guide; downstream effect on results not
-  quantified
+- **Status:** confirmed (mechanism; size only partly measured)
+- **Check (2026-11-23, read-only, no model):** standalone script (not in the repo) over three val
+  days (2025-07-16, -24, 08-01), every consecutive tick pair, both sides. Each size decrease the
+  env would call `v_trade` was classified as: at/through the touch (ambiguous), behind the touch
+  at both ticks (cannot be a trade → certain cancel), level gone while inside visible depth
+  (certain cancel), or level gone out of visible depth (env counts the whole level as traded).
+  For levels **within 5 ticks of the touch** (L3's offset range):
+
+  | Day | at touch (ambiguous) | behind touch (cancel) | gone in view (cancel) | out of view |
+  |---|---|---|---|---|
+  | 07-16 | 89.5% | 5.1% | 3.4% | 2.0% |
+  | 07-24 | 87.6% | 6.7% | 3.7% | 2.0% |
+  | 08-01 | 90.2% | 5.1% | 2.6% | 2.1% |
+
+  So **8–10%** of near-touch "trade" volume is certainly cancels and ~2% is out-of-view guesses.
+  The at-touch share can't be split without a trade tape: the only tape on disk is Binance
+  2021-08-10…2021-10-11, no overlap. Rough indication only, not verified: near-touch decreases
+  sum to 0.63–1.24M BTC/day (both sides), which looks several times larger than plausible daily
+  traded volume — so most at-touch decreases are probably cancels too. Exact sizing needs Bybit's
+  public trade archive for these days (download not yet done). Book depth is 20 sparse levels per
+  side (~$5–12 deep), so levels leave view often even without price moving.
 - **Where:** `src/envs/lob_execution_env.py:1062` (`_estimate_trade_volume`, docstring notes
   "v_cancel=0 in this adapter" — also lines 6, 32, 41, 47); call sites at `:814` and `:1135`
   (`update_queue(..., v_cancel=0.0, ...)`); `src/envs/matching_engine.py:61-77` (`update_queue`'s
@@ -202,7 +246,10 @@ choices, the weights it uses, and the upstream fill-simulation signals (`_estima
 
 ## R-007 · Reward weights were never systematically swept
 
-- **Status:** open question, not a defect
+- **Status:** confirmed as stated (a scoping fact, not a defect)
+- **Check (2026-11-23, read-only):** no committed change to any of the six defaults (see R-005);
+  L3 logs that print weights show defaults only; the "gamma ablation" in the docs is L2's SAC
+  discount factor, not the reward weight `gamma`. No reward-weight sweep or ablation found.
 - **Where:** `src/envs/reward.py` `RewardWeights` dataclass (`alpha`, `lam`, `beta`, `gamma`,
   `delta`, `kappa` — the Section 3.3 weights); `src/train/train_l3.py:288,297` (only `--reward-zeta`
   and `--reward-eta-replace`, the two experimental-addition weights, have CLI override flags at
@@ -223,6 +270,10 @@ choices, the weights it uses, and the upstream fill-simulation signals (`_estima
 
 - **Status:** untested. Connects to the regime-coverage gap named in the final report's §8
   conclusion.
+- **Check (2026-11-23, preconditions only):** both met — day files hold ~864,000 ticks, far more
+  than 9,000; `3000` appears in `src/` only as defaults (`lob_execution_env.py:318`,
+  `train_l2.py:565`). The probe itself is not run yet, and its passive fill rates are exactly
+  what R-006 inflates, so it should run after R-006 is fixed or sized.
 - **Where:** `scripts/replace_value_probe.py` (`PassivePolicy`, lines 41-60; offset sweep
   `a_offsets = [-5, -4, -3, -2, -1, 0, 1]`, line 141; fixed `HORIZON_TICKS`, used at lines 101/137);
   finding stated in `docs/reports/l3_replace_value_probe.md:171,329-332` ("40.4% is therefore a
@@ -252,7 +303,11 @@ choices, the weights it uses, and the upstream fill-simulation signals (`_estima
 
 ## R-009 · `tick_interval_s=0.1` assumption unverified against real snapshot cadence
 
-- **Status:** unverified assumption
+- **Status:** rejected (verified 2026-11-23 — the archive really is on a 100 ms grid)
+- **Check (2026-11-23, read-only):** `diff(ts)` on three val days (2025-07-16, -24, 08-01):
+  864,000–864,003 rows per 24 h; median 100 ms, p1–p99 96–104 ms, mean 100.0 ms, max 201 ms,
+  at most one gap > 200 ms per day, none > 1 s, no non-increasing timestamps. `tick_interval_s=0.1`
+  and the "~5 min"/"~60 s" framing are correct.
 - **Where:** `src/envs/lob_execution_env.py:320` (`tick_interval_s: float = 0.1` constructor
   default); `:553-554` (`ticks_5s`/`ticks_60s` derived from it); `:1197` (`dt=self.tick_interval_s`,
   the value `r_inv` uses); `src/data/l2_capture_daemon.py:76` (live capture stream is literally
@@ -337,3 +392,11 @@ choices, the weights it uses, and the upstream fill-simulation signals (`_estima
   if needed, a fixed-action grid through `FrozenL3Wrapper` to bound the IS range L2 could reach.
   Detail in REVIEW_PLAN.md.
 - **Date found:** 2026-11-23
+- **Check (2026-11-23, premise only):** `pytest tests/test_l2_reward.py` — the first 6 of 7 tests
+  passed, including `test_potential_is_shaping_telescopes_exactly_on_real_episodes` (5 real val
+  seeds, frozen L3). So L2's reward does sum to terminal IS: the reward fix is in place, and the
+  tie is not a reward problem. The 7th test (`…scale_is_sane…`, a printed scale comparison,
+  "not a pass/fail correctness gate" per its docstring) was cut off by the run's 25-minute
+  timeout. In the existing val actions L2 does use its range: urgency is below 0.499 on 80.9% of
+  decisions and above 0.501 on 19.0%; the multiplier sits at its 2.0 cap on 2.1% and near 0 on
+  3.1%. The sensitivity probe (does L3 react?) is not run yet.

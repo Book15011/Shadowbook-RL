@@ -26,6 +26,35 @@ Shorthand used below:
 
 ---
 
+## Status after the read-only pass (2026-11-23)
+
+Approach agreed with the user: **verify everything first, then design fixes together**, because
+several entries overlap and four of them would each need an L3 retrain on their own.
+
+| Entry | Result | Still needed |
+|---|---|---|
+| R-001 | Premise confirmed (idx 16 constant 0.5 in all three L3 VecNormalize files) | Sensitivity probe (model run) — tells us how far existing L2 results are contaminated |
+| R-002 | **Rejected** | — |
+| R-003 | Confirmed; 6% of episodes end in window 1 | — |
+| R-004 | Behaviour confirmed: L3 leaves 15% of episodes < 95% filled (TWAP 2%) | Cause not proven |
+| R-005 | (a) weights never varied | r_queue share (model run, with R-010) |
+| R-006 | Mechanism confirmed: 8–10% of near-touch "trades" are certain cancels | Bybit trade tape to size the at-touch share (download) |
+| R-007 | Confirmed as stated | — |
+| R-008 | Preconditions met | Probe (after R-006) |
+| R-009 | **Rejected** | — |
+| R-010 | Not run | Component decomposition (model run) |
+| R-011 | Premise: see R-011 entry | Sensitivity probe (shared with R-001) |
+
+**Decision (user, 2026-11-23):** for R-001/R-011, take the **proper fix — retrain L3** with
+urgency and target varying during training *and* tied to its reward (randomising inputs alone
+would just teach L3 to ignore them), rather than the cheap L2-only fix. Because it is long, plan
+it carefully and do it **once**, bundled with every other fix that needs an L3 retrain:
+R-006 (fill simulation), R-004 (deadline pressure), R-003 (end-of-window target), and R-010/R-005
+if their checks say real. Then retrain L2 on the new frozen L3. The bundle's design (especially
+reward shape and weights) is a judgment call to agree before any run (CLAUDE.md rule 7).
+
+---
+
 ## Ranking
 
 Scored on two axes: cost of Stage 1 (lower is better) and impact if real (how much recorded
