@@ -13,6 +13,9 @@ later phase.
 For the older, unstructured list of code-level debt see §8 of
 [`PROJECT_ARCHITECTURE.md`](PROJECT_ARCHITECTURE.md).
 
+**Verify/fix plan** for every entry, with a ranking by cost to verify and impact if real:
+[`REVIEW_PLAN.md`](REVIEW_PLAN.md). Nothing in that plan has been run yet.
+
 ---
 
 ## R-001 · L2 urgency is out-of-distribution for the frozen L3
@@ -47,6 +50,14 @@ For the older, unstructured list of code-level debt see §8 of
   checkpoints' `.pkl` files; check `train_l3.py`'s save/resume code and the training logs for the
   total timesteps and `n_envs`, and whether `VecNormalize` is re-created on resume.
 - **Date found:** 2026-09-21
+- **Note (2026-11-23, re-raised; not yet verified):** the same issue was raised again as "~1.0M
+  samples despite a 20M-step run, never investigated" — this entry already covers it, so no
+  duplicate was added. While planning, a likely benign explanation turned up in the docs (not
+  checked against the files yet): `docs/reports/l3_frozen_handoff.md` says the frozen checkpoint
+  is **Arm A**, a *weights-only* warm start (`--warm-start-weights`, which builds a fresh
+  `VecNormalize` per `train_l3.py`'s own help text) from v1's step-2,000,000 checkpoint, then
+  trained **1,000,000** further steps. If that holds, ~1.0M is the expected count and the "20M"
+  premise is wrong. Status stays `suspected` until the read-only check in REVIEW_PLAN.md is run.
 
 ## R-003 · Cumulative target is 0 at tick 0, so L2's first decision cannot set a target
 
@@ -148,6 +159,19 @@ choices, the weights it uses, and the upstream fill-simulation signals (`_estima
   trade tape could be joined to the Bybit snapshots to separate real trades from cancels at the
   same price and re-derive `v_cancel` from that.
 - **Date found:** 2026-09-23
+- **Note (2026-11-23, re-raised; status unchanged: suspected):** raised again as "every decrease
+  in resting size counts as a trade, including other traders' cancels, so limit orders fill
+  faster and more often than reality, for both L3 and TWAP" — same issue, no duplicate added.
+  Two further observations from reading the code while planning, neither verified against data:
+  (a) `_estimate_trade_volume` (`lob_execution_env.py:1062-1069`) has no check that the resting
+  price is at the touch, so decreases at a level *behind* the best price — which cannot be
+  trades unless price traded through it — still advance the queue and can fill the order;
+  (b) `TickView.qty_at_price` returns `0.0` when the price is not among the snapshot's visible
+  levels (`:164-166`), so if the market moves *away* and the resting level drops out of visible
+  depth, the whole previous level size is counted as trade volume — a possible fill on a level
+  the market just left. The TWAP shadow path (`:810-814`) uses the same estimator, so it shares
+  both. Binance futures trades for overlapping dates are already on disk (`data/raw/trades/`), a
+  different venue from the Bybit snapshots, so usable only as a rough upper bound.
 
 ## R-007 · Reward weights were never systematically swept
 
@@ -255,3 +279,34 @@ choices, the weights it uses, and the upstream fill-simulation signals (`_estima
   `lob_execution_env`'s local `step_reward` binding and can be pointed at plain (unwrapped)
   `LOBExecutionEnv` rollouts instead of `FrozenL3Wrapper`'s L2-window aggregation.
 - **Date found:** 2026-09-23
+
+---
+
+## R-011 · L2's two levers may be too weak for any L2 policy to beat the unsteered baseline
+
+- **Status:** suspected, untested
+- **Where:** `src/envs/wrappers.py:97-98` (`L2_ACTION_LOW = [0.0, 0.0]`, `L2_ACTION_HIGH =
+  [2.0, 1.0]`), `:288-290` (target = `clip(twap_baseline * participation_mult, 0, 1)`; urgency
+  passed straight through); `src/envs/lob_execution_env.py:946-957`
+  (`_compute_l2_target_slice_ratio`, default = `ticks_elapsed / horizon_ticks`), `:999-1000`,
+  `:1029` (obs idx 15/16); `src/envs/l2_reward.py` (potential-based terminal-IS reward);
+  `src/train/train_l3.py` (`make_env`, no L2 wrapper). Related: R-001, R-003.
+- **What we saw:** L2's reward was redesigned so that it telescopes exactly to
+  `-kappa * terminal_IS_bps` (`l2_reward.py` docstring, pinned by `tests/test_l2_reward.py`'s
+  telescoping test) — i.e. L2 is now trained 100% on the metric it is judged by — yet the final
+  L2 still only ties or loses to frozen L3 unsteered at n=500 (README; final report §5). Both of
+  L2's levers reach L3 **only as observation features**: `step()` never sizes or caps orders from
+  the target (R-003), and urgency is idx 16. During L3's own training neither feature ever moved
+  independently: idx 16 was constant 0.5 (R-001), and idx 15 was always exactly
+  `ticks_elapsed / horizon_ticks`, i.e. a copy of elapsed time. So L3 has never been rewarded for
+  responding to either one. On top of that the multiplier is capped at 2.0 and has zero effect at
+  tick 0 (R-003).
+- **Possible effect:** if L3's actions barely change across the full lever range, no L2 policy —
+  however well rewarded — can steer execution enough to beat the baseline, and L2's tie is a
+  property of the interface, not of L2's learning. If L3 does respond, the tie points elsewhere
+  (L2's learning, data, or the noise floor).
+- **How to check:** inference-only sensitivity probe on the frozen L3 (perturb obs idx 15 and 16
+  across their full reachable range on recorded trajectories, measure action change), then, only
+  if needed, a fixed-action grid through `FrozenL3Wrapper` to bound the IS range L2 could reach.
+  Detail in REVIEW_PLAN.md.
+- **Date found:** 2026-11-23
