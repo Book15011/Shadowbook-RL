@@ -33,7 +33,7 @@ work it would invalidate or explain).
 
 | Rank | Entry | Stage 1 cost | Impact if real | Prior (my read) |
 |---|---|---|---|---|
-| 1 | **R-002** VecNormalize count | ~10 min, read-only (checksums, one log, pickle reads) | Very high — every L3 and L2 eval uses this pkl | Likely false alarm (see entry) |
+| 1 | ~~**R-002** VecNormalize count~~ | ~10 min, read-only (checksums, one log, pickle reads) | Very high — every L3 and L2 eval uses this pkl | **Done 2026-11-23: rejected** (false alarm) |
 | 2 | **R-006** v_cancel = 0 | ~1 h, read-only data analysis, CPU, no model | Very high — biases every fill in every result, both arms; feeds R-005/R-008 | Likely real; size unknown |
 | 3 | **R-011 + R-001** L2 levers / urgency OOD | ~1 h, inference-only probe on recorded obs (one shared probe covers both) | High — would explain the project's headline L2 negative result | Plausible |
 | 4 | **R-009** tick interval | ~15 min, one timestamp column | Medium — r_inv scale, "~5 min" framing, time features | Unknown |
@@ -84,6 +84,10 @@ answer. R-005 reuses R-010's capture tooling. R-003 is a special case of R-011.
 - Invalidates: all L2 results (A or B); with B also the frozen L3 and all L3 results.
 
 ## R-002 · Frozen L3 `VecNormalize` sample count is ~1.0M, not ~20M
+
+> **Result (2026-11-23): false alarm → `rejected`.** Stage 1 was run exactly as below; every
+> check came back on the false-alarm side. Evidence is in REVIEW_LOG.md R-002. Stage 2 is not
+> needed. **Next: R-006.**
 
 **Stage 1 — Verify** (read-only, no GPU, ~10 min)
 1. Live `sha256sum` of `models/l3_frozen_backup/l3_vecnormalize_frozen.pkl` and

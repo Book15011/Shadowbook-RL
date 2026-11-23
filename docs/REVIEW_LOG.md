@@ -38,7 +38,8 @@ For the older, unstructured list of code-level debt see §8 of
 
 ## R-002 · Frozen L3 `VecNormalize` sample count is ~1.0M, not ~20M
 
-- **Status:** suspected, not investigated
+- **Status:** rejected (verified 2026-11-23 — the count is correct for the run that produced the
+  file; see "Verification" below)
 - **Where:** `models/l3_frozen_backup/l3_vecnormalize_frozen.pkl` (`obs_rms.count`)
 - **What we saw:** `obs_rms.count` = 1,003,528 while L3 was trained for ~20M steps. The count
   normally tracks env steps seen, so the stats may not cover the whole run.
@@ -58,6 +59,32 @@ For the older, unstructured list of code-level debt see §8 of
   `VecNormalize` per `train_l3.py`'s own help text) from v1's step-2,000,000 checkpoint, then
   trained **1,000,000** further steps. If that holds, ~1.0M is the expected count and the "20M"
   premise is wrong. Status stays `suspected` until the read-only check in REVIEW_PLAN.md is run.
+- **Verification (2026-11-23, read-only; computed live, not copied from docs):**
+  - *Pairing:* `sha256sum` — frozen pkl = `models/l3_vecnormalize_twap_ab_armA_control.pkl` =
+    `b459e177…`; frozen zip = `models/l3_executioner_v1_twap_ab_armA_control.zip` = `a5443e2a…`.
+    The two armA source files share the mtime `2026-08-21 23:09:09.236393768 +0800`, and the
+    log's last line saves both in one call.
+  - *Run length:* `logs/l3_train_twap_ab_armA_control.log` opens with "warm-started WEIGHTS ONLY
+    from models/l3_executioner_v1.zip (source checkpoint's num_timesteps=2000000, discarded --
+    VecNormalize is fresh …)" and its final `total_timesteps` is **1,003,520**.
+  - *Counts* (unpickled, `n_envs=8` in all three):
+
+    | File | `obs_rms.count` | `ret_rms.count` | Run's own steps |
+    |---|---|---|---|
+    | frozen (= Arm A) | 1,003,528 | 1,003,520 | 1,003,520 (fresh stats) |
+    | `v1_near_backup_step2M/…step2000000.pkl` | 2,000,008 | 2,000,000 | 2,000,000 (fresh stats, warm start from 20M) |
+    | `baseline_20M_backup/…20M.pkl` | 20,001,792 | 20,001,776 | 20,001,776 |
+
+    Every `ret_rms.count` equals its run's step count exactly (plus RunningMeanStd's 1e-4
+    epsilon). `obs_rms.count` is higher by 8 (one `reset()` of 8 envs) — 16 on the 20M run,
+    which had two starts: `logs/l3_train_full_run.log` ends at 1,748,992 steps and
+    `logs/l3_train_resume_from_1750000.log` resumes from `l3_ppo_1750000_steps.zip` to
+    20,001,776. Its stats carried across the resume (`VecNormalize.load`), not reset.
+  - *Conclusion:* ~1.0M is correct. The "~20M" premise was wrong: the frozen checkpoint is two
+    weights-only warm starts away from the 20M run (20M → v1 2M → Arm A 1M), and each warm start
+    rebuilt `VecNormalize` from zero by design. The weights were trained for the full 1M steps
+    under exactly these stats, so the eval-time normalization matches training. No results are
+    affected. R-001's idx-16 finding still holds (var 1.2e-10 here, 6.2e-12 in the 20M file).
 
 ## R-003 · Cumulative target is 0 at tick 0, so L2's first decision cannot set a target
 
