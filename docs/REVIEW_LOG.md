@@ -37,8 +37,22 @@ For the older, unstructured list of code-level debt see §8 of
 - **Date found:** 2026-09-21
 - **Check (2026-11-23):** premise re-verified live — idx 16 has mean 0.500000 and variance
   1.2e-10 / 6.3e-11 / 6.2e-12 in the frozen, v1-step-2M and 20M-baseline `VecNormalize` files.
-  The probe (does L3 react?) is not run yet. **Fix direction chosen by the user:** retrain L3 with
-  urgency varying and tied to reward, bundled with the other L3-retrain fixes (REVIEW_PLAN.md).
+  **Fix direction chosen by the user:** retrain L3 with urgency varying and tied to reward,
+  bundled with the other L3-retrain fixes (REVIEW_PLAN.md).
+- **Probe result (2026-11-23) → status: confirmed.** Scripts outside the repo, frozen L3,
+  deterministic, val, seeds from 5,000,000; harness validated against the recorded
+  `twap_passthrough` arm (500/500 seeds bit-identical IS). Full numbers under R-011.
+  - *L3 does react to urgency — it is not inert.* One-tick probe (50 episodes, 76,446 ticks, same
+    LSTM state): setting urgency to 0 or 1 changes L3's chosen action on **31–32% of ticks**
+    (order type on 6%), mean total-variation shift 0.06 / 0.13 / 0.11 on type / offset / size.
+  - *But the reaction is not directed.* Holding urgency at 0 or at 1 for whole episodes (500
+    paired seeds) changes the individual episode on 94–96% of seeds, yet mean IS moves by only
+    +0.12 / +0.15 bps vs neutral (paired t p = 0.39 / 0.27; Wilcoxon p = 0.023 / 0.21 — the one
+    low value doesn't survive correcting for the 12 tests run). If anything urgency acts backwards:
+    urgency 0 fills *more* (0.936 vs 0.919) and finishes sooner (1,511 vs 1,589 ticks), urgency 1
+    the opposite (descriptive only, not tested).
+  - So the hypothesis holds: every L2-steered result includes episode-level L3 behaviour
+    changes that nobody designed. They roughly cancel in the mean, which fits L2's tie.
 
 ## R-002 · Frozen L3 `VecNormalize` sample count is ~1.0M, not ~20M
 
@@ -163,6 +177,15 @@ choices, the weights it uses, and the upstream fill-simulation signals (`_estima
   training log that prints its weights prints `RewardWeights()` (defaults). Measuring r_queue's
   share of L3's reward needs a model run (shared with R-010) — not done. (c) now rests on R-006,
   which is confirmed below.
+- **Check (2026-11-23, model run, same harness as R-010):** at convergence r_queue is small:
+  **1.6%** of the frozen L3's net reward (1.4% of gross signal) over 100 val episodes. But under a
+  uniform-random policy (a rough stand-in for early training) it is the **largest** term: 65% of
+  net and gross signal. The frozen L3 has learned to almost never trigger it: MARKET is 0.01% of
+  its actions, with 0.06 MARKET-cancels and 1.31 replace-cancels per episode. **97%** of its
+  cancels (1.27 per episode) have `queue_ahead_at_cancel = 0` and so pay the full `gamma` —
+  this counts off-book placements *and* orders already at the front of the queue; the two
+  aren't separated. Plausible but untested link: the early-training r_queue weight may be
+  why L3 learned to avoid MARKET entirely. Status unchanged: open design question, now with numbers.
 - **Where:** `src/envs/reward.py` `step_reward()` r_queue branch (`canceled_via_market` at line
   309, flat `r_queue -= w.beta` at line 312, `r_queue -= w.gamma * (1.0 - queue_ahead_at_cancel /
   queue_at_level)` at lines 319 and 339 for both cancel paths) and the `r_slip` accumulation
@@ -328,7 +351,25 @@ choices, the weights it uses, and the upstream fill-simulation signals (`_estima
 
 ## R-010 · Reward-signal balance for L3 — never checked directly
 
-- **Status:** open question, not a confirmed defect
+- **Status:** confirmed — L3's own per-tick reward is dominated by `r_stale`
+- **Check (2026-11-23, model run):** `_install_capture` from `analyze_l2_reward_components.py`
+  reused unchanged, on a **plain** `LOBExecutionEnv` (L3's training setup, no L2 windows), 0
+  recompute mismatches. Frozen L3, deterministic, 100 val seeds (mean 1,634 ticks, fill 0.907):
+
+  | component | share of net | share of gross per-tick signal |
+  |---|---|---|
+  | `r_stale` | **91.7%** | **79.3%** |
+  | terminal `-kappa·IS` | 1.8% | 9.8% (per-episode median 16%) |
+  | `r_slip` | 0.8% | 5.9% |
+  | `r_inv` | 4.1% | 3.5% |
+  | `r_queue` | 1.6% | 1.4% |
+  | `r_spread` | 0.1% | 0.1% |
+
+  Net totals over the 100 episodes: `r_stale` −2,349 vs terminal IS −45.5. The same imbalance
+  the L2 measurement found (85.6% / 6.9%) holds for L3's own reward, so L3's policy gradient is
+  shaped mostly by staleness avoidance, not by the IS it is judged on. Under a uniform-random
+  policy (rough early-training proxy; episodes last ~24 ticks because MARKET fills at once) the mix
+  is r_queue 65% / terminal 29% / r_stale 1% — so the dominant term shifts during training.
 - **Where:** `scripts/analyze_l2_reward_components.py` (`_install_capture`, lines 41-113, the
   monkeypatch that intercepts `lob_execution_env`'s local `step_reward` name binding — module
   docstring lines 1-16 explain why a name-binding patch, not a call-site edit, is required);
@@ -399,4 +440,33 @@ choices, the weights it uses, and the upstream fill-simulation signals (`_estima
   "not a pass/fail correctness gate" per its docstring) was cut off by the run's 25-minute
   timeout. In the existing val actions L2 does use its range: urgency is below 0.499 on 80.9% of
   decisions and above 0.501 on 19.0%; the multiplier sits at its 2.0 cap on 2.1% and near 0 on
-  3.1%. The sensitivity probe (does L3 react?) is not run yet.
+  3.1%.
+- **Probe result (2026-11-23) → status: confirmed in a revised form — the levers are not weak
+  per tick, but no fixed setting of them moves mean IS.** Frozen L3, deterministic, val, paired
+  seeds; harness reproduces the recorded `twap_passthrough` arm on 500/500 seeds bit-for-bit.
+  - *One-tick sensitivity* (50 episodes, 76,446 ticks, same LSTM state, only obs 15/16 changed):
+    share of ticks where L3's chosen action changes — urgency 0: 31.6%, urgency 1: 31.0%,
+    target at multiplier 0: 29.3%, multiplier 2: 20.2%, both low: 41.7%, both high: 36.2%. Order
+    type alone changes on 4–11%. L3 is clearly reading both inputs.
+  - *Held-lever rollouts* (500 paired seeds × 7 fixed L2 actions through `FrozenL3Wrapper`):
+
+    | fixed L2 action (mult, urgency) | IS mean | Δ vs neutral | paired t p | Wilcoxon p | fill | ticks | seeds unchanged |
+    |---|---|---|---|---|---|---|---|
+    | neutral (1.0, 0.5) | 1.024 | — | — | — | 0.919 | 1,589 | — |
+    | urg 0 (1.0, 0.0) | 1.145 | +0.122 | 0.39 | 0.023 | 0.936 | 1,511 | 6.4% |
+    | urg 1 (1.0, 1.0) | 1.173 | +0.149 | 0.27 | 0.21 | 0.910 | 1,676 | 4.4% |
+    | mult 0 (0.0, 0.5) | 1.023 | −0.001 | 0.99 | 0.98 | 0.905 | 1,623 | 31.2% |
+    | mult 2 (2.0, 0.5) | 1.058 | +0.034 | 0.60 | 0.14 | 0.923 | 1,563 | 34.2% |
+    | both low (0.0, 0.0) | 1.161 | +0.138 | 0.36 | 0.071 | 0.918 | 1,594 | 5.8% |
+    | both high (2.0, 1.0) | 0.980 | −0.044 | 0.74 | 0.95 | 0.905 | 1,706 | 3.8% |
+
+    Reference on the same seeds (recorded): pure TWAP 0.889, final L2 1.169. No fixed setting
+    differs from neutral after correcting for 12 tests, and none approaches TWAP. The unfinished-
+    episode share stays at 11–16% in every arm, so the levers don't fix R-004 either.
+  - *Reading:* the levers change individual episodes a lot (only 4–6% of seeds are unchanged
+    under an urgency change), but in no consistent direction. They act like noise L2 can
+    inject, not a control it can steer with. To beat the baseline L2 would have to learn which
+    arbitrary response L3 gives in which state. A hindsight per-seed best of the 7 arms gives IS
+    −0.34, but that's picking the luckiest perturbation after the fact, not something any policy
+    can reach. This supports the chosen fix: retrain L3 so both inputs carry a meaning
+    enforced by its reward.

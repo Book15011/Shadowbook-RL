@@ -33,17 +33,23 @@ several entries overlap and four of them would each need an L3 retrain on their 
 
 | Entry | Result | Still needed |
 |---|---|---|
-| R-001 | Premise confirmed (idx 16 constant 0.5 in all three L3 VecNormalize files) | Sensitivity probe (model run) — tells us how far existing L2 results are contaminated |
+| R-001 | **Confirmed**: L3 reacts to urgency (action changes on ~31% of ticks) but in no consistent direction | — |
 | R-002 | **Rejected** | — |
 | R-003 | Confirmed; 6% of episodes end in window 1 | — |
 | R-004 | Behaviour confirmed: L3 leaves 15% of episodes < 95% filled (TWAP 2%) | Cause not proven |
-| R-005 | (a) weights never varied | r_queue share (model run, with R-010) |
+| R-005 | Weights never varied; r_queue 1.6% at convergence but 65% under a random policy; L3 ~never uses MARKET | Design decision |
 | R-006 | Mechanism confirmed: 8–10% of near-touch "trades" are certain cancels | Bybit trade tape to size the at-touch share (download) |
 | R-007 | Confirmed as stated | — |
 | R-008 | Preconditions met | Probe (after R-006) |
 | R-009 | **Rejected** | — |
-| R-010 | Not run | Component decomposition (model run) |
-| R-011 | Premise: see R-011 entry | Sensitivity probe (shared with R-001) |
+| R-010 | **Confirmed**: r_stale is 92% of L3's net reward, terminal IS 2% | — |
+| R-011 | **Confirmed (revised)**: levers move single episodes a lot, but no fixed setting moves mean IS (n=500, all p > 0.27 t-test) | — |
+
+**Net picture after all checks:** the fixes that need an L3 retrain are R-001/R-011 (give the
+inputs a meaning), R-010 (rebalance the reward toward IS), R-004 (deadline pressure — 15% of
+episodes unfinished), R-006 (fill simulation) and R-003 (end-of-window target); R-005 is a
+design question inside the R-010 rebalance. Since the retrain will touch the reward anyway, all of
+these belong in one design. Only R-006's exact size and R-008 are still open.
 
 **Decision (user, 2026-11-23):** for R-001/R-011, take the **proper fix — retrain L3** with
 urgency and target varying during training *and* tied to its reward (randomising inputs alone
