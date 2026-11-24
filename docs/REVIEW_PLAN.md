@@ -40,7 +40,7 @@ several entries overlap and four of them would each need an L3 retrain on their 
 | R-005 | Weights never varied; r_queue 1.6% at convergence but 65% under a random policy; L3 ~never uses MARKET | Design decision |
 | R-006 | **Confirmed and sized** (Bybit trade tape, 2026-11-24): ≥94% of near-touch "trade" volume is cancels; the sim's near-touch trade volume is ~11× the market's whole daily volume | Fix: **tape-driven (decided 2026-11-24)**; tape for all 441 days installed and verified; design in R-006 Stage 2 |
 | R-007 | Confirmed as stated | — |
-| R-008 | Preconditions met | Probe — only meaningful **after** the R-006 fix |
+| R-008 | **Answered (2026-11-24): no.** On the tape model, passive placement fills far more in volatile/longer cells but costs more than TWAP in all 4 cells (p < 0.03). Also found the old model's opposite bias on sweeps, and that ±5 ticks is only ±0.04 bps (see REVIEW_LOG) | Offset scale → new retrain design question (D7) |
 | R-009 | **Rejected** | — |
 | R-010 | **Confirmed**: r_stale is 92% of L3's net reward, terminal IS 2% | — |
 | R-011 | **Confirmed (revised)**: levers move single episodes a lot, but no fixed setting moves mean IS (n=500, all p > 0.27 t-test) | — |
@@ -95,6 +95,12 @@ Decisions to make together:
 | D4 | End of horizon (R-004: 15% of episodes unfinished) | (a) force completion with a market sweep at the horizon (what real execution algos do); (b) keep the current terminal IS penalty only | **(a)**. It removes the "leave it unfinished" failure mode and makes IS comparable across policies. |
 | D5 | What L3 sees during training | A synthetic L2 that, every 50 ticks, samples `m ~ U[0,2]`, `u ~ U[0,1]` and builds the target with the **same function** the L2 wrapper uses (end-of-window, R-003). 20% of episodes stay neutral (m=1, u=0.5). | **Yes**. One shared function rules out any train/serve mismatch. |
 | D6 | Rebalance (R-010/R-005) | Lower `zeta` so `r_stale` stops being 92% of the reward. Add potential-based IS shaping (as already done for L2 in `l2_reward.py`). Re-check `r_queue`'s share early in training. | Weights chosen by a short sweep on the fixed sim (R-007), comparing component shares and val IS. Not set by judgment alone. |
+
+**D7 (added 2026-11-24, from R-008):** L3's price offsets span only ±5 ticks, which is
+±$0.50 or about ±0.04 bps on BTC, so every passive offset prices almost identically. Options:
+(a) keep ticks; (b) express offsets in bps (e.g. −2…+2 bps); (c) keep ticks but add a coarser
+"how far behind the touch" choice. Recommendation: **(b)**, so the price lever L3 learns is
+economically meaningful. It changes the action space, so it belongs in this one retrain.
 
 **Acceptance checks after the L3 retrain**, before L2 is trained:
 - Re-run the R-011 fixed-lever probe (7 arms, n=500 paired). Pass means the levers have

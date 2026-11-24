@@ -338,6 +338,45 @@ choices, the weights it uses, and the upstream fill-simulation signals (`_estima
   **Update 2026-11-24:** R-006 is now sized (≥94% of near-touch "trades" are cancels), so any
   passive fill rate measured on the current sim, including the 40.4% ceiling, is inflated. Run
   this probe **after** the R-006 fix, not before — a run now would only re-measure the bias.
+- **Status (2026-11-24): answered — no.** Patient placement fills far more in volatile
+  conditions and at longer horizons, but it costs *more* than TWAP in every cell tested.
+- **Probe (2026-11-24, tape fill model, branch `fix/r006-tape-fills`, no model or training):**
+  - **Reproduction:** on the original setup (val, seeds 5,000,000–49, horizon 3000) the legacy
+    model reproduces the recorded table (offset 0: IS −0.182, fill 0.404, within 0.0004).
+  - **On the tape model the same sweep fills 62–64% at every offset from −5 to 0**, instead of
+    3.5–40%.
+  - **Grid:** train days only (test untouched); `eval_l2_bucketed.py` volatility buckets:
+    calm ≤ 0.1882 (231 days) vs high > 0.30 (37 days); horizon 3000 vs 9000; 100 paired seeds
+    per cell. Offset 0 shown; offsets −5…−1 are within ±0.1 bps and ±0.01 fill of it in every
+    cell.
+
+    | Cell | passive fill (full-fill share) | passive IS bps | TWAP IS bps | passive − TWAP (t p / Wilcoxon p) |
+    |---|---|---|---|---|
+    | calm, 3000 | 0.67 (54%) | 2.88 | 1.73 | +1.15 (0.029 / 0.008) |
+    | calm, 9000 | 0.82 (76%) | 3.76 | 1.09 | +2.67 (0.0017 / 0.0044) |
+    | high, 3000 | 0.90 (85%) | 3.42 | 0.85 | +2.57 (0.011 / 0.022) |
+    | high, 9000 | 0.87 (83%) | 7.74 | −0.46 | +8.20 (1e-5 / 2e-5) |
+    | val, 3000 (n=50) | 0.64 (42%) | 3.22 | 2.29 | +0.93 (0.09 / 0.17) |
+
+  - **Why it fills more but costs more:** a passive order fills when the market trades through
+    it (adverse selection) and sits unfilled when the market moves away (opportunity cost, the
+    remainder marked at terminal mid). More volatility and a longer horizon raise both.
+  - Exploratory, not pre-registered (4 cells × 7 offsets screened).
+- **Two findings that matter beyond R-008:**
+  1. **The old fill model had a second bias, in the opposite direction.** When price swept
+     *through* a resting level, it counted only the visible size that vanished, which is
+     exactly the queue ahead of us, so an order behind that queue almost never filled. The tape
+     model credits volume that traded beyond our price. Instrumented check, offset −5 on val:
+     46/50 episodes filled, every fill backed by real trades at or beyond the order's price
+     (0 violations). So the old model was optimistic at the touch (R-006) and pessimistic on
+     sweeps. The old 40.4% "structural ceiling" was really an artefact of that second bias.
+  2. **L3's price offsets barely change the price.** The action space's ±5 ticks is ±$0.50 on
+     ~$118k BTC, about ±0.04 bps. Every passive offset behaves almost identically, so L3's
+     offset choice is mostly a queue-position choice, not a price choice. Worth deciding in the
+     retrain design whether offsets should be in bps or wider (new open question, not yet in
+     D1–D6).
+- Probe script: `/tmp/review_checks/r008_probe.py` on the server (not in the repo); results
+  in `r008_val.json` and `r008_grid.json` beside it.
 - **Where:** `scripts/replace_value_probe.py` (`PassivePolicy`, lines 41-60; offset sweep
   `a_offsets = [-5, -4, -3, -2, -1, 0, 1]`, line 141; fixed `HORIZON_TICKS`, used at lines 101/137);
   finding stated in `docs/reports/l3_replace_value_probe.md:171,329-332` ("40.4% is therefore a
