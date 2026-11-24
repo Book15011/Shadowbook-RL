@@ -343,7 +343,40 @@ Layout:
     without the tape.
 - **First look, not a baseline** (TWAP, 20 val seeds only): IS 1.50 → 2.50 bps, fill
   0.988 → 0.970, and the passive (maker) share of filled quantity 0.60 → 0.45 with the tape.
-  Too small a sample to quote. The proper n=500 re-baseline is the next step.
+  Too small a sample to quote; superseded by the n=500 re-baseline below.
+- **n=500 re-baseline (2026-11-24):** val, paired seeds 5,000,000–5,000,499, horizon 3000.
+  Pure TWAP (`TWAPPolicy(n_slices=10)`) and the frozen L3 unsteered (FrozenL3Wrapper, neutral
+  action (1.0, 0.5), deterministic: the `eval_l2_n500` "TWAP-passthrough" arm). The legacy
+  columns reproduce the recorded n=500 values **exactly** (difference 0.0 for both arms), so the
+  harness is the project's own.
+
+  | Arm | IS bps (legacy → tape) | fill ratio | episodes < 95% filled | maker share of filled qty |
+  |---|---|---|---|---|
+  | Pure TWAP | 0.889 → **1.733** | 0.996 → 0.989 | 2.0% → 6.6% | 64% → 45% |
+  | Frozen L3 (unsteered) | 1.024 → **1.605** | 0.919 → 0.953 | 15.0% → 9.0% | 9.6% → 16.5% |
+
+  Paired tests (t / Wilcoxon):
+  - **TWAP, tape vs legacy:** +0.84 bps (p = 6.5e-56 / 2.2e-61).
+  - **L3, tape vs legacy:** +0.58 bps (p = 1.3e-7 / 6.8e-12).
+  - **L3 vs TWAP, legacy:** +0.13 (p = 0.42 / 0.51).
+  - **L3 vs TWAP, tape:** −0.13 (p = 0.43 / 0.48).
+
+  What this says:
+  - Real fills make execution clearly more expensive for both policies.
+  - TWAP loses more (+0.84 vs +0.58) because it relied on passive fills more (64% maker
+    share).
+  - **The L3-vs-TWAP result is still a tie on the fixed sim.** L3 is nominally ahead by
+    0.13 bps, but not significant. The project's headline negative result stands; it was not
+    an artefact of the fill model.
+  - L3's fill ratio and maker share *rise* with the tape. Two likely reasons, neither verified:
+    (a) its unfilled resting orders make it re-place or go aggressive sooner, and (b) the tape
+    model now fills orders placed inside the spread (offset +1) from taker flow at the touch,
+    which the old model never did because those prices are not visible levels.
+  - Per-seed results: `/tmp/review_checks/rebase_n500_episodes.jsonl` on the server, outside
+    the repo.
+  - Implication for the retrain: the reward weights and the 40.4% passive ceiling were tuned
+    against fill rates that are now known to be wrong, so the L3 bundle should be tuned on the
+    tape sim. R-008's probe should be re-run on it first.
 
 Fix design as originally written:
 1. **Load the tape with each L2 day**, outside the per-tick loop. Assign each trade to the tick
