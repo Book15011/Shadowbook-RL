@@ -7,6 +7,15 @@ at a price level between ticks (v_cancel=0 in this adapter); it cannot
 distinguish trade from cancel using this data source. See
 matching_engine.py module docstring for the core-engine side of this.
 
+UPDATE 2026-11-24 (docs/REVIEW_LOG.md R-006): checked against Bybit's public trade
+tape for three val days, >=94% of near-touch depth decreases were cancels, not
+trades, so the approximation above makes passive fills heavily optimistic. Passing
+trade_tape_dir switches resting-order fills to the real tape (see
+_tape_fill_inputs / _evolve_resting); trade_tape_dir=None keeps the original model
+unchanged. Observation features idx 10-12/40 still use the original depletion
+inference in both modes -- whether to move them to the tape is an open decision
+(REVIEW_PLAN.md, R-006 Stage 2 step 4).
+
 Phase 2a flagged interpretations:
   - inventory_remaining_norm = side * (qty_remaining / qty_total).
   - spread_norm rolling p95 spread is a STATIC per-episode value computed
@@ -329,6 +338,7 @@ class LOBExecutionEnv(gym.Env):
         l2_urgency: float = 0.5,
         l2_target_slice_ratio_override: float | None = None,
         use_numeric_format: bool = False,
+        trade_tape_dir: str | Path | None = None,
     ) -> None:
         super().__init__()
         self.data_dir = Path(data_dir)
@@ -391,6 +401,25 @@ class LOBExecutionEnv(gym.Env):
             )
         self._day_cache: dict[Path, pd.DataFrame] = {}
         self._day_cache_numeric: dict[Path, dict[str, np.ndarray]] = {}
+
+        # trade_tape_dir (2026-11-24, docs/REVIEW_LOG.md R-006): opt-in, same pattern as
+        # use_numeric_format -- None keeps the original fill model exactly (every depth
+        # decrease at the resting price counts as trade volume, v_cancel=0). When set, it
+        # must hold one trades-YYYY-MM-DD.npz per L2 day (Bybit's public trade tape, packed:
+        # ts_01ms/side/pkey/size/rpi), and resting orders fill only from real trades; depth
+        # decreases that were not trades become cancels. Checked up front for every day in
+        # self._files so a missing tape fails loudly at construction, not mid-training.
+        self.trade_tape_dir = Path(trade_tape_dir) if trade_tape_dir is not None else None
+        self._tape_cache: dict[str, dict[str, np.ndarray]] = {}
+        self._tape: dict[str, np.ndarray] | None = None
+        self._tape_bounds: np.ndarray | None = None
+        if self.trade_tape_dir is not None:
+            missing = [p.name for p in self._files if not self._tape_path(_extract_date(p)).exists()]
+            if missing:
+                raise FileNotFoundError(
+                    f"trade tape missing for {len(missing)} of {len(self._files)} days in "
+                    f"{self.trade_tape_dir} (first: {missing[0]})"
+                )
 
         self._funding_df = self._load_funding_history(Path(funding_rate_dir))
 
@@ -490,6 +519,39 @@ class LOBExecutionEnv(gym.Env):
                 )
             )
         return ticks
+
+    def _tape_path(self, date: str) -> Path:
+        assert self.trade_tape_dir is not None
+        return self.trade_tape_dir / f"trades-{date}.npz"
+
+    def _load_tape_day(self, date: str) -> dict[str, np.ndarray]:
+        """One day of the packed trade tape, RPI trades dropped (RPI orders are not part
+        of the visible book, so they can never be what consumed visible depth). Same FIFO
+        cache policy as the L2 day caches."""
+        if date not in self._tape_cache:
+            if len(self._tape_cache) >= self._MAX_CACHED_DAYS:
+                self._tape_cache.pop(next(iter(self._tape_cache)))
+            with np.load(self._tape_path(date)) as z:
+                keep = z["rpi"] == 0
+                tape = {
+                    "ts_01ms": np.ascontiguousarray(z["ts_01ms"][keep]),
+                    "side": np.ascontiguousarray(z["side"][keep]),
+                    "pkey": np.ascontiguousarray(z["pkey"][keep]),
+                    "size": np.ascontiguousarray(z["size"][keep]),
+                }
+            if len(tape["ts_01ms"]) > 1 and np.any(np.diff(tape["ts_01ms"]) < 0):
+                raise ValueError(f"trade tape for {date} is not sorted by time")
+            self._tape_cache[date] = tape
+        return self._tape_cache[date]
+
+    def _prepare_tape_for_ticks(self, date: str) -> None:
+        """Map the tape onto the current self._ticks: trades in the interval
+        (ticks[k-1].ts, ticks[k].ts] are tape[_tape_bounds[k-1]:_tape_bounds[k]] -- the
+        same assignment rule R-006's tape check validated (sharp lag-0 peak, ~0 matched
+        volume behind the touch). Snapshot ts is epoch-ms; tape ts is 0.1 ms units."""
+        self._tape = self._load_tape_day(date)
+        tick_ts = np.fromiter((t.ts for t in self._ticks), dtype=np.int64, count=len(self._ticks))
+        self._tape_bounds = np.searchsorted(self._tape["ts_01ms"], tick_ts * 10, side="right")
 
     def _load_funding_history(self, funding_dir: Path) -> pd.DataFrame:
         """Loaded once at construction (not per-episode -- it is a small,
@@ -681,6 +743,10 @@ class LOBExecutionEnv(gym.Env):
             self._ticks = self._build_ticks(day_df, start - buffer_ticks, end)
         self._episode_start = buffer_ticks  # index into self._ticks where the real episode begins
         self._tick_idx = self._episode_start
+        if self.trade_tape_dir is not None:
+            # Pure data lookup after the window is drawn -- no RNG use, so seed -> window
+            # resolution is identical with and without the tape.
+            self._prepare_tape_for_ticks(_extract_date(day_path))
 
         # legacy_ticks is EXACTLY the Phase 2a window (lookback_ticks + horizon_ticks
         # ticks, i.e. day_df.iloc[start-lookback_ticks:end]) -- a strict sub-range of the
@@ -757,8 +823,9 @@ class LOBExecutionEnv(gym.Env):
         self.arrival_price) the real episode just drew, entirely via LOCAL
         state -- never reads or writes self._resting/self.qty_remaining/
         self._tick_idx. Reuses the exact matching-engine primitives step()
-        itself uses (walk_market_fill, update_queue, TickView.qty_at_price,
-        compute_implementation_shortfall, self._estimate_trade_volume) --
+        itself uses (walk_market_fill, TickView.qty_at_price,
+        compute_implementation_shortfall, self._evolve_resting -- which wraps
+        update_queue with whichever fill model the env was built with) --
         only the TWAP-specific slicing/routing decision is duplicated here
         rather than imported, since scripts/phase2a_sanity_suite.py (where
         the canonical TWAPPolicy lives) is documented as a throwaway
@@ -807,11 +874,8 @@ class LOBExecutionEnv(gym.Env):
             resting_active_decision = resting is not None
 
             if resting is not None and not resting.is_resolved:
-                v_trade, q_p_before = self._estimate_trade_volume(
-                    tick_idx - 1, tick_idx, resting_price, resting_side
-                )
                 prev_filled = resting.filled_qty
-                resting = update_queue(resting, v_trade=v_trade, v_cancel=0.0, q_p_before=q_p_before)
+                resting = self._evolve_resting(resting, resting_price, resting_side, tick_idx - 1, tick_idx)
                 newly_filled = resting.filled_qty - prev_filled
                 if newly_filled > 0:
                     episode_fills.append({"price": resting_price, "qty": newly_filled, "is_maker": True})
@@ -1068,6 +1132,65 @@ class LOBExecutionEnv(gym.Env):
         v_trade = max(0.0, prev_qty - curr_qty)
         return v_trade, prev_qty
 
+    def _tape_fill_inputs(self, prev_idx: int, curr_idx: int, price: float, side: str) -> tuple[float, float, float]:
+        """Tape-driven counterpart to _estimate_trade_volume (R-006). Returns
+        (v_trade, v_cancel, q_p_before) for a resting order at `price` on book `side`
+        over the interval (ticks[prev_idx].ts, ticks[curr_idx].ts]:
+
+        - v_trade: real taker volume that reached our level: trades AT our price, plus
+          trades that printed BEYOND it on our side (lower for a bid, higher for an ask).
+          A taker who traded beyond our price would have hit our (better-priced) level
+          first, so that volume consumes the queue ahead of us and then fills us -- capped
+          by what actually traded, never more.
+        - v_cancel: the part of the visible depth decrease at our price that was NOT
+          traded, max(0, decrease - trades at our price). Cancels drain the queue ahead
+          proportionally in update_queue() but never fill us.
+        - If our price is out of view at curr (beyond the deepest visible level), the
+          snapshot says nothing about it: v_cancel = 0 (queue frozen), trades still count.
+        """
+        assert self._tape is not None and self._tape_bounds is not None
+        prev_tick, curr_tick = self._ticks[prev_idx], self._ticks[curr_idx]
+        prev_qty = prev_tick.qty_at_price(price, side)
+        curr_qty = curr_tick.qty_at_price(price, side)
+        decrease = max(0.0, prev_qty - curr_qty)
+
+        lo, hi = int(self._tape_bounds[prev_idx]), int(self._tape_bounds[curr_idx])
+        v_at = 0.0
+        v_beyond = 0.0
+        if hi > lo:
+            key = int(round(price / TICK_SIZE))
+            taker_side = -1 if side == "bid" else 1  # taker Sell hits bids, taker Buy hits asks
+            t_side = self._tape["side"][lo:hi]
+            t_pkey = self._tape["pkey"][lo:hi]
+            t_size = self._tape["size"][lo:hi]
+            ours = t_side == taker_side
+            v_at = float(t_size[ours & (t_pkey == key)].sum())
+            beyond = (t_pkey < key) if side == "bid" else (t_pkey > key)
+            v_beyond = float(t_size[ours & beyond].sum())
+
+        if curr_qty == 0.0:
+            levels = curr_tick.bid_prices if side == "bid" else curr_tick.ask_prices
+            if len(levels) == 0:
+                out_of_view = True
+            elif side == "bid":
+                out_of_view = price < float(np.min(levels)) - TICK_SIZE / 2
+            else:
+                out_of_view = price > float(np.max(levels)) + TICK_SIZE / 2
+        else:
+            out_of_view = False
+        v_cancel = 0.0 if out_of_view else max(0.0, decrease - v_at)
+        return v_at + v_beyond, v_cancel, prev_qty
+
+    def _evolve_resting(self, state: QueueState, price: float, side: str, prev_idx: int, curr_idx: int) -> QueueState:
+        """Single shared resting-order update for step() and the TWAP shadow, so the two
+        can never use different fill models. trade_tape_dir=None reproduces the original
+        call exactly (v_trade = full depth decrease, v_cancel = 0)."""
+        if self.trade_tape_dir is None:
+            v_trade, q_p_before = self._estimate_trade_volume(prev_idx, curr_idx, price, side)
+            return update_queue(state, v_trade=v_trade, v_cancel=0.0, q_p_before=q_p_before)
+        v_trade, v_cancel, q_p_before = self._tape_fill_inputs(prev_idx, curr_idx, price, side)
+        return update_queue(state, v_trade=v_trade, v_cancel=v_cancel, q_p_before=q_p_before)
+
     def _place_limit(self, tick: TickView, offset: int, size_frac: float) -> list[dict]:
         if self.side == 1:
             price = round(tick.best_bid + offset * TICK_SIZE, 1)
@@ -1128,11 +1251,10 @@ class LOBExecutionEnv(gym.Env):
 
         # 1. Evolve any existing resting order against market activity since last tick.
         if self._resting is not None and not self._resting.is_resolved:
-            v_trade, q_p_before = self._estimate_trade_volume(
-                self._tick_idx - 1, self._tick_idx, self._resting_price, self._resting_side
-            )
             prev_filled = self._resting.filled_qty
-            self._resting = update_queue(self._resting, v_trade=v_trade, v_cancel=0.0, q_p_before=q_p_before)
+            self._resting = self._evolve_resting(
+                self._resting, self._resting_price, self._resting_side, self._tick_idx - 1, self._tick_idx
+            )
             newly_filled = self._resting.filled_qty - prev_filled
             if newly_filled > 0:
                 step_fills.append({"price": self._resting_price, "qty": newly_filled, "is_maker": True})

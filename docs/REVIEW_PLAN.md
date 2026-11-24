@@ -317,7 +317,35 @@ Layout:
 - `manifest.tsv` records each day's raw size and md5 and the packed md5. The pack is exact (a
   float parse with on-grid assertions, identical arrays to a string parse on a test day).
 
-Fix design (to implement once agreed; no code written yet):
+**Implemented 2026-11-24** on branch `fix/r006-tape-fills`; not merged into master:
+- **Code:** `src/envs/lob_execution_env.py` has a new opt-in `trade_tape_dir` argument;
+  `trade_tape_dir=None` keeps the original model.
+  - `_load_tape_day` and `_prepare_tape_for_ticks` load the tape and map trades to tick
+    intervals.
+  - `_tape_fill_inputs` returns `(v_trade, v_cancel, q_p_before)`.
+  - `_evolve_resting` is one shared helper used by both `step()` and the TWAP shadow.
+- **Refinement of design item 3:** trades beyond our price add their *volume* to `v_trade`
+  (it reaches our better-priced level first). They no longer fill the whole order outright, so
+  fills are capped by what actually traded.
+- **Tests:** new `tests/test_lob_execution_env_tape.py` with 16 tests: cancel-only, trades at
+  price, hidden refill, trade-through cap, inside-spread order, wrong side / RPI,
+  out-of-view freeze, level gone in view, interval boundaries, missing tape, seed → window
+  unchanged, and TWAP shadow = real TWAP policy in tape mode with real maker fills (5 seeds).
+  The env test files went from 98 passed / 1 skipped before the change to 114 passed / 1 skipped
+  after.
+- **Real-data validation:**
+  - *Replay:* the env's own `_tape_fill_inputs` on the three val days reproduces the tape
+    check exactly: 0.0527 / 0.0565 / 0.0454 traded at the unchanged touch, over the same
+    504,320 / 452,214 / 562,761 tick pairs.
+  - *Legacy identity:* `master` vs the branch with `trade_tape_dir=None`, 20 val episodes with
+    random actions: observations, rewards, TWAP shadow and IS are bit-identical (0/20 differ).
+  - *TWAP shadow on real data:* matches the real TWAP policy exactly (max diff 0.0) with and
+    without the tape.
+- **First look, not a baseline** (TWAP, 20 val seeds only): IS 1.50 → 2.50 bps, fill
+  0.988 → 0.970, and the passive (maker) share of filled quantity 0.60 → 0.45 with the tape.
+  Too small a sample to quote. The proper n=500 re-baseline is the next step.
+
+Fix design as originally written:
 1. **Load the tape with each L2 day**, outside the per-tick loop. Assign each trade to the tick
    interval `ts[j-1] < t ≤ ts[j]` (the rule R-006's check validated: lag-0 peak). Store sparse
    per-interval `{(book side, pkey): volume}`. Skip RPI trades: they are not in the visible book.
