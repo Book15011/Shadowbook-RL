@@ -38,7 +38,7 @@ several entries overlap and four of them would each need an L3 retrain on their 
 | R-003 | Confirmed; 6% of episodes end in window 1 | — |
 | R-004 | Behaviour confirmed: L3 leaves 15% of episodes < 95% filled (TWAP 2%) | Cause not proven |
 | R-005 | Weights never varied; r_queue 1.6% at convergence but 65% under a random policy; L3 ~never uses MARKET | Design decision |
-| R-006 | **Confirmed and sized** (Bybit trade tape, 2026-11-24): ≥94% of near-touch "trade" volume is cancels; the sim's near-touch trade volume is ~11× the market's whole daily volume | Fix design: tape-driven vs calibrated fraction (see R-006 Stage 2) |
+| R-006 | **Confirmed and sized** (Bybit trade tape, 2026-11-24): ≥94% of near-touch "trade" volume is cancels; the sim's near-touch trade volume is ~11× the market's whole daily volume | Fix: **tape-driven (decided 2026-11-24)**; tape for all 441 days installed and verified; design in R-006 Stage 2 |
 | R-007 | Confirmed as stated | — |
 | R-008 | Preconditions met | Probe — only meaningful **after** the R-006 fix |
 | R-009 | **Rejected** | — |
@@ -63,6 +63,52 @@ it carefully and do it **once**, bundled with every other fix that needs an L3 r
 R-006 (fill simulation), R-004 (deadline pressure), R-003 (end-of-window target), and R-010/R-005
 if their checks say real. Then retrain L2 on the new frozen L3. The bundle's design (especially
 reward shape and weights) is a judgment call to agree before any run (CLAUDE.md rule 7).
+
+### L3 retrain bundle: design proposal (draft 2026-11-24; needs agreement before any code)
+
+**Order of work:**
+1. Tape-driven fill fix (R-006) and its checks.
+2. New TWAP baseline.
+3. R-008 probe.
+4. This bundle.
+5. L3 retrain.
+6. L2 retrain.
+
+Steps 1–3 come first because the reward weights below have to be tuned against the corrected
+fill rates. Training L3 earlier would waste a long run. The code for this bundle can be written
+and unit-tested while steps 1–3 run, once the decisions below are agreed.
+
+**Principle (R-001/R-011):** urgency and target must change what is *optimal* for L3, not just
+appear in its observation. Making them inputs to the objective turns L3 into a goal-conditioned
+executor: one policy that is right for every (target, urgency) L2 can send.
+- *Not* potential-based shaping: that leaves the optimal policy unchanged by design, so L3 would
+  still have no reason to follow L2. Potential-based shaping is the right tool for R-010 (making
+  IS reach L3 earlier), not for this.
+
+Decisions to make together:
+
+| # | Decision | Options | Recommendation |
+|---|---|---|---|
+| D1 | What the target means | (a) soft penalty for lagging behind it; (b) (a) plus a hard ceiling: orders are sized so fills can't run more than a band ahead of the target; (c) a hard band on both sides | **(b)**. Lagging costs reward in proportion to urgency, and running far ahead is blocked mechanically. This makes L2's multiplier a real lever (R-011) without a second obedience weight to tune. |
+| D2 | What urgency means | (a) scales the lag/inventory penalty, `λ_eff = λ·4^(2u−1)` (0.25× at u=0, 1× at 0.5, 4× at 1); (b) caps how passive L3 may be (max price offset) | **(a)**. It is the standard risk-aversion knob (Almgren–Chriss style), stays continuous and keeps L3 free to choose tactics. (b) hard-codes tactics. |
+| D3 | The lag/inventory term itself (R-004) | Replace `r_inv`'s constant-`dt` inventory² with a schedule-lag term `−λ_eff·((target − filled)/Q)₊²` per tick | **Yes**. Deadline pressure then comes from the target reaching 1 near the horizon, not from a separate clock. |
+| D4 | End of horizon (R-004: 15% of episodes unfinished) | (a) force completion with a market sweep at the horizon (what real execution algos do); (b) keep the current terminal IS penalty only | **(a)**. It removes the "leave it unfinished" failure mode and makes IS comparable across policies. |
+| D5 | What L3 sees during training | A synthetic L2 that, every 50 ticks, samples `m ~ U[0,2]`, `u ~ U[0,1]` and builds the target with the **same function** the L2 wrapper uses (end-of-window, R-003). 20% of episodes stay neutral (m=1, u=0.5). | **Yes**. One shared function rules out any train/serve mismatch. |
+| D6 | Rebalance (R-010/R-005) | Lower `zeta` so `r_stale` stops being 92% of the reward. Add potential-based IS shaping (as already done for L2 in `l2_reward.py`). Re-check `r_queue`'s share early in training. | Weights chosen by a short sweep on the fixed sim (R-007), comparing component shares and val IS. Not set by judgment alone. |
+
+**Acceptance checks after the L3 retrain**, before L2 is trained:
+- Re-run the R-011 fixed-lever probe (7 arms, n=500 paired). Pass means the levers have
+  **monotone, significant** effects: higher urgency or multiplier finishes earlier, with a
+  measurable IS trade-off.
+- Neutral (m=1, u=0.5) L3 is no worse than TWAP on the fixed sim.
+- Component shares: terminal IS is a substantial share of the signal (R-010's criterion).
+
+**Files** (once agreed):
+- `src/envs/reward.py` (D3, D6)
+- `src/envs/lob_execution_env.py` (D1 sizing cap, D4 sweep, D5 hook)
+- `src/envs/wrappers.py` (shared target function, R-003)
+- `src/train/train_l3.py` (D5 sampler, sweep flags)
+- tests for each
 
 ---
 
@@ -248,6 +294,64 @@ REVIEW_LOG R-006 for the table and alignment checks).
     would be wrong. If chosen, check it against (a) on the three days that already have a tape.
   - Either way, also decide whether the ~15% of real touch trades that new arrivals hide should
     count (only (a) can recover them).
+
+**Decision (user, 2026-11-24): (a) tape-driven.** The server can't reach Bybit: its proxy exits
+in mainland China and the connection is reset once the server names `public.bybit.com`. So the
+tape is fetched on another machine, packed, and moved through a private GitHub release
+(`Book15011/bybit-btcusdt-trades-packed`, tag `data-v1`), which the server can download from
+quickly.
+
+Data (**installed and verified 2026-11-24**):
+- 441/441 days, 2.1 GB.
+- Every file matches its manifest md5, and the day set matches `raw_l2_bybit_numeric` exactly.
+- Content checks pass: every trade inside its day, timestamps sorted, valid sides and sizes,
+  sane prices.
+- 0.26M–8.8M trades/day (median 1.48M); 16k–563k BTC/day (median 100k); no RPI trades on any day.
+- Two val days packed on GitHub's servers are array-identical to independently packed copies.
+Layout:
+- `data/raw_trades_bybit/BTCUSDT/trades-YYYY-MM-DD.npz`, one file per L2 day, plus
+  `manifest.tsv`. Git-ignored via `data/raw*`.
+- Arrays: `ts_01ms` (int64, 0.1 ms), `side` (+1 taker Buy → hits asks, −1 taker Sell → hits
+  bids), `pkey` (int64, price/0.1), `size` (float64 BTC), `rpi` (int8; 0 for files that predate
+  the RPI column).
+- `manifest.tsv` records each day's raw size and md5 and the packed md5. The pack is exact (a
+  float parse with on-grid assertions, identical arrays to a string parse on a test day).
+
+Fix design (to implement once agreed; no code written yet):
+1. **Load the tape with each L2 day**, outside the per-tick loop. Assign each trade to the tick
+   interval `ts[j-1] < t ≤ ts[j]` (the rule R-006's check validated: lag-0 peak). Store sparse
+   per-interval `{(book side, pkey): volume}`. Skip RPI trades: they are not in the visible book.
+2. **`_estimate_trade_volume`** returns `(v_trade, v_cancel, q_p_before)`. `v_trade` is the
+   tape volume at our price and book side in the interval; `v_cancel = max(0, decrease −
+   v_trade)`. `update_queue` is unchanged: it already drains `q_ahead` with proportional cancels
+   and fills only from trades. Change both call sites: `step` (`:1135`) and the TWAP shadow
+   (`:814`).
+3. **Edge cases**, each with a unit test:
+   - **Trade-through:** if any trade on our book side printed at a price *beyond* ours, the whole
+     level was consumed, so fill the rest of our order. The tape alone wouldn't do this, because
+     the real trade at our price never included our hypothetical size.
+   - **Hidden refills** (trades > decrease): use the full tape `v_trade`. Real trades consume the
+     queue ahead first. This recovers the ~15% of touch trades the old estimator missed.
+   - **Price not visible at t−1** (inside the spread, offset +1, or deep): `q_ahead` stays as
+     seeded, and tape trades at that price can still fill us. Re-check the existing "outside
+     top-20 seeds Q_ahead=0" rule against the tape.
+   - **Level drops out of view without trades:** all cancels, no fill. This fixes the
+     `qty_at_price → 0` problem.
+4. **Observation features, same root cause:** idx 12/40 (trade flow / taker ratio) currently
+   come from the same "every decrease is a trade" assumption, and idx 10–11 (cancel/add ratio)
+   are hard-coded 0 because cancels were unknowable. Switching 12/40 to real tape flow is cheap,
+   and the L3 retrain makes it free. 10–11 become computable too. Whether to include them in the
+   bundle is a decision to make together.
+5. **Checks before any training:**
+   - unit tests for the cases above;
+   - a regression that replays the three R-006 val days through the env path and reproduces the
+     tape check's numbers;
+   - re-run pure TWAP and the TWAP shadow on val (no training) to get the new baseline;
+   - then the R-008 probe on the fixed sim;
+   - only then tune the L3 reward bundle against the new fill rates.
+6. **Reproducibility:** add the fetch and pack scripts (now outside the repo) under `scripts/`
+   with the manifest, so the tape can be rebuilt from Bybit's public archive.
+- Test split: the tape covers test days too. Use it only in final evaluation, as now.
 - Invalidates: frozen L3 and all L3 results, the TWAP baseline numbers, all L2 results, the
   replace-value probe (R-008's 40.4% ceiling), and R-005(c). Retrain **L3 then L2**; re-run TWAP
   (no training).
