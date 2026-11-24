@@ -102,6 +102,42 @@ Decisions to make together:
 "how far behind the touch" choice. Recommendation: **(b)**, so the price lever L3 learns is
 economically meaningful. It changes the action space, so it belongs in this one retrain.
 
+**Decisions agreed with the user (2026-11-24):**
+
+| # | Decision |
+|---|---|
+| D1 | **Lag penalty + ceiling** (user delegated the choice; fallback rule below) |
+| D2 | **Urgency scales the lag penalty**, `λ_eff = λ·4^(2u−1)` |
+| D3 | **Schedule-lag term replaces `r_inv`** |
+| D4 | **Force-complete at the horizon** (market sweep of the remainder), keeping D3's lag penalty as planning pressure (user delegated the choice) |
+| D5 | **Random synthetic L2 during L3 training** (shared target function, 20% neutral episodes) |
+| D6 | **Short weight sweep first**, then one long run |
+| D7 | **Offsets in bps** (e.g. −2…+2 bps from the touch) |
+
+Why D1 and D4, which the user asked me to choose with support from the literature:
+- **D1.** Splitting "how much" (a schedule) from "how" (RL execution) is the standard
+  hierarchical setup:
+  - Hendricks & Wilcox (2014) have an RL agent choose how much of an Almgren–Chriss schedule to
+    trade.
+  - Nevmyvaka, Feng & Kearns (2006) have RL choose limit-order placement for a fixed parent
+    order within a fixed horizon.
+
+  The ceiling makes L2's multiplier binding without a second obedience weight.
+  **Fallback rule (user: "if it does not work, try the other"):** if the acceptance checks below
+  fail, retry with (a) soft lag penalty only, then (c) a hard band on both sides.
+- **D4.** Both reference papers liquidate the remainder at market at the end:
+  - Nevmyvaka et al. (2006), RL formulation, "Rewards": inventory left at time H is executed at
+    market prices.
+  - Ning, Lin & Jaimungal (2021, arXiv 1812.06600), §4.5: an extra final step liquidates all
+    remaining shares, with the same quadratic impact penalty.
+
+  On the user's worry that a forced sweep could reward luck: end-of-horizon price moves help or
+  hurt whatever is still held under *either* scheme, and are zero-mean over episodes, so they
+  cannot be learned as a strategy. Today's mid-price mark charges leftover no spread or impact.
+  That makes *not finishing* look cheaper than finishing, the likely driver of the 9–15%
+  unfinished episodes. The forced sweep charges the real cost, and D3's lag penalty keeps the
+  pressure to plan and finish on time throughout the episode.
+
 **Acceptance checks after the L3 retrain**, before L2 is trained:
 - Re-run the R-011 fixed-lever probe (7 arms, n=500 paired). Pass means the levers have
   **monotone, significant** effects: higher urgency or multiplier finishes earlier, with a
