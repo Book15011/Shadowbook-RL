@@ -102,7 +102,18 @@ Decisions to make together:
 "how far behind the touch" choice. Recommendation: **(b)**, so the price lever L3 learns is
 economically meaningful. It changes the action space, so it belongs in this one retrain.
 
-**Decisions agreed with the user (2026-11-24):**
+**Starting choices agreed with the user (2026-11-24). Provisional, not final.** The user's
+words: neither of us can say in advance which will work, so these are the first configuration
+to test. Any of them can be revisited once results are in, using the alternatives in the table
+above as the fallbacks.
+- **What triggers a revisit:** the D6 sweep and the acceptance checks below. Example triggers:
+  - L2's levers don't produce consistent, significant effects (D1, D2, D5);
+  - neutral L3 is worse than TWAP on the tape sim (D3, D4, D6, D7);
+  - unfinished episodes or end-of-horizon sweeps carry an outsized share of IS (D3, D4);
+  - one reward component still dominates (D6).
+- **Change one decision at a time where possible**, so the cause of a change stays readable.
+
+The starting choices:
 
 | # | Decision |
 |---|---|
