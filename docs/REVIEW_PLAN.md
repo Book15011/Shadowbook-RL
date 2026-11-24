@@ -149,6 +149,29 @@ Why D1 and D4, which the user asked me to choose with support from the literatur
   unfinished episodes. The forced sweep charges the real cost, and D3's lag penalty keeps the
   pressure to plan and finish on time throughout the episode.
 
+**Implementation status (2026-11-24, branch `feat/l3-v2-retrain`, not merged):**
+- **Commits:**
+  - `055c69e`: D1–D8 as opt-in switches, plus the shared `l2_target`, `SyntheticL2`, the env
+    config (`configs/env_l3_v2.yaml`, `src/envs/env_config.py`) and
+    `train_l3 --env-config/--cache-days`;
+  - next commit: `scripts/eval_l3_v2.py` (paired TWAP vs L3 under 7 fixed L2 arms, forced-sweep
+    share, reward-component shares).
+- **Checks:**
+  - **All switches off:** bit-identical to master on 20 real val episodes, and on 50 seeds × 4
+    arms of the n=500 re-baseline (0/200 differ).
+  - **Tests:** 26 new tests pass. The full suite matches master; the only failures are the same
+    4 pre-existing ones (download and book-capture tests).
+  - **TWAP shadow = real TWAP** with all switches on.
+- **Smoke run:** 20k steps on the v2 config, then the eval script on it, end to end.
+  - Training speed ~300 env steps/s with 8 envs, so 2M steps ≈ 2 h.
+  - At 20k steps `r_queue` is ~80% of the reward signal (the early-training pattern from R-005;
+    sweep S5 drops it).
+  - The levers already act mechanically, e.g. mult 0 → target 0 → the ceiling blocks trading →
+    95% of the order is swept at the end.
+- **Known simplification in the eval's component shares:** the IS term is measured as the
+  episode's net IS reward against the per-tick gross of the shaping terms, so the IS share is
+  understated, i.e. conservative for the "not swamped by shaping" check.
+
 **Acceptance checks after the L3 retrain**, before L2 is trained:
 - Re-run the R-011 fixed-lever probe (7 arms, n=500 paired). Pass means the levers have
   **monotone, significant** effects: higher urgency or multiplier finishes earlier, with a
