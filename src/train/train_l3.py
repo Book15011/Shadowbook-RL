@@ -57,6 +57,7 @@ from stable_baselines3.common.callbacks import BaseCallback, CallbackList, Check
 from stable_baselines3.common.vec_env import SubprocVecEnv, VecMonitor, VecNormalize
 
 from scripts.phase2a_sanity_suite import TWAPPolicy, run_episode
+from src.envs.env_config import build_env, load_env_config, reward_weights_from, wrap_synthetic_l2
 from src.data.split import load_split
 from src.envs.lob_execution_env import LOBExecutionEnv
 from src.envs.reward import RewardWeights
@@ -65,19 +66,33 @@ from src.envs.reward import RewardWeights
 def make_env(
     date_range: tuple[str, str], horizon_ticks: int, lookback_ticks: int,
     reward_weights: RewardWeights | None = None,
+    env_cfg: dict | None = None,
+    cache_days: int | None = None,
 ):
     """L2 stub = fixed_twap is the default behavior the environment already
     has (see module docstring) -- no l2_override kwarg exists or is needed.
     reward_weights: None keeps LOBExecutionEnv's own default (RewardWeights());
     passed explicitly only when --reward-zeta overrides it (see main()), for
-    the Part B/C coefficient sweep in docs/reports/phase3_l3_baseline_milestone.md."""
+    the Part B/C coefficient sweep in docs/reports/phase3_l3_baseline_milestone.md.
+
+    env_cfg (L3 v2, --env-config): build the env from the shared YAML
+    (src/envs/env_config.py) and add the synthetic L2 (D5) when the config enables it.
+    None keeps the original construction exactly. cache_days lowers the per-worker day
+    cache so two training runs fit in RAM at once."""
     def _init():
-        return LOBExecutionEnv(
-            date_range=date_range,
-            horizon_ticks=horizon_ticks,
-            lookback_ticks=lookback_ticks,
-            reward_weights=reward_weights,
-        )
+        if env_cfg:
+            env = build_env(env_cfg, date_range=date_range, horizon_ticks=horizon_ticks,
+                            lookback_ticks=lookback_ticks, reward_weights=reward_weights)
+        else:
+            env = LOBExecutionEnv(
+                date_range=date_range,
+                horizon_ticks=horizon_ticks,
+                lookback_ticks=lookback_ticks,
+                reward_weights=reward_weights,
+            )
+        if cache_days is not None:
+            env._MAX_CACHED_DAYS = cache_days
+        return wrap_synthetic_l2(env, env_cfg) if env_cfg else env
     return _init
 
 
@@ -154,15 +169,30 @@ class ValISEvalCallback(BaseCallback):
         n_eval_episodes: int,
         verbose: int = 0,
         reward_weights: RewardWeights | None = None,
+        env_cfg: dict | None = None,
     ) -> None:
         super().__init__(verbose)
         self.eval_freq = eval_freq
         self.n_eval_episodes = n_eval_episodes
         self.horizon_ticks = horizon_ticks
-        self._eval_env = LOBExecutionEnv(
-            date_range=val_date_range, horizon_ticks=horizon_ticks, lookback_ticks=lookback_ticks,
-            reward_weights=reward_weights,
-        )
+        if env_cfg:
+            # L3 v2: same env as training. TWAP runs on the bare env (no L2 target set, so
+            # the D1 ceiling does not bind it); L3 runs under a NEUTRAL synthetic L2
+            # (1.0, 0.5 every window, set exactly as FrozenL3Wrapper would).
+            self._eval_env = build_env(env_cfg, date_range=val_date_range, horizon_ticks=horizon_ticks,
+                                       lookback_ticks=lookback_ticks, reward_weights=reward_weights)
+            from src.envs.synthetic_l2 import SyntheticL2
+            self._eval_env_l3 = SyntheticL2(
+                self._eval_env, neutral_episode_prob=1.0,
+                ticks_per_window=env_cfg.get("synthetic_l2", {}).get("ticks_per_window", 50),
+                target_end_of_window=bool(env_cfg.get("l2_target_end_of_window", False)),
+            )
+        else:
+            self._eval_env = LOBExecutionEnv(
+                date_range=val_date_range, horizon_ticks=horizon_ticks, lookback_ticks=lookback_ticks,
+                reward_weights=reward_weights,
+            )
+            self._eval_env_l3 = self._eval_env
         # Fixed once, reused for every arm and every firing -- the paired-design guarantee.
         self._eval_seeds = [self.EVAL_SEED_BASE + i for i in range(n_eval_episodes)]
         self._twap_is_bps: np.ndarray | None = None
@@ -191,7 +221,7 @@ class ValISEvalCallback(BaseCallback):
         observation normalization, neither of which a non-recurrent policy
         needs, which is why this cannot just call run_episode() directly."""
         vec_normalize = self.model.get_vec_normalize_env()
-        env = self._eval_env
+        env = self._eval_env_l3
         obs, info = env.reset(seed=seed)
         lstm_states = None
         episode_start = np.ones((1,), dtype=bool)
@@ -332,6 +362,17 @@ def main() -> None:
         "(YYYYmmdd_HHMMSS) if not given.",
     )
     parser.add_argument(
+        "--env-config", type=str, default=None,
+        help="L3 v2: YAML with every env switch and reward weight (e.g. configs/env_l3_v2.yaml, "
+        "see src/envs/env_config.py). Copied next to this run's checkpoints. Unset keeps the "
+        "original env exactly. --reward-* flags still override its reward block.",
+    )
+    parser.add_argument(
+        "--cache-days", type=int, default=None,
+        help="Per-worker L2 day cache size (default: LOBExecutionEnv's own). Lower it to run "
+        "two trainings side by side.",
+    )
+    parser.add_argument(
         "--overwrite-canonical", action="store_true",
         help="Allow this run's final save to overwrite an existing "
         "models/l3_executioner_v1.zip / l3_vecnormalize.pkl. Off by default -- a "
@@ -378,12 +419,23 @@ def main() -> None:
         reward_overrides["eta_replace"] = args.reward_eta_replace
     if args.subtract_twap_baseline:
         reward_overrides["subtract_twap_baseline"] = True
-    reward_weights = RewardWeights(**reward_overrides) if reward_overrides else None
-    if reward_overrides:
-        print(f"reward_weights override: {reward_overrides} (all other weights at RewardWeights() defaults)")
+    v2_cfg = load_env_config(args.env_config)
+    if v2_cfg:
+        reward_weights = reward_weights_from(v2_cfg, reward_overrides)
+        print(f"env config {args.env_config}: env={v2_cfg.get('env', {})} "
+              f"synthetic_l2={v2_cfg.get('synthetic_l2', {})} reward={reward_weights}")
+        ckpt_dir = Path("models/l3_checkpoints")
+        ckpt_dir.mkdir(parents=True, exist_ok=True)
+        with open(ckpt_dir / f"l3_ppo_{run_name}_env_config.yaml", "w") as f:
+            yaml.safe_dump(v2_cfg, f, sort_keys=False)
+    else:
+        reward_weights = RewardWeights(**reward_overrides) if reward_overrides else None
+        if reward_overrides:
+            print(f"reward_weights override: {reward_overrides} (all other weights at RewardWeights() defaults)")
 
     vec_env = SubprocVecEnv([
-        make_env(train_date_range, env_cfg["horizon_ticks"], env_cfg["lookback_ticks"], reward_weights)
+        make_env(train_date_range, env_cfg["horizon_ticks"], env_cfg["lookback_ticks"], reward_weights,
+                 env_cfg=v2_cfg or None, cache_days=args.cache_days)
         for _ in range(n_envs)
     ])
     vec_env = VecMonitor(vec_env)
@@ -465,6 +517,7 @@ def main() -> None:
         n_eval_episodes=n_eval_episodes,
         verbose=1,
         reward_weights=reward_weights,
+        env_cfg=v2_cfg or None,
     )
 
     model.learn(
@@ -488,6 +541,10 @@ def main() -> None:
     model.save(model_save_stem)
     vec_env.save(vecnorm_save_path)
     print(f"Saved model to {model_save_stem}, VecNormalize to {vecnorm_save_path}")
+    if v2_cfg:
+        with open(f"{model_save_stem}_env_config.yaml", "w") as f:
+            yaml.safe_dump(v2_cfg, f, sort_keys=False)
+        print(f"Saved env config to {model_save_stem}_env_config.yaml")
 
 
 if __name__ == "__main__":

@@ -117,6 +117,25 @@ def _twap_schedule_baseline(info: dict[str, Any], horizon_ticks: int) -> float:
     return float(np.clip(info["ticks_elapsed"] / horizon_ticks, 0.0, 1.0))
 
 
+def l2_target(
+    ticks_elapsed: int, horizon_ticks: int, n_ticks: int, participation_mult: float,
+    end_of_window: bool = False,
+) -> float:
+    """Single source of truth for turning an L2 participation multiplier into the cumulative
+    target fraction handed to L3 (obs idx 15). Used by FrozenL3Wrapper (serving) AND by
+    src/envs/synthetic_l2.py (L3 training, D5), so the two can never drift apart.
+
+    end_of_window=False reproduces the original behaviour exactly: TWAP baseline at the
+    DECISION tick (ticks_elapsed / horizon), which is 0 at tick 0 (R-003). end_of_window=True
+    uses the baseline at the END of the coming window, (ticks_elapsed + n_ticks) / horizon,
+    so L2's first decision can already set a non-zero target (docs/REVIEW_LOG.md R-003)."""
+    if horizon_ticks <= 0:
+        return 0.0
+    elapsed = ticks_elapsed + (n_ticks if end_of_window else 0)
+    baseline = float(np.clip(elapsed / horizon_ticks, 0.0, 1.0))
+    return float(np.clip(baseline * participation_mult, 0.0, 1.0))
+
+
 def _schedule_deviation(info: dict[str, Any], horizon_ticks: int) -> float:
     """Executed-so-far minus TWAP-scheduled-so-far (design doc 2b). Positive = ahead of
     schedule, negative = behind. Both qty_total/qty_remaining are on every info dict."""
@@ -176,8 +195,12 @@ class FrozenL3Wrapper(gym.Wrapper):
         l2_include_prev_action: bool = False,
         l3_deterministic: bool = False,
         l2_reward_mode: str = "l3_passthrough",
+        target_end_of_window: bool = False,
     ) -> None:
         super().__init__(env)
+        # R-003 (docs/REVIEW_LOG.md): False keeps the original decision-tick baseline; the
+        # v2 env config sets True, matching what the L3 it wraps was trained against.
+        self.target_end_of_window = target_end_of_window
         self.l3_model = l3_model
         self.n_ticks = ticks_per_l2_decision
         self.l2_include_prev_action = l2_include_prev_action
@@ -285,8 +308,10 @@ class FrozenL3Wrapper(gym.Wrapper):
         # scratch, discarding the schedule's own built-in monotonic structure for free.
         # urgency, by contrast, genuinely is a 1:1 map -- its action-space range ([0,1])
         # already matches env.l2_urgency's own range exactly, no transform needed.
-        twap_baseline = _twap_schedule_baseline(self._last_info, self.env.horizon_ticks)
-        self.env.l2_target_slice_ratio_override = float(np.clip(twap_baseline * participation_mult, 0.0, 1.0))
+        self.env.l2_target_slice_ratio_override = l2_target(
+            self._last_info["ticks_elapsed"], self.env.horizon_ticks, self.n_ticks, participation_mult,
+            end_of_window=self.target_end_of_window,
+        )
         self.env.l2_urgency = float(np.clip(urgency, 0.0, 1.0))
 
         window_obs: list[np.ndarray] = []

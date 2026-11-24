@@ -259,6 +259,72 @@ class RewardWeights:
     # info["implementation_shortfall"] anywhere -- that always reports the
     # real, un-adjusted execution outcome; only the scalar reward changes.
     subtract_twap_baseline: bool = False
+    # L3 v2 (docs/REVIEW_PLAN.md D2/D3/D6), all inert by default so every existing run and
+    # test is unchanged; each can be switched on its own.
+    # D3: replace r_inv (constant-dt inventory^2, no deadline awareness, R-004) with a
+    # penalty on how far filled-so-far trails L2's schedule: -lam_lag * lag^2 per tick.
+    use_lag_penalty: bool = False
+    lam_lag: float = 0.0
+    # D2: urgency u in [0,1] scales that penalty by 4**(2u-1): 0.25x at u=0, 1x at 0.5, 4x at 1.
+    urgency_scales_lag: bool = False
+    # D6: dense mark-to-market IS shaping (handled in LOBExecutionEnv.step, which owns the
+    # fills and prices). Replaces r_slip here and the terminal -kappa*IS bump there.
+    dense_mtm_is: bool = False
+
+
+def step_reward_components(
+    w: RewardWeights,
+    *,
+    side: int,
+    fills: list[dict],
+    arrival_price: float,
+    mid_price: float,
+    qty_remaining: float,
+    qty_total: float,
+    dt: float,
+    l1_risk_score: float,
+    canceled_via_market: bool,
+    canceled_via_replace: bool,
+    queue_ahead_at_cancel: float | None,
+    queue_at_level: float | None,
+    resting: bool = False,
+    ticks_since_own_fill_norm: float = 0.0,
+    ticks_since_placement_norm: float = 0.0,
+    schedule_lag: float = 0.0,
+    urgency: float = 0.5,
+) -> dict[str, float]:
+    """Every per-tick component by name -- what step_reward() sums. Exposed so analysis
+    can report component shares without re-deriving the formulas (which is how capture
+    tools have drifted from the real reward before). See step_reward() for each term."""
+    r_slip = 0.0
+    r_spread = 0.0
+    for f in fills:
+        if not w.dense_mtm_is:
+            r_slip += -w.alpha * side * (f["price"] - arrival_price) / arrival_price * (f["qty"] / qty_total) * 1e4
+        if f.get("is_maker"):
+            r_spread += w.delta * side * (mid_price - f["price"]) / mid_price * (f["qty"] / qty_total) * 1e4
+
+    if w.use_lag_penalty:
+        r_inv = 0.0
+        scale = 4.0 ** (2.0 * urgency - 1.0) if w.urgency_scales_lag else 1.0
+        r_lag = -w.lam_lag * scale * schedule_lag ** 2
+    else:
+        r_inv = -w.lam * (1 + max(0.0, l1_risk_score)) * (qty_remaining / qty_total) ** 2 * dt
+        r_lag = 0.0
+
+    r_queue = 0.0
+    if canceled_via_market:
+        r_queue -= w.beta
+        if queue_ahead_at_cancel is not None and queue_at_level:
+            r_queue -= w.gamma * (1.0 - queue_ahead_at_cancel / queue_at_level)
+    elif canceled_via_replace:
+        if queue_ahead_at_cancel is not None and queue_at_level:
+            r_queue -= w.gamma * (1.0 - queue_ahead_at_cancel / queue_at_level)
+
+    r_stale = -w.zeta * ticks_since_own_fill_norm if resting else 0.0
+    r_placement_stale = -w.eta_replace * ticks_since_placement_norm if resting else 0.0
+    return {"r_slip": r_slip, "r_inv": r_inv, "r_queue": r_queue, "r_spread": r_spread,
+            "r_stale": r_stale, "r_placement_stale": r_placement_stale, "r_lag": r_lag}
 
 
 def step_reward(
@@ -279,6 +345,8 @@ def step_reward(
     resting: bool = False,
     ticks_since_own_fill_norm: float = 0.0,
     ticks_since_placement_norm: float = 0.0,
+    schedule_lag: float = 0.0,
+    urgency: float = 0.5,
 ) -> float:
     """Section 3.3, components 1-4 (per-step; the terminal IS component is
     computed separately via compute_implementation_shortfall() and added
@@ -292,6 +360,21 @@ def step_reward(
     canceled_via_market and canceled_via_replace are mutually exclusive by
     construction in LOBExecutionEnv.step(); the flat -beta abandonment
     charge applies only to the MARKET path."""
+    if w.use_lag_penalty or w.dense_mtm_is:
+        # L3 v2 path: same arithmetic, via the components function (D3/D6 change r_inv and
+        # r_slip). The original path below stays byte-for-byte as it was.
+        c = step_reward_components(
+            w, side=side, fills=fills, arrival_price=arrival_price, mid_price=mid_price,
+            qty_remaining=qty_remaining, qty_total=qty_total, dt=dt, l1_risk_score=l1_risk_score,
+            canceled_via_market=canceled_via_market, canceled_via_replace=canceled_via_replace,
+            queue_ahead_at_cancel=queue_ahead_at_cancel, queue_at_level=queue_at_level,
+            resting=resting, ticks_since_own_fill_norm=ticks_since_own_fill_norm,
+            ticks_since_placement_norm=ticks_since_placement_norm,
+            schedule_lag=schedule_lag, urgency=urgency,
+        )
+        return (c["r_slip"] + c["r_inv"] + c["r_queue"] + c["r_spread"] + c["r_stale"]
+                + c["r_placement_stale"] + c["r_lag"])
+
     r_slip = 0.0
     r_spread = 0.0
     for f in fills:

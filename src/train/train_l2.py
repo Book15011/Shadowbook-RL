@@ -178,6 +178,7 @@ def make_l2_wrapped_env(
     l3_deterministic: bool = False,
     use_numeric_format: bool = False,
     l2_reward_mode: str = "l3_passthrough",
+    env_config: dict | None = None,
 ) -> FrozenL3Wrapper:
     # data_dir defaults to LOBExecutionEnv's own default -- exposed as a parameter (not
     # previously) so tests can point this at a small synthetic data_dir instead of the
@@ -192,16 +193,25 @@ def make_l2_wrapped_env(
     # switches (the *.npzst vs *.parquet glob + read path; see this module's docstring
     # for the equivalence verification behind defaulting main()'s own real invocations to
     # True).
-    env = LOBExecutionEnv(
-        data_dir=data_dir, date_range=date_range, horizon_ticks=horizon_ticks, lookback_ticks=lookback_ticks,
-        use_numeric_format=use_numeric_format,
-    )
+    if env_config:
+        # L3 v2: the frozen L3 must run in the env it was trained in -- the env_config.yaml
+        # saved next to its checkpoint (src/envs/env_config.py). data_dir/use_numeric_format
+        # come from that config, not from these arguments.
+        from src.envs.env_config import build_env
+        env = build_env(env_config, date_range=date_range, horizon_ticks=horizon_ticks,
+                        lookback_ticks=lookback_ticks)
+    else:
+        env = LOBExecutionEnv(
+            data_dir=data_dir, date_range=date_range, horizon_ticks=horizon_ticks, lookback_ticks=lookback_ticks,
+            use_numeric_format=use_numeric_format,
+        )
     return FrozenL3Wrapper(
         env, l3_model, l3_vecnormalize_path,
         ticks_per_l2_decision=ticks_per_l2_decision,
         l2_include_prev_action=l2_include_prev_action,
         l3_deterministic=l3_deterministic,
         l2_reward_mode=l2_reward_mode,
+        target_end_of_window=bool((env_config or {}).get("l2_target_end_of_window", False)),
     )
 
 

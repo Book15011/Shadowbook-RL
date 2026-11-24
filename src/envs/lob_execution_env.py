@@ -99,8 +99,15 @@ from src.data.features import obi, zscore
 from src.envs.matching_engine import QueueState, queue_position_ratio, update_queue, walk_market_fill
 from src.data.l2_numeric_format import read_day as _read_numeric_day
 from src.envs.reward import RewardWeights, compute_implementation_shortfall, step_reward
+from src.envs.l2_reward import l2_potential
 
 _log = logging.getLogger(__name__)
+
+# D7 (docs/REVIEW_PLAN.md): price-offset grid in basis points for offset_mode="bps". Index 5
+# is the touch, so policies that only ever use index 5 (TWAPPolicy) mean the same thing in
+# both modes. Negative = passive (behind the touch); positive = immediate-or-cancel orders
+# that may take liquidity up to that many bps through the touch (capped, unlike MARKET).
+BPS_OFFSET_GRID = (-2.0, -1.0, -0.5, -0.25, -0.1, 0.0, 0.1, 0.25, 0.5, 1.0, 2.0)
 
 TICK_SIZE = 0.1  # BTCUSDT perpetual tick size. Spec asks to confirm against exchangeInfo
 # at runtime rather than hardcode; exchangeInfo lives at fapi.binance.com, which is
@@ -339,6 +346,12 @@ class LOBExecutionEnv(gym.Env):
         l2_target_slice_ratio_override: float | None = None,
         use_numeric_format: bool = False,
         trade_tape_dir: str | Path | None = None,
+        offset_mode: str = "ticks",
+        offset_grid_bps: tuple[float, ...] = BPS_OFFSET_GRID,
+        force_complete_at_horizon: bool = False,
+        target_ceiling_band: float | None = None,
+        schedule_window_ticks: int = 50,
+        tape_flow_features: bool = False,
     ) -> None:
         super().__init__()
         self.data_dir = Path(data_dir)
@@ -420,6 +433,24 @@ class LOBExecutionEnv(gym.Env):
                     f"trade tape missing for {len(missing)} of {len(self._files)} days in "
                     f"{self.trade_tape_dir} (first: {missing[0]})"
                 )
+
+        # L3 v2 switches (docs/REVIEW_PLAN.md D1-D8). Every default reproduces the original
+        # env exactly; each switch can be turned on or off on its own so a provisional
+        # decision can be revisited one at a time.
+        if offset_mode not in ("ticks", "bps"):
+            raise ValueError(f"offset_mode must be 'ticks' or 'bps', got {offset_mode!r}")
+        if len(offset_grid_bps) != 11 or offset_grid_bps[5] != 0.0:
+            raise ValueError("offset_grid_bps needs 11 values with index 5 == 0.0 (the touch)")
+        if tape_flow_features and self.trade_tape_dir is None:
+            raise ValueError("tape_flow_features=True needs trade_tape_dir")
+        if self.reward_weights.dense_mtm_is and self.reward_weights.subtract_twap_baseline:
+            raise ValueError("dense_mtm_is and subtract_twap_baseline cannot be combined")
+        self.offset_mode = offset_mode                              # D7
+        self.offset_grid_bps = tuple(float(x) for x in offset_grid_bps)
+        self.force_complete_at_horizon = force_complete_at_horizon  # D4
+        self.target_ceiling_band = target_ceiling_band              # D1 (None = no ceiling)
+        self.schedule_window_ticks = schedule_window_ticks          # D1-D3 lag reference
+        self.tape_flow_features = tape_flow_features                # D8
 
         self._funding_df = self._load_funding_history(Path(funding_rate_dir))
 
@@ -678,6 +709,46 @@ class LOBExecutionEnv(gym.Env):
             signed[1:] = ask_dep - bid_dep  # ask depletion -> taker BUY pressure; bid depletion -> taker SELL
             absvol[1:] = ask_dep + bid_dep
 
+        self._car_bid_series = np.zeros(n, dtype=float)
+        self._car_ask_series = np.zeros(n, dtype=float)
+        if self.tape_flow_features and n > 1:
+            # D8 (docs/REVIEW_PLAN.md): idx 12/40 from REAL taker flow instead of inferred
+            # touch depletion (R-006: >=94% of that depletion was cancels), and idx 10/11
+            # (cancel/add ratio at the touch, previously hard-coded 0) from tape vs depth.
+            # Trades in interval k are tape[bounds[k-1]:bounds[k]], as in _tape_fill_inputs.
+            b = self._tape_bounds
+            lo, hi = int(b[0]), int(b[-1])
+            t_side = self._tape["side"][lo:hi]
+            t_size = self._tape["size"][lo:hi]
+            t_pkey = self._tape["pkey"][lo:hi]
+            k = np.searchsorted(b - lo, np.arange(hi - lo), side="right")  # interval of each trade
+            buy = np.bincount(k, weights=np.where(t_side == 1, t_size, 0.0), minlength=n)[:n]
+            sell = np.bincount(k, weights=np.where(t_side == -1, t_size, 0.0), minlength=n)[:n]
+            signed = buy - sell
+            absvol = buy + sell
+            signed[0] = absvol[0] = 0.0
+            bid_key = np.rint(best_bid_arr / TICK_SIZE).astype(np.int64)
+            ask_key = np.rint(best_ask_arr / TICK_SIZE).astype(np.int64)
+            kk = np.clip(k - 1, 0, n - 1)  # previous tick's touch for each trade
+            at_bid = (t_side == -1) & (t_pkey == bid_key[kk])
+            at_ask = (t_side == 1) & (t_pkey == ask_key[kk])
+            tr_bid = np.bincount(k[at_bid], weights=t_size[at_bid], minlength=n)[:n][1:]
+            tr_ask = np.bincount(k[at_ask], weights=t_size[at_ask], minlength=n)[:n][1:]
+            inc_bid = np.maximum(0.0, curr_bid_at_prev - prev_bid_at_prev)
+            inc_ask = np.maximum(0.0, curr_ask_at_prev - prev_ask_at_prev)
+            cancels_bid = np.zeros(n)
+            adds_bid = np.zeros(n)
+            cancels_ask = np.zeros(n)
+            adds_ask = np.zeros(n)
+            cancels_bid[1:] = np.maximum(0.0, bid_dep - tr_bid)
+            adds_bid[1:] = inc_bid + np.maximum(0.0, tr_bid - bid_dep)  # hidden refills are adds
+            cancels_ask[1:] = np.maximum(0.0, ask_dep - tr_ask)
+            adds_ask[1:] = inc_ask + np.maximum(0.0, tr_ask - ask_dep)
+            self._car_bid_series = np.clip(
+                _rolling_sum(cancels_bid, ticks_5s) / (_rolling_sum(adds_bid, ticks_5s) + 1e-9), 0.0, 5.0)
+            self._car_ask_series = np.clip(
+                _rolling_sum(cancels_ask, ticks_5s) / (_rolling_sum(adds_ask, ticks_5s) + 1e-9), 0.0, 5.0)
+
         signed_5s = _rolling_sum(signed, ticks_5s)
         abs_5s = _rolling_sum(absvol, ticks_5s)
         self._flow5s_series = np.clip(np.divide(signed_5s, abs_5s + 1e-9), -1.0, 1.0)
@@ -801,6 +872,17 @@ class LOBExecutionEnv(gym.Env):
         self._last_fill_tick_idx = None
         self._resting_placed_tick_idx = None
         self._terminated_early = False
+
+        # L3 v2 per-episode state (D1-D4, D6). Pure bookkeeping: none of it feeds the obs,
+        # reward or fills unless its switch is on.
+        self._sched_prev_target = 0.0          # target at the end of the previous L2 window
+        self._sched_cur_target: float | None = None
+        self._sched_window_start = self._episode_start
+        self._last_schedule_lag = 0.0
+        self._mtm_prev_phi = 0.0               # Phi(0) = 0 exactly, see l2_reward.py
+        self._forced_complete_qty = 0.0
+        self._forced_beyond_depth_qty = 0.0
+        self._oov_seeded_placements = 0
 
         # EXPERIMENTAL 5 (reward.py module docstring): computed once here,
         # BEFORE the real episode's own step() calls begin, over the
@@ -970,6 +1052,11 @@ class LOBExecutionEnv(gym.Env):
                 break
 
         terminal_tick_idx = min(tick_idx, len(self._ticks) - 1)
+        if self.force_complete_at_horizon and qty_remaining > 1e-12:
+            # D4: same end-of-horizon sweep step() applies, on the same terminal tick.
+            forced, _ = self._sweep_fills(self._ticks[terminal_tick_idx], side, qty_remaining)
+            episode_fills.extend(forced)
+            qty_remaining = 0.0
         terminal_is = compute_implementation_shortfall(
             side=side, fills=episode_fills, qty_total=qty_total,
             arrival_price=self.arrival_price, terminal_mid_price=self._ticks[terminal_tick_idx].mid_price,
@@ -1053,6 +1140,9 @@ class LOBExecutionEnv(gym.Env):
         # idx 10-11: genuinely blocked, not a fresh stub -- see module docstring.
         cancel_add_ratio_bid = 0.0
         cancel_add_ratio_ask = 0.0
+        if self.tape_flow_features:  # D8: computable from tape vs depth
+            cancel_add_ratio_bid = float(self._car_bid_series[pos])
+            cancel_add_ratio_ask = float(self._car_ask_series[pos])
 
         trade_flow_imbalance_5s = float(self._flow5s_series[pos])
 
@@ -1121,6 +1211,11 @@ class LOBExecutionEnv(gym.Env):
             "resting_own_remaining": self._resting.own_qty_remaining if self._resting is not None else None,
             "tick_idx": self._tick_idx,
             "ticks_elapsed": self._tick_idx - self._episode_start,
+            # L3 v2 diagnostics (always present; zero unless their switch is on).
+            "schedule_lag": getattr(self, "_last_schedule_lag", 0.0),
+            "forced_complete_qty": getattr(self, "_forced_complete_qty", 0.0),
+            "forced_beyond_depth_qty": getattr(self, "_forced_beyond_depth_qty", 0.0),
+            "oov_seeded_placements": getattr(self, "_oov_seeded_placements", 0),
         }
 
     def _estimate_trade_volume(self, prev_idx: int, curr_idx: int, price: float, side: str) -> tuple[float, float]:
@@ -1191,6 +1286,104 @@ class LOBExecutionEnv(gym.Env):
         v_trade, v_cancel, q_p_before = self._tape_fill_inputs(prev_idx, curr_idx, price, side)
         return update_queue(state, v_trade=v_trade, v_cancel=v_cancel, q_p_before=q_p_before)
 
+    # ---- L3 v2 helpers (docs/REVIEW_PLAN.md D1-D7) -------------------------------------
+
+    @staticmethod
+    def _sweep_fills(tick: TickView, side: int, qty: float) -> tuple[list[dict], float]:
+        """D4 end-of-horizon completion: walk the opposing visible book for `qty`. Any
+        remainder beyond visible depth is filled at the deepest visible price (flagged
+        `beyond_depth`) -- an optimistic floor for that slice, counted in info so its use
+        can be measured. Returns (fills, qty_filled_beyond_visible_depth)."""
+        prices, sizes = (tick.ask_prices, tick.ask_sizes) if side == 1 else (tick.bid_prices, tick.bid_sizes)
+        level_fills, unfilled = walk_market_fill(qty, prices, sizes)
+        fills = [{"price": p, "qty": q, "is_maker": False, "forced": True} for p, q in level_fills]
+        beyond = 0.0
+        if unfilled > 1e-12:
+            last_price = float(prices[-1]) if len(prices) else tick.mid_price
+            fills.append({"price": last_price, "qty": unfilled, "is_maker": False, "forced": True, "beyond_depth": True})
+            beyond = unfilled
+        return fills, beyond
+
+    def _update_schedule(self) -> float:
+        """Track L2's window targets and return this tick's lag reference: a straight line
+        from the previous window's target to the current one across schedule_window_ticks,
+        so being 'behind' grows gradually inside a window instead of jumping at its start.
+        A new window is detected whenever the target value changes (L2 / the synthetic L2
+        set it once per window)."""
+        tgt = self._compute_l2_target_slice_ratio()
+        if self._sched_cur_target is None:
+            self._sched_cur_target = tgt
+            self._sched_window_start = self._tick_idx
+        elif tgt != self._sched_cur_target:
+            self._sched_prev_target = self._sched_cur_target
+            self._sched_cur_target = tgt
+            self._sched_window_start = self._tick_idx
+        frac = min(1.0, (self._tick_idx - self._sched_window_start + 1) / max(1, self.schedule_window_ticks))
+        return self._sched_prev_target + (self._sched_cur_target - self._sched_prev_target) * frac
+
+    def _ceiling_cap(self) -> float:
+        """D1: the most this order may add so fills stay within target + band. Only binds
+        while an L2 target is actually set (l2_target_slice_ratio_override not None): with
+        no L2 present (TWAP baselines, legacy runs) there is nothing to bind to."""
+        if self.target_ceiling_band is None or self.l2_target_slice_ratio_override is None:
+            return math.inf
+        target = self._sched_cur_target if self._sched_cur_target is not None else self._compute_l2_target_slice_ratio()
+        filled = self.qty_total - self.qty_remaining
+        return max(0.0, (target + self.target_ceiling_band) * self.qty_total - filled)
+
+    @staticmethod
+    def _beyond_visible(tick: TickView, price: float, side: str) -> bool:
+        levels = tick.bid_prices if side == "bid" else tick.ask_prices
+        if len(levels) == 0:
+            return True
+        if side == "bid":
+            return price < float(np.min(levels)) - TICK_SIZE / 2
+        return price > float(np.max(levels)) + TICK_SIZE / 2
+
+    def _place_limit_bps(self, tick: TickView, offset_bps: float, size_frac: float) -> list[dict]:
+        """D7: offsets in basis points of mid. offset_bps <= 0 rests passively that far
+        behind the touch (rounded to the tick AWAY from the touch, so never less passive
+        than asked). offset_bps > 0 is an immediate-or-cancel order that takes visible
+        liquidity only up to touch + offset_bps; any remainder is NOT rested (unlike the
+        tick mode, where every crossing offset was an unlimited sweep)."""
+        size = min(size_frac * self.qty_remaining, self.qty_remaining, self._ceiling_cap())
+        if size <= 0:
+            return []
+        dist_ticks = abs(offset_bps) * tick.mid_price / 1e4 / TICK_SIZE
+        if offset_bps > 0:
+            cap_ticks = math.floor(dist_ticks + 1e-9)
+            if self.side == 1:
+                cap = (int(round(tick.best_ask / TICK_SIZE)) + cap_ticks) * TICK_SIZE
+                prices, sizes = tick.ask_prices, tick.ask_sizes
+                ok = prices <= cap + TICK_SIZE / 2
+            else:
+                cap = (int(round(tick.best_bid / TICK_SIZE)) - cap_ticks) * TICK_SIZE
+                prices, sizes = tick.bid_prices, tick.bid_sizes
+                ok = prices >= cap - TICK_SIZE / 2
+            level_fills, unfilled = walk_market_fill(size, prices[ok], sizes[ok])
+            self.qty_remaining = max(0.0, self.qty_remaining - (size - unfilled))
+            return [{"price": p, "qty": q, "is_maker": False} for p, q in level_fills]
+        back_ticks = math.ceil(dist_ticks - 1e-9)
+        if self.side == 1:
+            price = round((int(round(tick.best_bid / TICK_SIZE)) - back_ticks) * TICK_SIZE, 1)
+            side = "bid"
+        else:
+            price = round((int(round(tick.best_ask / TICK_SIZE)) + back_ticks) * TICK_SIZE, 1)
+            side = "ask"
+        q_ahead = tick.qty_at_price(price, side)
+        if q_ahead == 0.0 and self._beyond_visible(tick, price, side):
+            # Deeper than the visible 20 levels: the real queue there is unknown. Seed it with
+            # this snapshot's median visible level size instead of 0 (the tick mode's
+            # optimistic 0, flagged in the module docstring). An assumption, counted in info.
+            sizes = tick.bid_sizes if side == "bid" else tick.ask_sizes
+            q_ahead = float(np.median(sizes)) if len(sizes) else 0.0
+            self._oov_seeded_placements += 1
+        self._resting = QueueState(q_ahead=q_ahead, own_qty_remaining=size)
+        self._resting_price = price
+        self._resting_side = side
+        self._resting_placed_tick_idx = self._tick_idx
+        return []
+
     def _place_limit(self, tick: TickView, offset: int, size_frac: float) -> list[dict]:
         if self.side == 1:
             price = round(tick.best_bid + offset * TICK_SIZE, 1)
@@ -1202,6 +1395,8 @@ class LOBExecutionEnv(gym.Env):
             crossed = price <= tick.best_bid
 
         size = min(size_frac * self.qty_remaining, self.qty_remaining)
+        if self.target_ceiling_band is not None:  # D1; inert (and untouched) when off
+            size = min(size, self._ceiling_cap())
         if size <= 0:
             return []
 
@@ -1248,6 +1443,8 @@ class LOBExecutionEnv(gym.Env):
         canceled_via_replace = False
         queue_ahead_at_cancel: float | None = None
         queue_at_level: float | None = None
+        # L2 schedule bookkeeping (D1-D3): reads the target L2 set for this tick.
+        schedule_ref = self._update_schedule()
 
         # 1. Evolve any existing resting order against market activity since last tick.
         if self._resting is not None and not self._resting.is_resolved:
@@ -1291,6 +1488,8 @@ class LOBExecutionEnv(gym.Env):
 
         if order_type == ORDER_TYPE_MARKET:
             mkt_qty = min(size_frac * self.qty_remaining, self.qty_remaining)
+            if self.target_ceiling_band is not None:  # D1
+                mkt_qty = min(mkt_qty, self._ceiling_cap())
             if mkt_qty > 0:
                 book_prices, book_sizes = (
                     (tick_before.ask_prices, tick_before.ask_sizes) if self.side == 1
@@ -1306,11 +1505,18 @@ class LOBExecutionEnv(gym.Env):
                 # Normally [] (a resting order was created); non-empty only when the
                 # requested price crossed the opposing side and _place_limit() routed
                 # it through walk_market_fill() instead -- see _place_limit().
-                step_fills.extend(self._place_limit(tick_before, offset, size_frac))
+                if self.offset_mode == "bps":  # D7
+                    step_fills.extend(self._place_limit_bps(tick_before, self.offset_grid_bps[price_offset_idx], size_frac))
+                else:
+                    step_fills.extend(self._place_limit(tick_before, offset, size_frac))
         # HOLD (order_type == 0): nothing further.
 
         if step_fills:
             self._last_fill_tick_idx = self._tick_idx
+
+        # D3: how far filled-so-far trails the L2 schedule, after this tick's fills.
+        filled_frac = 1.0 - self.qty_remaining / self.qty_total if self.qty_total > 0 else 1.0
+        self._last_schedule_lag = max(0.0, schedule_ref - filled_frac)
 
         r = step_reward(
             self.reward_weights, side=self.side, fills=step_fills,
@@ -1323,6 +1529,8 @@ class LOBExecutionEnv(gym.Env):
             resting=self._resting is not None,
             ticks_since_own_fill_norm=self._ticks_since_own_fill_norm(),
             ticks_since_placement_norm=self._ticks_since_placement_norm(),
+            schedule_lag=self._last_schedule_lag,
+            urgency=float(np.clip(self.l2_urgency, 0.0, 1.0)),
         )
         self._episode_fills.extend(step_fills)
 
@@ -1331,6 +1539,32 @@ class LOBExecutionEnv(gym.Env):
         truncated = (self._tick_idx - self._episode_start) >= self.horizon_ticks or self._tick_idx >= len(self._ticks)
         if self._tick_idx >= len(self._ticks):
             self._tick_idx = len(self._ticks) - 1
+
+        if truncated and not terminated and self.force_complete_at_horizon and self.qty_remaining > 1e-12:
+            # D4: sweep the remainder on the terminal tick's book (the same tick the
+            # terminal IS is marked on), so leftover pays spread and depth, not mid.
+            forced, beyond = self._sweep_fills(self._ticks[self._tick_idx], self.side, self.qty_remaining)
+            self._forced_complete_qty = self.qty_remaining
+            self._forced_beyond_depth_qty = beyond
+            self.qty_remaining = 0.0
+            self._resting = None
+            self._resting_price = None
+            self._resting_side = None
+            self._episode_fills.extend(forced)
+            step_fills = step_fills + forced
+
+        if self.reward_weights.dense_mtm_is:
+            # D6: dense mark-to-market IS, Phi(t+1) - Phi(t) with the same potential L2
+            # uses (src/envs/l2_reward.py). Marked on the post-increment tick -- the same
+            # tick the terminal IS uses -- so the episode sum telescopes EXACTLY to
+            # -kappa * terminal IS (Phi(0) = 0). Replaces r_slip and the terminal bump.
+            phi = l2_potential(
+                side=self.side, episode_fills=self._episode_fills, qty_total=self.qty_total,
+                arrival_price=self.arrival_price, current_mid_price=self._ticks[self._tick_idx].mid_price,
+                fee_bps_per_fill=self.fee_bps_per_fill, kappa=self.reward_weights.kappa,
+            )
+            r += phi - self._mtm_prev_phi
+            self._mtm_prev_phi = phi
 
         terminal_is = None
         if terminated or truncated:
@@ -1347,7 +1581,8 @@ class LOBExecutionEnv(gym.Env):
             terminal_is_for_reward = terminal_is.is_total_bps
             if self.reward_weights.subtract_twap_baseline and self._twap_shadow_terminal_is_bps is not None:
                 terminal_is_for_reward -= self._twap_shadow_terminal_is_bps
-            r += -self.reward_weights.kappa * terminal_is_for_reward
+            if not self.reward_weights.dense_mtm_is:  # dense mode already paid it tick by tick
+                r += -self.reward_weights.kappa * terminal_is_for_reward
 
         obs = self._build_obs()
         info = self._build_info(
