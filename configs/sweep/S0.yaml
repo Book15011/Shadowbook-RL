@@ -1,0 +1,37 @@
+description: 'D6 sweep S0: IS only: dense mark-to-market IS, every shaping term off.
+  Env/synthetic-L2 blocks identical to configs/env_l3_v2.yaml.'
+env:
+  data_dir: data/raw_l2_bybit_numeric/BTCUSDT
+  use_numeric_format: true
+  trade_tape_dir: data/raw_trades_bybit/BTCUSDT
+  offset_mode: bps
+  offset_grid_bps:
+  - -2.0
+  - -1.0
+  - -0.5
+  - -0.25
+  - -0.1
+  - 0.0
+  - 0.1
+  - 0.25
+  - 0.5
+  - 1.0
+  - 2.0
+  force_complete_at_horizon: true
+  target_ceiling_band: 0.05
+  schedule_window_ticks: 50
+  tape_flow_features: true
+l2_target_end_of_window: true
+synthetic_l2:
+  enabled: true
+  ticks_per_window: 50
+  neutral_episode_prob: 0.2
+  resample_prob: 0.5
+reward:
+  dense_mtm_is: true
+  lam: 0.0
+  beta: 0.0
+  gamma: 0.0
+  delta: 0.0
+  zeta: 0.0
+  eta_replace: 0.0
