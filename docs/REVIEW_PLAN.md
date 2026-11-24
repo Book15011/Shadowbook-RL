@@ -168,9 +168,49 @@ Why D1 and D4, which the user asked me to choose with support from the literatur
     sweep S5 drops it).
   - The levers already act mechanically, e.g. mult 0 → target 0 → the ceiling blocks trading →
     95% of the order is swept at the end.
-- **Known simplification in the eval's component shares:** the IS term is measured as the
-  episode's net IS reward against the per-tick gross of the shaping terms, so the IS share is
-  understated, i.e. conservative for the "not swamped by shaping" check.
+- **Independent review (2026-11-24),** before any sweep compute. Two fresh reviewers worked
+  separately: one on the env/reward logic, one on the training/eval wiring. Every finding was
+  checked against the code. Confirmed and fixed:
+  - **The saved env config ignored CLI `--reward-*` overrides.** It now records the exact
+    reward weights used.
+  - **The eval's reward-share table compared per-tick gross terms with the episode's net IS.**
+    It now measures the dense IS increment per tick too. Result: in the 20k-step smoke run, the
+    "r_queue ≈ 80%" reading was partly this artefact. In the 8k-step re-run, IS is 64% of the
+    signal, lag 23%, staleness 11%.
+  - **First-observation mismatch.** SyntheticL2 set the target before reset, so training saw a
+    different first observation than FrozenL3Wrapper gives at serving time. It now matches.
+  - **Eval wrapped L3 in a synthetic L2 even when the config disabled it.**
+  - **Horizon and window were hard-coded in eval.** They now come from config, and mismatched
+    windows are rejected.
+  - **Forced sweep fills skipped `r_slip`** when dense IS was off, which made waiting for the
+    sweep look cheap.
+  - **Quantity beyond visible depth was priced at the 20th level,** a cheap exit. It is now
+    priced by extending the book at the visible density.
+  - **Out-of-view queue estimate was never corrected** once the level became visible.
+  - **The ceiling did not trim already-resting orders when L2 lowered its target,** and could
+    place dust orders.
+  - **The lag reference ramped down from the old target** when L2 lowered it.
+  - **Safety gaps:**
+    - a run config could be overwritten with a different one;
+    - resume and warm-start did not check the source run's config;
+    - a stale config could be paired with a canonical model;
+    - checkpoint/VecNormalize pairs were not checked;
+    - the env config had no type checks (YAML reads `1e-2` as a string);
+    - the cache limit did not reach the eval env.
+  - **`train_l2.py`** now refuses an L3 v2 checkpoint, until the L2 plan wires the config through.
+
+  Rejected after checking:
+  - "FrozenL3Wrapper shows a stale target at reset": its `reset()` clears the target and
+    urgency first.
+  - "TWAP shadow diverges with the ceiling": it needed a target set before reset, which the
+    SyntheticL2 fix removes.
+
+  After the fixes:
+  - 39 L3 v2 tests pass (13 new, covering the fixes and the test gaps the reviewers found).
+  - Full suite: 239 passed, with the same 4 pre-existing failures as master.
+  - All switches off: still bit-identical to master (0/20 episodes, 0/200 re-baseline results).
+  - The smoke train and eval re-ran end to end.
+  - Reusing a run name with a different config is refused.
 
 **Acceptance checks after the L3 retrain**, before L2 is trained:
 - Re-run the R-011 fixed-lever probe (7 arms, n=500 paired). Pass means the levers have

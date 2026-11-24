@@ -7,9 +7,11 @@ real L2 yet, so this wrapper plays one: every `ticks_per_window` ticks it may dr
 FrozenL3Wrapper does at serving time -- through the SAME `l2_target` function -- so what L3
 learns to respond to is what it will receive later.
 
-Timing matches FrozenL3Wrapper: the new values are set immediately before the env.step()
-that starts a window, so the action for that tick was chosen from the previous observation,
-exactly as when a real L2 drives the frozen L3.
+Timing matches FrozenL3Wrapper exactly, including reset: reset() clears the target and sets
+urgency 0.5 before env.reset() (so the first observation is the same neutral one the real
+wrapper produces), and every window's values -- the first one included -- are set
+immediately before the env.step() that starts the window. The action for that tick was
+therefore chosen from the previous observation, as when a real L2 drives the frozen L3.
 """
 from __future__ import annotations
 
@@ -63,12 +65,15 @@ class SyntheticL2(gym.Wrapper):
         self._neutral = bool(self._rng.random() < self.neutral_episode_prob)
         self._draw()
         self._ticks = 0
-        self._apply(0)
+        # Same as FrozenL3Wrapper.reset(): neutral state for the first observation.
+        base = self.env.unwrapped
+        base.l2_target_slice_ratio_override = None
+        base.l2_urgency = 0.5
         return self.env.reset(seed=seed, options=options)
 
     def step(self, action):
-        if self._ticks > 0 and self._ticks % self.ticks_per_window == 0:
-            if self._rng.random() < self.resample_prob:
+        if self._ticks % self.ticks_per_window == 0:
+            if self._ticks > 0 and self._rng.random() < self.resample_prob:
                 self._draw()
             self._apply(self._ticks)
         self._ticks += 1

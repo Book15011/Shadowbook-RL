@@ -184,8 +184,11 @@ def test_synthetic_l2_sets_targets_like_frozen_wrapper_and_keeps_env_rng(tmp_pat
     syn.reset(seed=7)
     fp = (env._ticks[env._episode_start].ts, env.side, env.qty_total)
     m0 = syn._mult
+    # like FrozenL3Wrapper.reset(): neutral until the first step applies the first window
+    assert env.l2_target_slice_ratio_override is None and env.l2_urgency == 0.5
+    syn.step(HOLD)
     assert env.l2_target_slice_ratio_override == pytest.approx(l2_target(0, 200, 50, m0, end_of_window=True))
-    for _ in range(50):
+    for _ in range(49):
         syn.step(HOLD)
     syn.step(HOLD)  # first step of window 2 applies the new draw
     assert env.l2_target_slice_ratio_override == pytest.approx(l2_target(50, 200, 50, syn._mult, end_of_window=True))
@@ -270,3 +273,174 @@ def test_twap_shadow_matches_real_twap_with_all_switches_on(tmp_path, seed):
                tape_flow_features=True)
     result = run_episode(env, TWAPPolicy(n_slices=10), seed=seed, horizon_ticks=100)
     assert result["is_result"].is_total_bps == pytest.approx(env._twap_shadow_terminal_is_bps, abs=1e-6)
+
+
+# ---- review fixes (2026-11-24) and review-identified test gaps ------------------------------
+
+def _drift_books(n):
+    """mid moves up one tick every row, so the opportunity term is non-zero."""
+    out = []
+    for i in range(n):
+        b = round(100.0 + 0.1 * i, 1)
+        out.append(([(b, 10.0), (round(b - 0.1, 1), 5.0)], [(round(b + 0.1, 1), 10.0), (round(b + 0.2, 1), 5.0)]))
+    return out
+
+
+def test_dense_mtm_telescopes_with_a_moving_mid(tmp_path):
+    books = _drift_books(40)
+    trades = [(_in_interval(k), -1, books[k - 1][0][0][0], 3.0, 0) for k in range(1, 40)]
+    rw = RewardWeights(**ZERO, dense_mtm_is=True)
+    env = _env(tmp_path, books, trades, horizon=30, reward_weights=rw, force_complete_at_horizon=True)
+    rng = np.random.default_rng(1)
+    for seed in range(4):
+        env.reset(seed=seed)
+        total = 0.0
+        while True:
+            _, r, term, trunc, info = env.step(np.array([rng.integers(4), rng.integers(11), rng.integers(5)]))
+            total += r
+            if term or trunc:
+                break
+        isr = info["implementation_shortfall"]
+        assert total == pytest.approx(-isr.is_total_bps, abs=1e-9)
+
+
+def test_forced_sweep_extends_book_beyond_visible_depth(tmp_path):
+    env = _start(_env(tmp_path, BIG, force_complete_at_horizon=True), qty=25.0)
+    while True:
+        _, _, term, trunc, info = env.step(HOLD)
+        if term or trunc:
+            break
+    beyond = [f for f in env._episode_fills if f.get("beyond_depth")]
+    span, visible = 100002.6 - 100000.1, 20.0
+    assert beyond and beyond[0]["price"] == pytest.approx(100002.6 + span * (5.0 / visible) / 2)
+
+
+def test_forced_fills_pay_r_slip_like_voluntary_fills_when_dense_is_off(tmp_path):
+    rw = RewardWeights(**dict(ZERO, alpha=1.0, kappa=0.0))
+    env = _start(_env(tmp_path, BIG, force_complete_at_horizon=True, reward_weights=rw), qty=15.0)
+    while True:
+        _, r, term, trunc, _ = env.step(HOLD)
+        if term or trunc:
+            break
+    forced = [f for f in env._episode_fills if f.get("forced")]
+    want = sum(-1.0 * (f["price"] - env.arrival_price) / env.arrival_price * (f["qty"] / 15.0) * 1e4 for f in forced)
+    assert want < 0 and r == pytest.approx(want)
+
+
+def test_lag_reference_drops_immediately_when_l2_lowers_target(tmp_path):
+    rw = RewardWeights(**ZERO, use_lag_penalty=True, lam_lag=1.0)
+    env = _start(_env(tmp_path, _books(n=200), horizon=150, reward_weights=rw))
+    env.l2_target_slice_ratio_override = 0.5
+    for _ in range(50):
+        env.step(HOLD)
+    assert env._last_schedule_lag == pytest.approx(0.5)
+    env.l2_target_slice_ratio_override = 0.3   # L2 lowers its target
+    env.step(HOLD)
+    assert env._last_schedule_lag == pytest.approx(0.3)   # not ramping down from 0.5
+    env.l2_target_slice_ratio_override = 0.6   # raise: ramps from 0.3
+    env.step(HOLD)
+    assert env._last_schedule_lag == pytest.approx(0.3 + 0.3 / 50)
+
+
+def test_ceiling_caps_cancel_replace_and_trims_resting_when_target_drops(tmp_path):
+    env = _start(_env(tmp_path, BIG, target_ceiling_band=0.05))
+    env.l2_target_slice_ratio_override = 0.5      # cap = 0.55 * 20 = 11
+    env.step(np.array([ORDER_TYPE_LIMIT, 5, 4]))
+    assert env._resting.own_qty_remaining == pytest.approx(11.0)
+    env.l2_target_slice_ratio_override = 0.2      # cap = 0.25 * 20 = 5 -> trimmed
+    env.step(HOLD)
+    assert env._resting.own_qty_remaining == pytest.approx(5.0)
+    env.l2_target_slice_ratio_override = 0.1
+    env.step(np.array([3, 5, 4]))                  # CANCEL_REPLACE, full size asked
+    assert env._resting.own_qty_remaining == pytest.approx(3.0)
+    env.l2_target_slice_ratio_override = 0.0      # cap = 0.05 * 20 = 1 -> trimmed to 1
+    env.step(HOLD)
+    assert env._resting.own_qty_remaining == pytest.approx(1.0)
+
+
+def test_ceiling_never_places_dust_orders(tmp_path):
+    env = _start(_env(tmp_path, BIG, target_ceiling_band=1e-5))
+    env.l2_target_slice_ratio_override = 0.0      # cap = 2e-4 < 0.1% of 20 -> zero
+    env.step(np.array([ORDER_TYPE_LIMIT, 5, 4]))
+    assert env._resting is None
+
+
+def test_out_of_view_queue_is_reconciled_when_level_becomes_visible(tmp_path):
+    books = [(list(BIG_BIDS), list(BIG_ASKS)) for _ in range(12)]
+    for k in range(4, 12):
+        books[k] = (list(BIG_BIDS) + [(99989.9, 50.0)], list(BIG_ASKS))
+    env = _start(_env(tmp_path, books, offset_mode="bps"))
+    env.step(np.array([ORDER_TYPE_LIMIT, 1, 0]))   # -1 bps -> 99989.9, out of view at start
+    assert env._resting_price == pytest.approx(99989.9) and env._resting.q_ahead == pytest.approx(5.0)
+    for _ in range(4):
+        env.step(HOLD)
+    assert env._resting.q_ahead == pytest.approx(50.0)  # real visible size, not the guess
+
+
+def test_bps_sell_side_passive_and_ioc(tmp_path):
+    env = _start(_env(tmp_path, BIG, offset_mode="bps"), side=-1)
+    tick = env._current_tick()
+    env.step(np.array([ORDER_TYPE_LIMIT, 3, 0]))   # -0.25 bps passive sell
+    want = tick.best_ask + 0.25 * tick.mid_price / 1e4
+    assert want - 1e-6 <= env._resting_price < want + 0.1 + 1e-6
+    env2 = _start(_env(tmp_path / "b", BIG, offset_mode="bps"), side=-1, qty=30.0)
+    _, _, _, _, info = env2.step(np.array([ORDER_TYPE_LIMIT, 6, 4]))  # +0.1 bps IOC sell
+    assert sorted(f["price"] for f in info["fills_this_step"]) == pytest.approx([99999.0, 100000.0])
+    assert env2._resting is None
+
+
+def test_tape_cancel_add_ratio_aligns_trades_with_the_previous_touch(tmp_path):
+    books = _books(overrides={5: ([(100.0, 4.0), (99.9, 5.0), (99.8, 5.0)], None)})
+    traded = _env(tmp_path, books, [(_in_interval(5), -1, 100.0, 6.0, 0)], tape_flow_features=True)
+    traded.reset(seed=0)
+    assert traded._car_bid_series[5] == 0.0        # the 6 that left the touch were traded
+    late = _env(tmp_path / "b", books, [(_in_interval(6), -1, 100.0, 6.0, 0)], tape_flow_features=True)
+    late.reset(seed=0)
+    assert late._car_bid_series[5] == pytest.approx(5.0)  # trade in the next interval: cancels
+
+
+def test_twap_shadow_matches_real_twap_when_forced_sweep_runs(tmp_path):
+    n = 400
+    thin = [([(100.0, 1.0), (99.9, 1.0)], [(100.1, 1.0), (100.2, 1.0)]) for _ in range(n)]
+    # qty 40-80 vs at most 2 fillable per slice-end MARKET (10 per episode): a remainder is certain
+    env = _env(tmp_path, thin, [], horizon=100, lookback=5, min_size_mult=20.0, max_size_mult=40.0,
+               reward_weights=RewardWeights(subtract_twap_baseline=True), force_complete_at_horizon=True,
+               offset_mode="bps")
+    ran = 0
+    for seed in range(1, 6):
+        result = run_episode(env, TWAPPolicy(n_slices=10), seed=seed, horizon_ticks=100)
+        assert result["is_result"].is_total_bps == pytest.approx(env._twap_shadow_terminal_is_bps, abs=1e-6)
+        ran += env._forced_complete_qty > 0
+    assert ran > 0, "fixture must exercise the forced sweep in both paths"
+
+
+def test_synthetic_l2_first_observation_matches_neutral_reset(tmp_path):
+    env = _env(tmp_path, _books(n=400), horizon=200)
+    syn = SyntheticL2(env, neutral_episode_prob=0.0)
+    obs_syn, _ = syn.reset(seed=4)
+    plain = _env(tmp_path / "b", _books(n=400), horizon=200)
+    plain.l2_target_slice_ratio_override, plain.l2_urgency = None, 0.5
+    obs_plain, _ = plain.reset(seed=4)
+    assert np.array_equal(obs_syn, obs_plain)
+
+
+def test_env_config_rejects_wrong_types_and_mismatched_windows(tmp_path):
+    p = tmp_path / "c.yaml"
+    for bad, msg in [
+        ({"reward": {"lam_lag": "1e-2"}}, "must be a number"),
+        ({"reward": {"dense_mtm_is": "true"}}, "must be true/false"),
+        ({"env": {"offset_grid_bps": [0, 1, 2]}}, "offset_grid_bps"),
+        ({"env": {"schedule_window_ticks": 40}, "synthetic_l2": {"ticks_per_window": 50}}, "must match"),
+    ]:
+        p.write_text(yaml.safe_dump(bad))
+        with pytest.raises(ValueError, match=msg):
+            load_env_config(p)
+
+
+def test_env_config_paths_for_checkpoints():
+    from src.envs.env_config import check_vecnormalize_pairing, env_config_for_checkpoint
+    assert env_config_for_checkpoint("models/l3_checkpoints/l3_ppo_runA_250000_steps.zip").name == "l3_ppo_runA_env_config.yaml"
+    assert env_config_for_checkpoint("models/l3_executioner_v1_runA.zip").name == "l3_executioner_v1_runA_env_config.yaml"
+    check_vecnormalize_pairing("x/l3_ppo_runA_250000_steps.zip", "x/l3_ppo_runA_vecnormalize_250000_steps.pkl")
+    with pytest.raises(ValueError, match="not a saved pair"):
+        check_vecnormalize_pairing("x/l3_ppo_runA_250000_steps.zip", "x/l3_ppo_runA_vecnormalize_500000_steps.pkl")

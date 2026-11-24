@@ -794,6 +794,15 @@ def main() -> None:
     for path, label in ((args.l3_checkpoint, "l3-checkpoint"), (args.l3_vecnormalize, "l3-vecnormalize")):
         if not Path(path).exists():
             raise FileNotFoundError(f"--{label} not found: {path}")
+    from src.envs.env_config import env_config_for_checkpoint
+    if env_config_for_checkpoint(args.l3_checkpoint).exists():
+        # An L3 v2 checkpoint must run in the env it was trained in (bps offsets, tape,
+        # ceiling, forced completion, end-of-window targets). This trainer does not yet pass
+        # that config through every env it builds -- refuse rather than silently run the L3
+        # in the original env. Wiring it in is part of the separate L2 retrain plan.
+        raise SystemExit(f"{args.l3_checkpoint} was trained with an env config "
+                         f"({env_config_for_checkpoint(args.l3_checkpoint)}); train_l2.py does not "
+                         "support L3 v2 checkpoints yet (see docs/REVIEW_PLAN.md)")
     print(f"l3-checkpoint: {args.l3_checkpoint} (sha256 {_sha256(args.l3_checkpoint)})")
     print(f"l3-vecnormalize: {args.l3_vecnormalize}")
     print(

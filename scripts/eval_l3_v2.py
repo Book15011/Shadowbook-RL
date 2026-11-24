@@ -31,9 +31,11 @@ import multiprocessing as mp  # noqa: E402
 import numpy as np  # noqa: E402
 
 EVAL_SEED_BASE = 5_000_000
-HORIZON, LOOKBACK = 3000, 10
 ARMS = {"neutral": (1.0, 0.5), "urg_0": (1.0, 0.0), "urg_1": (1.0, 1.0), "mult_0": (0.0, 0.5),
         "mult_2": (2.0, 0.5), "both_low": (0.0, 0.0), "both_high": (2.0, 1.0)}
+# With the D1 ceiling on, a multiplier of 0 makes the target 0: L3 may fill at most the band
+# before the horizon and the rest is swept. Those arms measure the sweep, not L3's response.
+MECHANICAL_WITH_CEILING = ("mult_0", "both_low")
 _W: dict = {}
 _ARGS: dict = {}
 
@@ -47,22 +49,25 @@ def _setup():
 
     import src.envs.lob_execution_env as lob_mod
     from src.data.split import load_split
-    from src.envs.env_config import build_env, load_env_config
+    from src.envs.env_config import build_env, load_env_config, window_ticks
     from src.envs.reward import step_reward_components
     from src.envs.wrappers import FrozenL3Wrapper
 
     cfg = load_env_config(_ARGS["env_config"])
     d = load_split(_ARGS["split"])
-    env = build_env(cfg, date_range=(d[0].isoformat(), d[-1].isoformat()), horizon_ticks=HORIZON,
-                    lookback_ticks=LOOKBACK)
+    env = build_env(cfg, date_range=(d[0].isoformat(), d[-1].isoformat()), horizon_ticks=_ARGS["horizon"],
+                    lookback_ticks=_ARGS["lookback"])
     env._MAX_CACHED_DAYS = 1
     model = RecurrentPPO.load(_ARGS["checkpoint"], device="cpu")
-    wrapped = FrozenL3Wrapper(env, model, _ARGS["vecnormalize"], ticks_per_l2_decision=50,
+    wrapped = FrozenL3Wrapper(env, model, _ARGS["vecnormalize"], ticks_per_l2_decision=window_ticks(cfg),
                               l2_include_prev_action=False, l3_deterministic=True,
                               target_end_of_window=bool(cfg.get("l2_target_end_of_window", False)))
-    # Component capture: wrap the env module's step_reward and also record its components.
+    # Component capture, per tick and on the same gross |.| footing for every term:
+    # step_reward's components, plus the env-side IS term -- the dense MtM increment
+    # (|Phi(t) - Phi(t-1)| via l2_potential) or, without dense, the terminal -kappa*IS bump.
     comp = {}
     inner = lob_mod.step_reward
+    inner_phi = lob_mod.l2_potential
 
     def _capture(w, **kw):
         for k, v in step_reward_components(w, **kw).items():
@@ -72,7 +77,16 @@ def _setup():
         comp["_step_reward_sum"] = comp.get("_step_reward_sum", 0.0) + val
         return val
 
+    def _capture_phi(**kw):
+        phi = inner_phi(**kw)
+        d_phi = phi - comp.get("_last_phi", 0.0)
+        comp["is_mtm"] = comp.get("is_mtm", 0.0) + abs(d_phi)
+        comp["is_mtm_net"] = comp.get("is_mtm_net", 0.0) + d_phi
+        comp["_last_phi"] = phi
+        return phi
+
     lob_mod.step_reward = _capture
+    lob_mod.l2_potential = _capture_phi
     _W.update(env=env, wrapped=wrapped, comp=comp)
     return _W
 
@@ -88,10 +102,10 @@ def run_seed(seed: int) -> dict:
     out = {"seed": seed}
     env.l2_target_slice_ratio_override = None
     env.l2_urgency = 0.5
-    r = run_episode(env, TWAPPolicy(n_slices=10), seed=seed, horizon_ticks=HORIZON)["is_result"]
+    r = run_episode(env, TWAPPolicy(n_slices=10), seed=seed, horizon_ticks=_ARGS["horizon"])["is_result"]
     out["twap"] = {"is": float(r.is_total_bps), "fill": float(r.fill_ratio), "forced": _forced_share(env)}
     for arm, act in ARMS.items():
-        comp.clear()
+        comp.clear()  # also resets _last_phi to 0 = Phi(0)
         wrapped.reset(seed=seed)
         total = 0.0
         while True:
@@ -102,12 +116,13 @@ def run_seed(seed: int) -> dict:
         isr = info["implementation_shortfall"]
         res = {"is": float(isr.is_total_bps), "fill": float(isr.fill_ratio), "forced": _forced_share(env)}
         if arm == "neutral":
-            # whatever the env added on top of step_reward(): dense MtM IS, or the terminal bump
-            other = total - comp.get("_step_reward_sum", 0.0)
+            # Without dense MtM the env adds one terminal -kappa*IS bump (plus r_slip on any
+            # forced fills): whatever the episode total has beyond step_reward() and is_mtm.
+            other = total - comp.get("_step_reward_sum", 0.0) - comp.get("is_mtm_net", 0.0)
             res["components_abs"] = {k: v for k, v in comp.items() if not k.endswith("_net") and not k.startswith("_")}
-            res["components_abs"]["is_term_or_mtm"] = abs(other)
+            res["components_abs"]["is_terminal_and_forced"] = abs(other)
             res["components_net"] = {k[:-4]: v for k, v in comp.items() if k.endswith("_net")}
-            res["components_net"]["is_term_or_mtm"] = other
+            res["components_net"]["is_terminal_and_forced"] = other
         out[arm] = res
     return out
 
@@ -125,16 +140,30 @@ def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("--checkpoint", required=True)
     p.add_argument("--vecnormalize", required=True)
-    p.add_argument("--env-config", default=None, help="default: <checkpoint stem>_env_config.yaml")
+    p.add_argument("--env-config", default=None,
+                   help="default: the config saved with the checkpoint's run (strongly preferred)")
     p.add_argument("--split", default="val", choices=["val", "train"])
     p.add_argument("--n", type=int, default=200)
     p.add_argument("--workers", type=int, default=8)
+    p.add_argument("--ppo-config", default="configs/ppo_l3.yaml", help="source of horizon/lookback")
     p.add_argument("--out", required=True)
     a = p.parse_args()
-    cfg_path = a.env_config or a.checkpoint.removesuffix(".zip") + "_env_config.yaml"
+    import yaml
+
+    from src.envs.env_config import check_vecnormalize_pairing, env_config_for_checkpoint, load_env_config
+    check_vecnormalize_pairing(a.checkpoint, a.vecnormalize)
+    saved = env_config_for_checkpoint(a.checkpoint)
+    cfg_path = a.env_config or str(saved)
     if not os.path.exists(cfg_path):
         raise FileNotFoundError(f"env config not found: {cfg_path} (pass --env-config)")
-    _ARGS.update(env_config=cfg_path, checkpoint=a.checkpoint, vecnormalize=a.vecnormalize, split=a.split)
+    if a.env_config and saved.exists() and load_env_config(a.env_config) != load_env_config(saved):
+        raise ValueError(f"--env-config {a.env_config} differs from the config this checkpoint was "
+                         f"trained with ({saved}); drop --env-config to use the saved one")
+    with open(a.ppo_config) as f:
+        env_block = yaml.safe_load(f)["env"]
+    _ARGS.update(env_config=cfg_path, checkpoint=a.checkpoint, vecnormalize=a.vecnormalize, split=a.split,
+                 horizon=int(env_block["horizon_ticks"]), lookback=int(env_block["lookback_ticks"]))
+    ceiling_on = load_env_config(cfg_path).get("env", {}).get("target_ceiling_band") is not None
     t0 = time.time()
     with mp.get_context("fork").Pool(a.workers, maxtasksperchild=25) as pool:
         rows = pool.map(run_seed, [EVAL_SEED_BASE + i for i in range(a.n)], chunksize=1)
@@ -148,6 +177,8 @@ def main() -> None:
                                 "forced_qty_share_mean": float(np.mean(col(arm, "forced")))}
     summary["neutral_vs_twap"] = _paired(col("twap", "is"), col("neutral", "is"))
     summary["arm_vs_neutral"] = {arm: _paired(col("neutral", "is"), col(arm, "is")) for arm in ARMS if arm != "neutral"}
+    summary["mechanical_arms"] = list(MECHANICAL_WITH_CEILING) if ceiling_on else []
+    summary["horizon_ticks"], summary["lookback_ticks"] = _ARGS["horizon"], _ARGS["lookback"]
     keys = rows[0]["neutral"]["components_abs"].keys()
     tot = {k: sum(r["neutral"]["components_abs"][k] for r in rows) for k in keys}
     gross = sum(tot.values()) or 1.0

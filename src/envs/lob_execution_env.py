@@ -883,6 +883,7 @@ class LOBExecutionEnv(gym.Env):
         self._forced_complete_qty = 0.0
         self._forced_beyond_depth_qty = 0.0
         self._oov_seeded_placements = 0
+        self._resting_oov_pending = False
 
         # EXPERIMENTAL 5 (reward.py module docstring): computed once here,
         # BEFORE the real episode's own step() calls begin, over the
@@ -1299,8 +1300,19 @@ class LOBExecutionEnv(gym.Env):
         fills = [{"price": p, "qty": q, "is_maker": False, "forced": True} for p, q in level_fills]
         beyond = 0.0
         if unfilled > 1e-12:
-            last_price = float(prices[-1]) if len(prices) else tick.mid_price
-            fills.append({"price": last_price, "qty": unfilled, "is_maker": False, "forced": True, "beyond_depth": True})
+            # Beyond the visible 20 levels: assume the book continues at the visible density
+            # (visible qty V spread over price span D), so the extra U needs another U/V * D
+            # of price; fill it at the midpoint of that extension. Pricing it at the last
+            # visible level instead would make the end sweep a cheap exit (review finding).
+            if len(prices):
+                last_price = float(prices[-1])
+                visible = float(np.sum(np.maximum(sizes, 0.0)))
+                span = max(abs(last_price - float(prices[0])), TICK_SIZE)
+                ext = span * (unfilled / visible) if visible > 0 else span
+                px = last_price + side * ext / 2.0
+            else:
+                px = tick.mid_price
+            fills.append({"price": px, "qty": unfilled, "is_maker": False, "forced": True, "beyond_depth": True})
             beyond = unfilled
         return fills, beyond
 
@@ -1315,7 +1327,9 @@ class LOBExecutionEnv(gym.Env):
             self._sched_cur_target = tgt
             self._sched_window_start = self._tick_idx
         elif tgt != self._sched_cur_target:
-            self._sched_prev_target = self._sched_cur_target
+            # Ramp up from the old target; if L2 LOWERED it, start from the new value
+            # instead, so the agent is never held to a schedule L2 has already lowered.
+            self._sched_prev_target = min(self._sched_cur_target, tgt)
             self._sched_cur_target = tgt
             self._sched_window_start = self._tick_idx
         frac = min(1.0, (self._tick_idx - self._sched_window_start + 1) / max(1, self.schedule_window_ticks))
@@ -1329,7 +1343,28 @@ class LOBExecutionEnv(gym.Env):
             return math.inf
         target = self._sched_cur_target if self._sched_cur_target is not None else self._compute_l2_target_slice_ratio()
         filled = self.qty_total - self.qty_remaining
-        return max(0.0, (target + self.target_ceiling_band) * self.qty_total - filled)
+        cap = max(0.0, (target + self.target_ceiling_band) * self.qty_total - filled)
+        # No dust orders: below 0.1% of the parent order the cap counts as zero.
+        return cap if cap >= 1e-3 * self.qty_total else 0.0
+
+    def _enforce_ceiling_on_resting(self) -> None:
+        """D1 for orders already resting: if L2 lowered its target since placement, trim the
+        resting size down to the current cap (a size reduction keeps queue priority on real
+        venues); a cap of zero cancels it. Neither is charged r_queue -- the env did it, not
+        the agent. No-op unless the ceiling is on and an L2 target is set."""
+        if self._resting is None or self.target_ceiling_band is None or self.l2_target_slice_ratio_override is None:
+            return
+        cap = self._ceiling_cap()
+        if self._resting.own_qty_remaining <= cap:
+            return
+        if cap <= 0.0:
+            self._resting = None
+            self._resting_price = None
+            self._resting_side = None
+            self._resting_oov_pending = False
+        else:
+            self._resting = QueueState(q_ahead=self._resting.q_ahead, own_qty_remaining=cap,
+                                       filled_qty=self._resting.filled_qty)
 
     @staticmethod
     def _beyond_visible(tick: TickView, price: float, side: str) -> bool:
@@ -1378,6 +1413,10 @@ class LOBExecutionEnv(gym.Env):
             sizes = tick.bid_sizes if side == "bid" else tick.ask_sizes
             q_ahead = float(np.median(sizes)) if len(sizes) else 0.0
             self._oov_seeded_placements += 1
+            # Reconciled when the level first becomes visible (see step()).
+            self._resting_oov_pending = True
+        else:
+            self._resting_oov_pending = False
         self._resting = QueueState(q_ahead=q_ahead, own_qty_remaining=size)
         self._resting_price = price
         self._resting_side = side
@@ -1445,6 +1484,18 @@ class LOBExecutionEnv(gym.Env):
         queue_at_level: float | None = None
         # L2 schedule bookkeeping (D1-D3): reads the target L2 set for this tick.
         schedule_ref = self._update_schedule()
+        self._enforce_ceiling_on_resting()  # D1: inert unless the ceiling is on
+
+        if self._resting is not None and getattr(self, "_resting_oov_pending", False):
+            # D7: an order placed beyond the visible book had its queue estimated. Once its
+            # level is visible, the real resting size there is known; never assume we sit
+            # ahead of more than that estimate allows (conservative: max of the two).
+            seen = self._ticks[self._tick_idx - 1].qty_at_price(self._resting_price, self._resting_side)
+            if seen > 0.0:
+                self._resting = QueueState(q_ahead=max(self._resting.q_ahead, seen),
+                                           own_qty_remaining=self._resting.own_qty_remaining,
+                                           filled_qty=self._resting.filled_qty)
+                self._resting_oov_pending = False
 
         # 1. Evolve any existing resting order against market activity since last tick.
         if self._resting is not None and not self._resting.is_resolved:
@@ -1552,6 +1603,13 @@ class LOBExecutionEnv(gym.Env):
             self._resting_side = None
             self._episode_fills.extend(forced)
             step_fills = step_fills + forced
+            if not self.reward_weights.dense_mtm_is:
+                # Same r_slip voluntary fills pay, so leaving inventory for the sweep is
+                # never cheaper in reward terms than trading it (review finding).
+                w = self.reward_weights
+                for f in forced:
+                    r += -w.alpha * self.side * (f["price"] - self.arrival_price) / self.arrival_price \
+                        * (f["qty"] / self.qty_total) * 1e4
 
         if self.reward_weights.dense_mtm_is:
             # D6: dense mark-to-market IS, Phi(t+1) - Phi(t) with the same potential L2

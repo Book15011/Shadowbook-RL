@@ -57,7 +57,11 @@ from stable_baselines3.common.callbacks import BaseCallback, CallbackList, Check
 from stable_baselines3.common.vec_env import SubprocVecEnv, VecMonitor, VecNormalize
 
 from scripts.phase2a_sanity_suite import TWAPPolicy, run_episode
-from src.envs.env_config import build_env, load_env_config, reward_weights_from, wrap_synthetic_l2
+from dataclasses import asdict
+
+from src.envs.env_config import (
+    build_env, env_config_for_checkpoint, load_env_config, reward_weights_from, window_ticks, wrap_synthetic_l2,
+)
 from src.data.split import load_split
 from src.envs.lob_execution_env import LOBExecutionEnv
 from src.envs.reward import RewardWeights
@@ -170,6 +174,7 @@ class ValISEvalCallback(BaseCallback):
         verbose: int = 0,
         reward_weights: RewardWeights | None = None,
         env_cfg: dict | None = None,
+        cache_days: int | None = None,
     ) -> None:
         super().__init__(verbose)
         self.eval_freq = eval_freq
@@ -177,16 +182,20 @@ class ValISEvalCallback(BaseCallback):
         self.horizon_ticks = horizon_ticks
         if env_cfg:
             # L3 v2: same env as training. TWAP runs on the bare env (no L2 target set, so
-            # the D1 ceiling does not bind it); L3 runs under a NEUTRAL synthetic L2
-            # (1.0, 0.5 every window, set exactly as FrozenL3Wrapper would).
+            # the D1 ceiling does not bind it). L3 runs under a NEUTRAL synthetic L2 (1.0,
+            # 0.5 every window, set exactly as FrozenL3Wrapper would) -- but only when the
+            # config trains with a synthetic L2; otherwise eval mirrors training (no target).
             self._eval_env = build_env(env_cfg, date_range=val_date_range, horizon_ticks=horizon_ticks,
                                        lookback_ticks=lookback_ticks, reward_weights=reward_weights)
-            from src.envs.synthetic_l2 import SyntheticL2
-            self._eval_env_l3 = SyntheticL2(
-                self._eval_env, neutral_episode_prob=1.0,
-                ticks_per_window=env_cfg.get("synthetic_l2", {}).get("ticks_per_window", 50),
-                target_end_of_window=bool(env_cfg.get("l2_target_end_of_window", False)),
-            )
+            if cache_days is not None:
+                self._eval_env._MAX_CACHED_DAYS = cache_days
+            self._eval_env_l3 = self._eval_env
+            if env_cfg.get("synthetic_l2", {}).get("enabled", False):
+                from src.envs.synthetic_l2 import SyntheticL2
+                self._eval_env_l3 = SyntheticL2(
+                    self._eval_env, neutral_episode_prob=1.0, ticks_per_window=window_ticks(env_cfg),
+                    target_end_of_window=bool(env_cfg.get("l2_target_end_of_window", False)),
+                )
         else:
             self._eval_env = LOBExecutionEnv(
                 date_range=val_date_range, horizon_ticks=horizon_ticks, lookback_ticks=lookback_ticks,
@@ -420,15 +429,41 @@ def main() -> None:
     if args.subtract_twap_baseline:
         reward_overrides["subtract_twap_baseline"] = True
     v2_cfg = load_env_config(args.env_config)
+    source_ckpt = args.resume_from or args.warm_start_weights
+    source_cfg_path = env_config_for_checkpoint(source_ckpt) if source_ckpt else None
     if v2_cfg:
         reward_weights = reward_weights_from(v2_cfg, reward_overrides)
+        # The saved config must describe what this run ACTUALLY trains with, CLI
+        # --reward-* overrides included -- eval and L2 rebuild the env from it.
+        v2_cfg = {**v2_cfg, "reward": asdict(reward_weights) if reward_weights else {}}
         print(f"env config {args.env_config}: env={v2_cfg.get('env', {})} "
               f"synthetic_l2={v2_cfg.get('synthetic_l2', {})} reward={reward_weights}")
+        if source_cfg_path is not None:
+            if not source_cfg_path.exists():
+                raise ValueError(f"{source_ckpt} has no env config ({source_cfg_path}); it was trained "
+                                 "in the original env -- do not continue it under --env-config")
+            if args.resume_from and load_env_config(source_cfg_path) != v2_cfg:
+                raise ValueError(f"--resume-from needs the SAME env config the run was trained with "
+                                 f"({source_cfg_path}); pass that file as --env-config")
+            if args.warm_start_weights and load_env_config(source_cfg_path) != v2_cfg:
+                print(f"WARNING: warm-starting from weights trained under a different env config "
+                      f"({source_cfg_path}) -- intentional fine-tune only")
         ckpt_dir = Path("models/l3_checkpoints")
         ckpt_dir.mkdir(parents=True, exist_ok=True)
-        with open(ckpt_dir / f"l3_ppo_{run_name}_env_config.yaml", "w") as f:
+        run_cfg_path = ckpt_dir / f"l3_ppo_{run_name}_env_config.yaml"
+        if run_cfg_path.exists() and load_env_config(run_cfg_path) != v2_cfg:
+            raise ValueError(f"{run_cfg_path} already exists with a different config -- pick a new "
+                             "--run-name (never re-pair an old run's checkpoints with a new config)")
+        with open(run_cfg_path, "w") as f:
             yaml.safe_dump(v2_cfg, f, sort_keys=False)
     else:
+        if source_cfg_path is not None and source_cfg_path.exists():
+            raise ValueError(f"{source_ckpt} was trained with env config {source_cfg_path}; "
+                             "pass it as --env-config")
+        final_stem, _ = resolve_final_save_paths(run_name, args.overwrite_canonical, Path("models"))
+        if Path(f"{final_stem}_env_config.yaml").exists():
+            raise ValueError(f"{final_stem}_env_config.yaml exists but this run uses the original env -- "
+                             "its final model would be paired with a stale config; pick another --run-name")
         reward_weights = RewardWeights(**reward_overrides) if reward_overrides else None
         if reward_overrides:
             print(f"reward_weights override: {reward_overrides} (all other weights at RewardWeights() defaults)")
@@ -518,6 +553,7 @@ def main() -> None:
         verbose=1,
         reward_weights=reward_weights,
         env_cfg=v2_cfg or None,
+        cache_days=args.cache_days,
     )
 
     model.learn(
