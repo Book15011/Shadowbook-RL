@@ -216,7 +216,45 @@ choices, the weights it uses, and the upstream fill-simulation signals (`_estima
 
 ## R-006 · `v_cancel` is always 0 in the fill simulation
 
-- **Status:** confirmed (mechanism; size only partly measured)
+- **Status:** confirmed and sized — at least ~94% of near-touch "trade" volume is really cancels
+  (check below, 2026-11-24)
+- **Check (2026-11-24, Bybit trade tape, no model):** downloaded Bybit's public BTCUSDT trade
+  files for the same three val days (`public.bybit.com/trading/BTCUSDT/BTCUSDT<day>.csv.gz`,
+  61/44/84 MB; kept outside the repo; 1.76M / 1.27M / 2.36M trades, no RPI trades). For every
+  depth decrease the env counts as `v_trade`, looked up the real taker volume that hit that price
+  on that side (bids ← taker Sell, asks ← taker Buy) inside the same snapshot interval
+  `(ts[t-1], ts[t]]`. Credited each decrease with `min(trades, decrease)` — the most charitable
+  attribution, so `1 −` that share is a **lower bound** on the cancel share. Within 5 ticks of
+  the touch:
+
+  Share of decrease volume that was real trades:
+
+  | Day | at touch, price unchanged | at touch, price moved | behind / gone / out of view | all near-touch | all near-touch, ±1-interval window |
+  |---|---|---|---|---|---|
+  | 07-16 | 5.3% | 5.5% | ≤0.1% | **4.8%** | 6.3% |
+  | 07-24 | 5.7% | 5.7% | ≤0.1% | **5.0%** | 6.3% |
+  | 08-01 | 4.5% | 5.1% | ≤0.1% | **4.4%** | 5.9% |
+
+  So **≥94% of what the sim calls trade volume near the touch is cancels** (≥92% even with a
+  ±1-interval window). In BTC terms, near-touch decreases total 0.93M / 0.72M / 1.38M per day
+  vs 86k / 69k / 123k of real traded volume (whole day, all prices): ~11× the market's entire
+  volume. Alignment checks pass: matching peaks sharply at lag 0 (lags ±1…±3 give ≤2%), and the
+  behind-touch / gone buckets, which cannot be trades, match ≤0.1% — so the clocks line up and
+  the attribution is not picking up coincidences.
+  Opposite-direction error, smaller: only ~84–86% of the real trade volume that hit the touch
+  level coincided with a size decrease there (new orders arriving in the same 100 ms hid the
+  rest), so the sim also *misses* ~15% of real touch trades. And ~27–30% of all traded volume
+  printed at prices not visible in the previous snapshot (mostly inside the spread).
+  **Effect on fills:** `update_queue` (`matching_engine.py:61-93`) drains `q_ahead` with
+  `v_trade` and fills our order with whatever is left over. With `v_cancel=0`, every cancel —
+  including orders queued *behind* us — first walks us to the front and then **fills** us. In
+  reality only trades fill; cancels ahead of us move us forward (the existing proportional
+  `v_cancel` rule) and cancels behind us do nothing. Passive fills in every result (L3 and the
+  TWAP shadow) are therefore heavily optimistic. The size of the effect on IS is not measured
+  here; it needs the Stage 2 fix and a re-run.
+  Scripts: `/tmp/review_checks/r006_tape.py` and `pack_trades.py` on the server (not in the
+  repo). The server's own proxy connects to `public.bybit.com` but returns no data, so the files
+  were fetched elsewhere and copied over.
 - **Check (2026-11-23, read-only, no model):** standalone script (not in the repo) over three val
   days (2025-07-16, -24, 08-01), every consecutive tick pair, both sides. Each size decrease the
   env would call `v_trade` was classified as: at/through the touch (ambiguous), behind the touch
@@ -297,6 +335,9 @@ choices, the weights it uses, and the upstream fill-simulation signals (`_estima
   than 9,000; `3000` appears in `src/` only as defaults (`lob_execution_env.py:318`,
   `train_l2.py:565`). The probe itself is not run yet, and its passive fill rates are exactly
   what R-006 inflates, so it should run after R-006 is fixed or sized.
+  **Update 2026-11-24:** R-006 is now sized (≥94% of near-touch "trades" are cancels), so any
+  passive fill rate measured on the current sim, including the 40.4% ceiling, is inflated. Run
+  this probe **after** the R-006 fix, not before — a run now would only re-measure the bias.
 - **Where:** `scripts/replace_value_probe.py` (`PassivePolicy`, lines 41-60; offset sweep
   `a_offsets = [-5, -4, -3, -2, -1, 0, 1]`, line 141; fixed `HORIZON_TICKS`, used at lines 101/137);
   finding stated in `docs/reports/l3_replace_value_probe.md:171,329-332` ("40.4% is therefore a

@@ -38,9 +38,9 @@ several entries overlap and four of them would each need an L3 retrain on their 
 | R-003 | Confirmed; 6% of episodes end in window 1 | — |
 | R-004 | Behaviour confirmed: L3 leaves 15% of episodes < 95% filled (TWAP 2%) | Cause not proven |
 | R-005 | Weights never varied; r_queue 1.6% at convergence but 65% under a random policy; L3 ~never uses MARKET | Design decision |
-| R-006 | Mechanism confirmed: 8–10% of near-touch "trades" are certain cancels | Bybit trade tape to size the at-touch share (download) |
+| R-006 | **Confirmed and sized** (Bybit trade tape, 2026-11-24): ≥94% of near-touch "trade" volume is cancels; the sim's near-touch trade volume is ~11× the market's whole daily volume | Fix design: tape-driven vs calibrated fraction (see R-006 Stage 2) |
 | R-007 | Confirmed as stated | — |
-| R-008 | Preconditions met | Probe (after R-006) |
+| R-008 | Preconditions met | Probe — only meaningful **after** the R-006 fix |
 | R-009 | **Rejected** | — |
 | R-010 | **Confirmed**: r_stale is 92% of L3's net reward, terminal IS 2% | — |
 | R-011 | **Confirmed (revised)**: levers move single episodes a lot, but no fixed setting moves mean IS (n=500, all p > 0.27 t-test) | — |
@@ -49,7 +49,12 @@ several entries overlap and four of them would each need an L3 retrain on their 
 inputs a meaning), R-010 (rebalance the reward toward IS), R-004 (deadline pressure — 15% of
 episodes unfinished), R-006 (fill simulation) and R-003 (end-of-window target); R-005 is a
 design question inside the R-010 rebalance. Since the retrain will touch the reward anyway, all of
-these belong in one design. Only R-006's exact size and R-008 are still open.
+these belong in one design. Every check is now done except R-008, which only makes sense on
+the fixed fill simulation. R-006 turned out much larger than first thought, so it is no longer
+just one item in the bundle: every passive fill, the TWAP baseline and L3's whole learned
+strategy (resting limits throughout, MARKET on 0.01% of actions) were shaped by fills that cancels produced.
+The fill simulation should be fixed and re-baselined (TWAP re-run, no training) **before** the
+reward bundle is tuned, because the reward weights were set against the old fill rates.
 
 **Decision (user, 2026-11-23):** for R-001/R-011, take the **proper fix — retrain L3** with
 urgency and target varying during training *and* tied to its reward (randomising inputs alone
@@ -221,12 +226,28 @@ download, ask first).
   exceeds plausible traded volume.
 - *False alarm:* B ≈ 0, C ≈ 0, A in line with traded volume.
 
+**Stage 1 result (2026-11-24):** real — ≥94% of near-touch "trade" volume is cancels (see
+REVIEW_LOG R-006 for the table and alignment checks).
+
 **Stage 2 — Fix** (description only)
 - `src/envs/lob_execution_env.py`: make `_estimate_trade_volume` return `(v_trade, v_cancel,
   q_p_before)` — behind-touch decreases and away-move disappearances become cancels; at-touch
   decreases split using a trade tape or a calibrated fraction. Update both call sites (`:814` TWAP
   shadow, `:1135` `step`). `src/envs/matching_engine.py::update_queue` already handles `v_cancel`
   correctly and needs no change. New tests for each case.
+- How to split at-touch decreases — a decision to make together (rule 7):
+  - **(a) Tape-driven (exact):** `v_trade` = real taker volume at that price and side in the
+    interval, `v_cancel = max(0, decrease − v_trade)`. This keeps the timing of real trade bursts,
+    which is when passive orders actually fill. It needs Bybit's trade files for all 441 days
+    (~26 GB raw, ~2 GB packed). The server's proxy currently can't download from
+    `public.bybit.com`, and the SSH link uploads at ~10 KB/s, so this needs a better transfer
+    route first.
+  - **(b) Calibrated fraction (cheap):** `v_trade = f × decrease` at the touch with f ≈ 0.05
+    (measured 0.045–0.057), behind-touch and gone decreases all cancel. It needs no new data, but
+    it spreads fills evenly over time instead of clustering them in trade bursts, so fill timing
+    would be wrong. If chosen, check it against (a) on the three days that already have a tape.
+  - Either way, also decide whether the ~15% of real touch trades that new arrivals hide should
+    count (only (a) can recover them).
 - Invalidates: frozen L3 and all L3 results, the TWAP baseline numbers, all L2 results, the
   replace-value probe (R-008's 40.4% ceiling), and R-005(c). Retrain **L3 then L2**; re-run TWAP
   (no training).
