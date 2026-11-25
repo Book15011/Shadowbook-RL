@@ -354,6 +354,7 @@ class LOBExecutionEnv(gym.Env):
         tape_flow_features: bool = False,
         maker_fee_bps: float | None = None,
         taker_fee_bps: float | None = None,
+        mtm_completion_mark: str = "none",
     ) -> None:
         super().__init__()
         self.data_dir = Path(data_dir)
@@ -459,6 +460,18 @@ class LOBExecutionEnv(gym.Env):
             raise ValueError("set both maker_fee_bps and taker_fee_bps, or neither")
         self.maker_fee_bps = maker_fee_bps
         self.taker_fee_bps = taker_fee_bps
+        # R-014: how the dense MtM potential values UNFILLED quantity. "none" = at mid with no
+        # cost of finishing (the original l2_potential); "touch" = plus a taker fill at the
+        # touch now; "liquidation" = plus what the forced sweep would cost now. See _mtm_phi.
+        if mtm_completion_mark not in ("none", "touch", "liquidation"):
+            raise ValueError(f"mtm_completion_mark must be none/touch/liquidation, got {mtm_completion_mark!r}")
+        if mtm_completion_mark != "none" and not self.reward_weights.dense_mtm_is:
+            raise ValueError("mtm_completion_mark only applies with reward_weights.dense_mtm_is=True")
+        if mtm_completion_mark != "none" and not force_complete_at_horizon:
+            # Phi(T) = -kappa*IS only if nothing is left at the end; without the forced sweep the
+            # unfilled remainder would keep its completion charge and the sum would not telescope.
+            raise ValueError("mtm_completion_mark needs force_complete_at_horizon=True")
+        self.mtm_completion_mark = mtm_completion_mark
 
         self._funding_df = self._load_funding_history(Path(funding_rate_dir))
 
@@ -887,7 +900,7 @@ class LOBExecutionEnv(gym.Env):
         self._sched_cur_target: float | None = None
         self._sched_window_start = self._episode_start
         self._last_schedule_lag = 0.0
-        self._mtm_prev_phi = 0.0               # Phi(0) = 0 exactly, see l2_reward.py
+        self._mtm_prev_phi = 0.0               # Phi(0); set to _mtm_phi() below once the episode is drawn
         self._forced_complete_qty = 0.0
         self._forced_beyond_depth_qty = 0.0
         self._oov_seeded_placements = 0
@@ -904,9 +917,47 @@ class LOBExecutionEnv(gym.Env):
         if self.reward_weights.subtract_twap_baseline:
             self._twap_shadow_terminal_is_bps = self._compute_twap_shadow_terminal_is()
 
+        if self.reward_weights.dense_mtm_is and self.mtm_completion_mark != "none":
+            # R-014: start from the true Phi(0) (the whole order still to finish) so step 1
+            # carries no policy-independent jump. "none" keeps Phi(0) = 0 exactly as before.
+            self._mtm_prev_phi = self._mtm_phi(self._ticks[self._tick_idx])
+
         obs = self._build_obs()
         info = self._build_info(step_fills=[])
         return obs, info
+
+    def _completion_cost_bps(self, tick: TickView) -> float:
+        """R-014: cost, in bps of arrival on the WHOLE order, of finishing the remaining
+        quantity at `tick`, measured from the mid (the mid part is already in l2_potential's
+        opportunity term). "touch": a taker fill at our side's touch; "liquidation": the
+        forced sweep (_sweep_fills, same pricing the horizon sweep uses). Both add the taker fee."""
+        rem = self.qty_remaining
+        if self.mtm_completion_mark == "none" or rem <= 1e-12:
+            return 0.0
+        fee = self.taker_fee_bps if self.taker_fee_bps is not None else self.fee_bps_per_fill
+        mid = tick.mid_price
+        if self.mtm_completion_mark == "touch":
+            prices = tick.ask_prices if self.side == 1 else tick.bid_prices
+            touch = float(prices[0]) if len(prices) else mid
+            per_unit = self.side * (touch - mid) / self.arrival_price * 1e4
+            return (per_unit + fee) * rem / self.qty_total
+        fills, _ = self._sweep_fills(tick, self.side, rem)
+        px = sum(self.side * (f["price"] - mid) * f["qty"] for f in fills) / self.arrival_price * 1e4
+        return (px + fee * rem) / self.qty_total
+
+    def _mtm_phi(self, tick: TickView) -> float:
+        """D6 dense potential: -kappa * (IS so far, unfilled marked at mid) [l2_potential],
+        minus kappa * the cost of finishing the remainder now (R-014; 0 for "none"). At the
+        end of an episode nothing remains, so Phi(T) = -kappa * IS exactly in every mode."""
+        phi = l2_potential(
+            side=self.side, episode_fills=self._episode_fills, qty_total=self.qty_total,
+            arrival_price=self.arrival_price, current_mid_price=tick.mid_price,
+            fee_bps_per_fill=self.fee_bps_per_fill, kappa=self.reward_weights.kappa,
+            maker_fee_bps=self.maker_fee_bps, taker_fee_bps=self.taker_fee_bps,
+        )
+        if self.mtm_completion_mark != "none":
+            phi -= self.reward_weights.kappa * self._completion_cost_bps(tick)
+        return phi
 
     def _compute_twap_shadow_terminal_is(self) -> float:
         """Simulates a TWAP execution (n_slices=10) over the SAME window
@@ -1612,6 +1663,10 @@ class LOBExecutionEnv(gym.Env):
             self._resting_side = None
             self._episode_fills.extend(forced)
             step_fills = step_fills + forced
+            # R-016: the order is complete, so the episode TERMINATES here. Reporting it as a
+            # time-limit truncation made SB3 bootstrap gamma*V(terminal obs) from a state the
+            # value net never trains on. truncated stays True (the horizon was reached).
+            terminated = True
             if not self.reward_weights.dense_mtm_is:
                 # Same r_slip voluntary fills pay, so leaving inventory for the sweep is
                 # never cheaper in reward terms than trading it (review finding).
@@ -1625,12 +1680,7 @@ class LOBExecutionEnv(gym.Env):
             # uses (src/envs/l2_reward.py). Marked on the post-increment tick -- the same
             # tick the terminal IS uses -- so the episode sum telescopes EXACTLY to
             # -kappa * terminal IS (Phi(0) = 0). Replaces r_slip and the terminal bump.
-            phi = l2_potential(
-                side=self.side, episode_fills=self._episode_fills, qty_total=self.qty_total,
-                arrival_price=self.arrival_price, current_mid_price=self._ticks[self._tick_idx].mid_price,
-                fee_bps_per_fill=self.fee_bps_per_fill, kappa=self.reward_weights.kappa,
-                maker_fee_bps=self.maker_fee_bps, taker_fee_bps=self.taker_fee_bps,
-            )
+            phi = self._mtm_phi(self._ticks[self._tick_idx])
             r += phi - self._mtm_prev_phi
             self._mtm_prev_phi = phi
 

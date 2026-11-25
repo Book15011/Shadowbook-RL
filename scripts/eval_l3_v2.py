@@ -9,12 +9,15 @@ Per seed:
     does not bind it; the D4 forced completion applies to it exactly as to L3;
   * the L3 under FrozenL3Wrapper at seven FIXED L2 actions (the R-011 probe arms):
     neutral (1.0, 0.5), urg_0, urg_1, mult_0, mult_2, both_low, both_high.
-Reports per arm: IS mean/std, fill, share of qty filled by the forced end sweep, and (for the
+Reports per arm: IS mean/std, fill, maker / voluntary-taker / forced-sweep qty shares, and (for the
 neutral arm) every reward component's share of the absolute signal, plus paired t / Wilcoxon
 for neutral vs TWAP and each lever arm vs neutral.
 
 usage: PYTHONPATH=. python scripts/eval_l3_v2.py --checkpoint X.zip --vecnormalize X.pkl \
-           [--env-config X_env_config.yaml] --n 200 --workers 8 --out result.json
+           [--env-config X_env_config.yaml] [--stochastic] --n 200 --workers 8 --out result.json
+
+--stochastic samples L3's actions instead of taking the mode (torch seeded per seed and arm, so
+a run repeats); deterministic decoding of a high-entropy policy can behave very differently.
 """
 from __future__ import annotations
 
@@ -60,14 +63,15 @@ def _setup():
     env._MAX_CACHED_DAYS = 1
     model = RecurrentPPO.load(_ARGS["checkpoint"], device="cpu")
     wrapped = FrozenL3Wrapper(env, model, _ARGS["vecnormalize"], ticks_per_l2_decision=window_ticks(cfg),
-                              l2_include_prev_action=False, l3_deterministic=True,
+                              l2_include_prev_action=False, l3_deterministic=not _ARGS["stochastic"],
                               target_end_of_window=bool(cfg.get("l2_target_end_of_window", False)))
     # Component capture, per tick and on the same gross |.| footing for every term:
     # step_reward's components, plus the env-side IS term -- the dense MtM increment
-    # (|Phi(t) - Phi(t-1)| via l2_potential) or, without dense, the terminal -kappa*IS bump.
+    # (|Phi(t) - Phi(t-1)| via env._mtm_phi, completion mark included) or, without dense,
+    # the terminal -kappa*IS bump.
     comp = {}
     inner = lob_mod.step_reward
-    inner_phi = lob_mod.l2_potential
+    inner_phi = env._mtm_phi
 
     def _capture(w, **kw):
         for k, v in step_reward_components(w, **kw).items():
@@ -77,8 +81,8 @@ def _setup():
         comp["_step_reward_sum"] = comp.get("_step_reward_sum", 0.0) + val
         return val
 
-    def _capture_phi(**kw):
-        phi = inner_phi(**kw)
+    def _capture_phi(tick):
+        phi = inner_phi(tick)
         d_phi = phi - comp.get("_last_phi", 0.0)
         comp["is_mtm"] = comp.get("is_mtm", 0.0) + abs(d_phi)
         comp["is_mtm_net"] = comp.get("is_mtm_net", 0.0) + d_phi
@@ -86,13 +90,21 @@ def _setup():
         return phi
 
     lob_mod.step_reward = _capture
-    lob_mod.l2_potential = _capture_phi
+    env._mtm_phi = _capture_phi
     _W.update(env=env, wrapped=wrapped, comp=comp)
     return _W
 
 
 def _forced_share(env) -> float:
     return env._forced_complete_qty / env.qty_total if env.qty_total > 0 else 0.0
+
+
+def _shares(env) -> dict:
+    q = env.qty_total or 1.0
+    fills = env._episode_fills
+    return {"maker": sum(f["qty"] for f in fills if f.get("is_maker")) / q,
+            "taker": sum(f["qty"] for f in fills if not f.get("is_maker") and not f.get("forced")) / q,
+            "forced": _forced_share(env)}
 
 
 def run_seed(seed: int) -> dict:
@@ -103,10 +115,14 @@ def run_seed(seed: int) -> dict:
     env.l2_target_slice_ratio_override = None
     env.l2_urgency = 0.5
     r = run_episode(env, TWAPPolicy(n_slices=10), seed=seed, horizon_ticks=_ARGS["horizon"])["is_result"]
-    out["twap"] = {"is": float(r.is_total_bps), "fill": float(r.fill_ratio), "forced": _forced_share(env)}
-    for arm, act in ARMS.items():
-        comp.clear()  # also resets _last_phi to 0 = Phi(0)
+    out["twap"] = {"is": float(r.is_total_bps), "fill": float(r.fill_ratio), **_shares(env)}
+    for i, (arm, act) in enumerate(ARMS.items()):
+        if _ARGS["stochastic"]:
+            import torch
+            torch.manual_seed(seed * 16 + i)
         wrapped.reset(seed=seed)
+        comp.clear()  # drop reset()'s own Phi(0) call; start from the env's Phi(0)
+        comp["_last_phi"] = env._mtm_prev_phi
         total = 0.0
         while True:
             _, rr, term, trunc, info = wrapped.step(np.array(act, dtype=np.float32))
@@ -114,7 +130,7 @@ def run_seed(seed: int) -> dict:
             if term or trunc:
                 break
         isr = info["implementation_shortfall"]
-        res = {"is": float(isr.is_total_bps), "fill": float(isr.fill_ratio), "forced": _forced_share(env)}
+        res = {"is": float(isr.is_total_bps), "fill": float(isr.fill_ratio), **_shares(env)}
         if arm == "neutral":
             # Without dense MtM the env adds one terminal -kappa*IS bump (plus r_slip on any
             # forced fills): whatever the episode total has beyond step_reward() and is_mtm.
@@ -146,6 +162,7 @@ def main() -> None:
     p.add_argument("--n", type=int, default=200)
     p.add_argument("--workers", type=int, default=8)
     p.add_argument("--ppo-config", default="configs/ppo_l3.yaml", help="source of horizon/lookback")
+    p.add_argument("--stochastic", action="store_true", help="sample L3 actions instead of the mode")
     p.add_argument("--out", required=True)
     a = p.parse_args()
     import yaml
@@ -162,6 +179,7 @@ def main() -> None:
     with open(a.ppo_config) as f:
         env_block = yaml.safe_load(f)["env"]
     _ARGS.update(env_config=cfg_path, checkpoint=a.checkpoint, vecnormalize=a.vecnormalize, split=a.split,
+                 stochastic=a.stochastic,
                  horizon=int(env_block["horizon_ticks"]), lookback=int(env_block["lookback_ticks"]))
     ceiling_on = load_env_config(cfg_path).get("env", {}).get("target_ceiling_band") is not None
     t0 = time.time()
@@ -169,12 +187,15 @@ def main() -> None:
         rows = pool.map(run_seed, [EVAL_SEED_BASE + i for i in range(a.n)], chunksize=1)
     rows.sort(key=lambda r: r["seed"])
     col = lambda arm, k: [r[arm][k] for r in rows]
-    summary = {"n": a.n, "split": a.split, "env_config": cfg_path, "checkpoint": a.checkpoint, "arms": {}}
+    summary = {"n": a.n, "split": a.split, "env_config": cfg_path, "checkpoint": a.checkpoint,
+               "l3_decoding": "stochastic" if a.stochastic else "deterministic", "arms": {}}
     for arm in ["twap", *ARMS]:
         is_ = np.array(col(arm, "is"))
         summary["arms"][arm] = {"is_mean": float(is_.mean()), "is_std": float(is_.std()),
                                 "fill_mean": float(np.mean(col(arm, "fill"))),
-                                "forced_qty_share_mean": float(np.mean(col(arm, "forced")))}
+                                "forced_qty_share_mean": float(np.mean(col(arm, "forced"))),
+                                "maker_qty_share_mean": float(np.mean(col(arm, "maker"))),
+                                "taker_qty_share_mean": float(np.mean(col(arm, "taker")))}
     summary["neutral_vs_twap"] = _paired(col("twap", "is"), col("neutral", "is"))
     summary["arm_vs_neutral"] = {arm: _paired(col("neutral", "is"), col(arm, "is")) for arm in ARMS if arm != "neutral"}
     summary["mechanical_arms"] = list(MECHANICAL_WITH_CEILING) if ceiling_on else []

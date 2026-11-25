@@ -229,6 +229,73 @@ Why D1 and D4, which the user asked me to choose with support from the literatur
   `maker_fee_bps: 2.0`, `taker_fee_bps: 5.5` (Bybit non-VIP perpetuals). Provisional, like D1–D7:
   the user's own fee tier can replace these values.
 
+**Sweep 2 (2026-11-25; configs/sweep2, maker 2 / taker 5.5 bps): every config loses.**
+
+Val n=200, paired; TWAP 4.70 bps. Columns: neutral L3 − TWAP, p (t-test), share of quantity filled by the forced sweep.
+
+| Config | L3 − TWAP | p | Forced share |
+|---|---|---|---|
+| S0 | +0.45 | 0.04 | 13.5% |
+| S1 | +0.97 | 5e-4 | — |
+| S2 | +0.77 | 4e-14 | 0% |
+| S3 | +0.87 | 0.004 | — |
+| S4 | +1.07 | 4e-5 | 36% |
+| S5 | +0.65 | 2e-10 | 0.5% |
+
+- **Urgency is inert** (< 0.2 bps, not significant).
+- **Two independent reviews** (a code/equation audit and forensics on 60 seeds; scripts in `/tmp/review_checks/{audit_agent,forensics}/`) found no fee, fill or IS bug. Maker flags are right on every path, and the IS components and the dense sum close exactly.
+- **What the models do:** two failure modes.
+  - **Pure taker** (S2, S5): 0.3% maker, fees 5.5 vs TWAP's 3.9. Identical to a scripted always-market policy.
+  - **Procrastinate into the forced sweep** (S0, S1, S3, S4): the sweep costs ~12 bps per unit.
+
+  TWAP fills 46% passively and nets ~2.2 bps per passive unit after adverse selection; no L3 learned that.
+- **Causes** (REVIEW_LOG R-014…R-017):
+  - **Main: the reward was not the objective** (R-014, R-015).
+  - **Secondary: training.**
+    - Only ~667 episodes.
+    - Large updates: clip_fraction rises to 0.38.
+    - Deterministic decoding of a high-entropy policy costs +0.1 to +0.55 bps.
+  - **Small: the terminal flag** (R-016).
+  - **Not the ceiling:** TWAP run under it costs +0.035 ± 0.21. Removing the ceiling makes the L3s worse.
+
+**Sweep 3 (planned 2026-11-25; configs/sweep3): fix the reward first.**
+- **Code (opt-in; defaults unchanged):**
+  - `mtm_completion_mark` (R-014): the dense potential charges unfilled quantity the cost of finishing it now. `touch` = taker fill at the touch; `liquidation` = the forced-sweep price walk. Φ(0) is set at reset, so the sum telescopes to −κ·IS − Φ(0).
+  - `terminated=True` after the forced sweep (R-016).
+  - The eval adds `--stochastic` and maker/taker/forced shares.
+- **Checks:**
+  - 55/55 L3 v2 tests pass. The full suite has only the 4 failures that also fail on master.
+  - Legacy is bit-identical to master (0/20 episodes, 0/200 re-baseline results).
+  - Sweep-2 configs are bit-identical to f27346e in reward and IS (12 real episodes). Only `terminated` changes, on the 6 forced-sweep episodes.
+- **Pre-training gate** (40 val seeds, scripted policies, return discounted from t=0):
+  - **Old S1 reward fails:** at γ 0.995 it ranks hold-then-sweep *best*, though that policy is the worst on IS.
+  - **`touch` passes:** TWAP ranks best. At γ 0.999 the ranking equals IS's exactly, with or without lag.
+  - **`liquidation` fails:** at γ 0.995 it ranks always-market above TWAP. Marking the whole order at the convex sweep price rewards early taking. It is dropped from the sweep but kept in the code.
+- **Arms** (6 × 2M steps; all shaping off; S1 env):
+
+  | Arm | Reward | PPO |
+  |---|---|---|
+  | T0 | IS, touch | γ 0.995 |
+  | T1 | IS + lag, touch | γ 0.995 |
+  | T2 | IS, touch | γ 0.999 |
+  | T3 | IS + lag, touch | γ 0.999 |
+  | T4 | IS + lag, touch | lr 1e-4 |
+  | T5 | T1 | seed 1042 (seed noise) |
+
+- **Independent review (2026-11-25), before the sweep:** no bug that would invalidate the sweep.
+  - **Fixed:**
+    - **The seed-noise arm would have shared most of its data with T1.** SB3 seeds worker i with seed + i, so seeds 42 and 43 share 7 of 8 episode streams. T5 now uses seed 1042.
+    - **The completion mark could be set without forced completion,** which breaks the telescoping. It is now rejected (env and config).
+  - **Watch item:** `touch` still shows the forced sweep's *depth* cost only at the last tick. Liquidation minus touch, measured on 40 val seeds for the full remainder: median 0.8–1.4 bps, p90 4–5 bps, which is the size of the TWAP gap. If procrastination returns on large orders, revisit the mark (for example, price only the depth beyond about one level, or the remainder spread over the windows left).
+  - **Noted:**
+    - The γ, lr and seed of each run are recorded only in its config description and run name.
+    - Runs started together may share a TensorBoard folder. Results come from stdout logs and evals, so this doesn't affect them.
+
+- **Pick by:** neutral IS vs TWAP (n=200, both deterministic and stochastic decoding), then maker share, forced share, and the T1-vs-T5 spread.
+- **If maker share rises but IS still loses:** revisit one decision at a time.
+  1. A finer passive grid near the touch (R-017).
+  2. The size of the synthetic L2 target jumps.
+
 **Acceptance checks after the L3 retrain**, before L2 is trained:
 - Re-run the R-011 fixed-lever probe (7 arms, n=500 paired). Pass means the levers have
   **monotone, significant** effects: higher urgency or multiplier finishes earlier, with a

@@ -1,0 +1,36 @@
+# Sweep 3: configs/ppo_l3.yaml with ppo_l3.learning_rate = 0.0001 (only change).
+ppo_l3:
+  policy: MlpLstmPolicy
+  total_timesteps: 20000000
+  learning_rate: 0.0001
+  gamma: 0.995
+  gae_lambda: 0.95
+  n_steps: 512
+  batch_size: 256
+  n_epochs: 6
+  clip_range: 0.15
+  ent_coef: 0.005
+  vf_coef: 0.5
+  max_grad_norm: 0.5
+  policy_kwargs:
+    lstm_hidden_size: 128
+    n_lstm_layers: 1
+    net_arch:
+      pi:
+      - 128
+      vf:
+      - 128
+  n_envs: 8
+  seed: 42
+  device: cuda
+  verbose: 1
+  tensorboard_log: logs/l3_ppo/
+eval:
+  eval_freq_timesteps: 250000
+  n_eval_episodes: 50
+checkpoint:
+  save_freq_timesteps: 250000
+  save_vecnormalize: true
+env:
+  horizon_ticks: 3000
+  lookback_ticks: 10

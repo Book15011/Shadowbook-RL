@@ -21,7 +21,7 @@ _ENV_KEYS = {
     "data_dir", "use_numeric_format", "trade_tape_dir", "offset_mode", "offset_grid_bps",
     "force_complete_at_horizon", "target_ceiling_band", "schedule_window_ticks",
     "tape_flow_features", "fee_bps_per_fill", "min_size_mult", "max_size_mult",
-    "maker_fee_bps", "taker_fee_bps",
+    "maker_fee_bps", "taker_fee_bps", "mtm_completion_mark",
 }
 _SYNTH_KEYS = {"enabled", "ticks_per_window", "neutral_episode_prob", "resample_prob"}
 
@@ -78,6 +78,13 @@ def _validate_types(cfg: dict[str, Any], path: Any) -> None:
         errs.append("env.maker_fee_bps and env.taker_fee_bps must be set together")
     if "maker_fee_bps" in env and "fee_bps_per_fill" in env:
         errs.append("env.fee_bps_per_fill is unused when maker/taker fees are set -- remove it")
+    if "mtm_completion_mark" in env:
+        if env["mtm_completion_mark"] not in ("none", "touch", "liquidation"):
+            errs.append(f"env.mtm_completion_mark must be none/touch/liquidation, got {env['mtm_completion_mark']!r}")
+        elif env["mtm_completion_mark"] != "none" and cfg.get("reward", {}).get("dense_mtm_is") is not True:
+            errs.append("env.mtm_completion_mark needs reward.dense_mtm_is: true (it changes the dense potential only)")
+        elif env["mtm_completion_mark"] != "none" and env.get("force_complete_at_horizon") is not True:
+            errs.append("env.mtm_completion_mark needs env.force_complete_at_horizon: true (else the sum does not telescope)")
     if "schedule_window_ticks" in env and not (isinstance(env["schedule_window_ticks"], int)
                                                 and env["schedule_window_ticks"] > 0):
         errs.append(f"env.schedule_window_ticks must be a positive int, got {env['schedule_window_ticks']!r}")

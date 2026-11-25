@@ -588,3 +588,85 @@ choices, the weights it uses, and the upstream fill-simulation signals (`_estima
   within a few ticks of a previous take at that level, and reprice those fills with a recovery
   model.
 - **Date found:** 2026-11-25
+
+## R-014 · The dense IS reward is not the execution objective under discounting
+
+- **Status:** confirmed (2026-11-25). Fix implemented on `feat/l3-v2-retrain` as opt-in
+  `mtm_completion_mark` (sweep 3).
+- **Where:**
+  - `src/envs/l2_reward.py` `l2_potential`, used by the D6 dense reward in
+    `src/envs/lob_execution_env.py`;
+  - `configs/ppo_l3.yaml` (gamma 0.995, gae_lambda 0.95).
+- **What we saw:**
+  - **Unfilled quantity is valued at mid, with no cost of finishing.** So each step pays:
+    - passive fill: −2 bps · x;
+    - taker fill: −5.5 · x;
+    - holding: 0.
+  - **The sweep cost is discounted away.** The forced sweep (~12 bps per unit on val) appears
+    only at the last tick, weighted by 0.995^(T−t).
+    - A passive fill now beats waiting only within ~202 ticks of the end. A taker fill never does.
+    - Measured: the discounted reward sum from t=0 is −0.1…−0.7, against an IS of 5–6 bps.
+  - **The reward ranks policies wrongly.** On 40 val seeds, the sweep-2 S1 reward (discounted
+    from t=0) ranks hold-then-sweep **best** of five scripted policies, though it is the worst on IS.
+  - **Trained models follow it:**
+    - S0, S1, S3 and S4 put trading off into the forced sweep (13–36% of the quantity);
+    - none learns TWAP's passive-fill edge.
+- **Effect:** the policy optimises the wrong objective. This is the main reason all sweep-2
+  configs lose to TWAP by 0.45–1.07 bps.
+- **Fix:** Φ also charges the remainder its cost of finishing now (taker fee plus the touch
+  distance from mid; `touch` mode).
+  - A passive fill then pays ≈ +3.5 bps · x at once; taker fills and waiting are ≈ 0.
+  - The sum still telescopes to −κ·IS − Φ(0), and Φ(0) does not depend on the policy.
+  - **Gate:** TWAP ranks best; at γ 0.999 the ranking equals IS's exactly.
+  - **Variant tried:** `liquidation` (remainder marked at the forced-sweep price) ranks
+    always-market above TWAP at γ 0.995, because the convex full-order mark rewards early taking.
+    It is kept only as an opt-in.
+- **Date found:** 2026-11-25
+
+## R-015 · Staleness and cancel penalties punish resting orders
+
+- **Status:** confirmed (2026-11-25). Sweep 3 turns these terms off (zeta = beta = gamma = 0).
+- **Where:**
+  - `src/envs/lob_execution_env.py` `_ticks_since_own_fill_norm` returns **1.0 before the first
+    fill**;
+  - `src/envs/reward.py` `r_stale = -zeta * that` while resting, and `r_queue` charges every cancel
+    (−beta flat, plus a gamma term) regardless of order size.
+- **What we saw:**
+  - With zeta 0.01, a resting order costs about 0.5 per 50-tick window before any fill, against a
+    maker saving of ~0.06 in that window.
+  - Under the S2 reward, always-market scores +6.1 ± 0.4 above TWAP, while being +0.54 bps worse
+    on IS. TWAP loses −4.2 per episode to r_queue (its slice-end cancels) and −2.3 to r_stale.
+  - S2 converged to exactly the always-market IS (difference 0.009 ± 0.005).
+- **Effect:** shaping that points toward taking liquidity, the opposite of what IS rewards.
+- **Date found:** 2026-11-25
+
+## R-016 · The forced sweep was reported as a time-limit truncation
+
+- **Status:** fixed (2026-11-25) on `feat/l3-v2-retrain`. Only the `force_complete_at_horizon`
+  branch changes, so legacy is unaffected.
+- **Where:** `src/envs/lob_execution_env.py` `step()`. `terminated` was computed before the D4
+  sweep emptied the inventory.
+- **What we saw:**
+  - The final step returned `terminated=False, truncated=True` with zero inventory.
+  - sb3-contrib then bootstraps γ·V(terminal obs) from a state the value net never trains on.
+    Episodes that finish early get no such term.
+- **Effect:** value-target noise of unknown size.
+- **Fix:** `terminated=True` after the sweep, with `truncated` kept True.
+  - Checked on real data: rewards and IS are bit-identical, and only the flag changes on
+    forced-sweep episodes.
+- **Date found:** 2026-11-25
+
+## R-017 · The bps offset grid has no useful passive price except the touch
+
+- **Status:** confirmed, deferred (a revisit candidate after sweep 3, changed on its own).
+- **Where:** `BPS_OFFSET_GRID` in `src/envs/lob_execution_env.py` (D7).
+- **What we saw:**
+  - At BTC ≈ 100k, 1 bps ≈ 100 ticks. The first passive step (−0.1 bps) is 10 ticks behind the
+    touch, and −0.25…−2 bps are mostly outside the 20 visible levels (queue seeded).
+  - Scripted resting at −0.1 / −0.25 bps loses 1.2 bps against TWAP.
+  - 24–48% of the sweep-2 L3 placements were such deep orders.
+  - The positive offsets (+0.1…+2 bps) all behave as market orders. HOLD, MARKET and LIMIT-while-
+    resting ignore some action dimensions, so many of the 220 actions are aliases.
+- **Possible fix:** passive offsets in ticks near the touch (0, −1, −2, −5 ticks) and a smaller
+  action set.
+- **Date found:** 2026-11-25

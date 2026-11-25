@@ -522,3 +522,138 @@ def test_env_config_paths_for_checkpoints():
     check_vecnormalize_pairing("x/l3_ppo_runA_250000_steps.zip", "x/l3_ppo_runA_vecnormalize_250000_steps.pkl")
     with pytest.raises(ValueError, match="not a saved pair"):
         check_vecnormalize_pairing("x/l3_ppo_runA_250000_steps.zip", "x/l3_ppo_runA_vecnormalize_500000_steps.pkl")
+
+
+# ---- R-014: dense potential values unfilled qty at its cost of finishing ---------------
+
+FLOW = [(_in_interval(k), -1 if k % 2 else 1, 100.0 if k % 2 else 100.1, 20.0, 0) for k in range(1, 40)]
+
+
+def _run_random(env, rng, seed):
+    env.reset(seed=seed)
+    phi0, total, rewards = env._mtm_prev_phi, 0.0, []
+    while True:
+        n_before = len(env._episode_fills)
+        _, r, term, trunc, info = env.step(np.array([rng.integers(4), rng.integers(11), rng.integers(5)]))
+        rewards.append((r, env._episode_fills[n_before:]))
+        total += r
+        if term or trunc:
+            return phi0, total, rewards, info
+
+
+@pytest.mark.parametrize("mark", ["touch", "liquidation"])
+@pytest.mark.parametrize("books", ["flat", "drift"])
+def test_completion_mark_telescopes_to_minus_kappa_is_minus_phi0(tmp_path, mark, books):
+    b = _books(n=40) if books == "flat" else _drift_books(40)
+    rw = RewardWeights(**dict(ZERO, kappa=1.3), dense_mtm_is=True)
+    env = _env(tmp_path, b, FLOW, horizon=30, reward_weights=rw, force_complete_at_horizon=True,
+               maker_fee_bps=2.0, taker_fee_bps=5.5, mtm_completion_mark=mark)
+    rng = np.random.default_rng(3)
+    for seed in range(5):
+        phi0, total, _, info = _run_random(env, rng, seed)
+        assert phi0 < 0.0                                   # the whole order still to finish
+        assert env._mtm_prev_phi == pytest.approx(-1.3 * info["implementation_shortfall"].is_total_bps, abs=1e-9)
+        assert total == pytest.approx(-1.3 * info["implementation_shortfall"].is_total_bps - phi0, abs=1e-9)
+
+
+def test_touch_mark_pays_maker_savings_now_and_makes_taker_fills_neutral(tmp_path):
+    # constant book: mid = arrival = 100.05, touch 0.05 away. Each step's reward must be
+    # kappa/Q * sum_fills x * (C_touch - cost of that fill), C_touch = half spread + taker fee.
+    rw = RewardWeights(**ZERO, dense_mtm_is=True)
+    env = _env(tmp_path, _books(n=40), FLOW, horizon=30, reward_weights=rw, force_complete_at_horizon=True,
+               maker_fee_bps=2.0, taker_fee_bps=5.5, mtm_completion_mark="touch")
+    rng = np.random.default_rng(4)
+    saw_maker = saw_taker = 0
+    for seed in range(6):
+        _, _, rewards, _ = _run_random(env, rng, seed)
+        arr, s = env.arrival_price, env.side
+        c_touch = s * ((100.1 if s == 1 else 100.0) - 100.05) / arr * 1e4 + 5.5
+        for r, fills in rewards:
+            want = sum(f["qty"] * (c_touch - s * (f["price"] - 100.05) / arr * 1e4 - (2.0 if f["is_maker"] else 5.5))
+                       for f in fills) / env.qty_total
+            assert r == pytest.approx(want, abs=1e-9)
+            for f in fills:
+                if f["is_maker"]:
+                    saw_maker += 1
+                    assert r > 0.0                          # passive fill pays at once
+                elif not f.get("forced") and f["price"] in (100.0, 100.1):
+                    saw_taker += 1
+            if not fills:
+                assert r == pytest.approx(0.0, abs=1e-12)   # waiting is no longer a free gain
+    assert saw_maker and saw_taker
+
+
+def test_liquidation_mark_prices_the_forced_sweep_so_the_last_step_has_no_hidden_cost(tmp_path):
+    # 25 to buy, 20 visible: hold all episode. "liquidation" marks the remainder at the sweep's
+    # own price, so on a constant book every step (sweep included) pays 0; "touch" hides the
+    # depth cost until the final step.
+    rw = RewardWeights(**ZERO, dense_mtm_is=True)
+    out = {}
+    for mark in ("touch", "liquidation"):
+        env = _env(tmp_path / mark, BIG, horizon=8, reward_weights=rw, force_complete_at_horizon=True,
+                   maker_fee_bps=2.0, taker_fee_bps=5.5, mtm_completion_mark=mark)
+        env.reset(seed=0)
+        env.side, env.qty_total, env.qty_remaining = 1, 25.0, 25.0
+        env._mtm_prev_phi = env._mtm_phi(env._ticks[env._tick_idx])
+        rs = []
+        while True:
+            _, r, term, trunc, info = env.step(HOLD)
+            rs.append(r)
+            if term or trunc:
+                break
+        assert info["forced_beyond_depth_qty"] == pytest.approx(5.0)
+        out[mark] = rs
+    assert all(r == pytest.approx(0.0, abs=1e-9) for r in out["liquidation"])
+    assert all(r == pytest.approx(0.0, abs=1e-9) for r in out["touch"][:-1]) and out["touch"][-1] < -1e-6
+
+
+def test_completion_mark_none_is_the_original_potential(tmp_path):
+    rw = RewardWeights(**ZERO, dense_mtm_is=True)
+    a = _env(tmp_path / "a", _books(n=40), FLOW, horizon=30, reward_weights=rw, force_complete_at_horizon=True,
+             maker_fee_bps=2.0, taker_fee_bps=5.5)
+    b = _env(tmp_path / "b", _books(n=40), FLOW, horizon=30, reward_weights=rw, force_complete_at_horizon=True,
+             maker_fee_bps=2.0, taker_fee_bps=5.5, mtm_completion_mark="none")
+    for seed in range(3):
+        ra = _run_random(a, np.random.default_rng(seed), seed)
+        rb = _run_random(b, np.random.default_rng(seed), seed)
+        assert ra[0] == rb[0] == 0.0
+        assert [r for r, _ in ra[2]] == [r for r, _ in rb[2]]
+
+
+def test_completion_mark_validation(tmp_path):
+    with pytest.raises(ValueError, match="none/touch/liquidation"):
+        _env(tmp_path, _books(), reward_weights=RewardWeights(dense_mtm_is=True), mtm_completion_mark="mid")
+    with pytest.raises(ValueError, match="dense_mtm_is"):
+        _env(tmp_path / "b", _books(), mtm_completion_mark="touch")
+    with pytest.raises(ValueError, match="force_complete_at_horizon"):
+        _env(tmp_path / "c", _books(), reward_weights=RewardWeights(dense_mtm_is=True), mtm_completion_mark="touch")
+    p = tmp_path / "c.yaml"
+    p.write_text(yaml.safe_dump({"env": {"mtm_completion_mark": "touch"}}))
+    with pytest.raises(ValueError, match="dense_mtm_is"):
+        load_env_config(p)
+    p.write_text(yaml.safe_dump({"env": {"mtm_completion_mark": "bogus"}, "reward": {"dense_mtm_is": True}}))
+    with pytest.raises(ValueError, match="none/touch/liquidation"):
+        load_env_config(p)
+    p.write_text(yaml.safe_dump({"env": {"mtm_completion_mark": "touch"}, "reward": {"dense_mtm_is": True}}))
+    with pytest.raises(ValueError, match="force_complete_at_horizon"):
+        load_env_config(p)
+    p.write_text(yaml.safe_dump({"env": {"mtm_completion_mark": "liquidation", "force_complete_at_horizon": True},
+                                 "reward": {"dense_mtm_is": True}}))
+    assert load_env_config(p)["env"]["mtm_completion_mark"] == "liquidation"
+
+
+# ---- R-016: the forced sweep completes the order, so the episode terminates ------------
+
+def test_forced_sweep_terminates_the_episode_and_legacy_still_truncates(tmp_path):
+    env = _start(_env(tmp_path, BIG, force_complete_at_horizon=True), qty=5.0)
+    while True:
+        _, _, term, trunc, _ = env.step(HOLD)
+        if term or trunc:
+            break
+    assert term and trunc and env.qty_remaining == 0.0
+    legacy = _start(_env(tmp_path / "b", BIG), qty=5.0)
+    while True:
+        _, _, term, trunc, _ = legacy.step(HOLD)
+        if term or trunc:
+            break
+    assert trunc and not term and legacy.qty_remaining == 5.0
