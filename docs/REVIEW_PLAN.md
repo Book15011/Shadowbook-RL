@@ -212,6 +212,23 @@ Why D1 and D4, which the user asked me to choose with support from the literatur
   - The smoke train and eval re-ran end to end.
   - Reusing a run name with a different config is refused.
 
+**Sweep 1 (2026-11-24/25; configs/sweep, flat 1 bps fee), result: superseded by R-012.**
+- **Setup:** 6 configs × 2M steps; val n=200 paired; TWAP 1.772 bps in the same env.
+- **Headline:** L3 neutral 0.970–1.142 bps, i.e. 0.63–0.80 bps better than TWAP (p < 1e-6
+  everywhere). IS is 88–100% of the reward signal.
+- **Diagnostics (100 seeds):**
+  - **Robust to the modelling shortcuts:** the pessimistic queue/sweep re-run changed nothing.
+  - **L3 follows L2's multiplier:** completion takes 1,425 ticks at mult 2, ~1,900 at 1.5,
+    ~2,850 at neutral and the full horizon at 0.5. S0/S3/S4/S5 track within ~0.05 of the target.
+  - **Urgency is inert,** because L3 sits at the ceiling and is never behind.
+  - **Every model is a pure taker,** and with real maker/taker fees all six lose to TWAP
+    (R-012). So mean-IS lever tests were the wrong acceptance check: under zero-drift prices,
+    pace changes risk more than mean cost. Lever acceptance now uses tracking error and
+    completion time (scripts/eval_l3_v2.py plus the sweep diagnostics).
+- **Next:** sweep 2 (configs/sweep2) = the same six reward variants with
+  `maker_fee_bps: 2.0`, `taker_fee_bps: 5.5` (Bybit non-VIP perpetuals). Provisional, like D1–D7:
+  the user's own fee tier can replace these values.
+
 **Acceptance checks after the L3 retrain**, before L2 is trained:
 - Re-run the R-011 fixed-lever probe (7 arms, n=500 paired). Pass means the levers have
   **monotone, significant** effects: higher urgency or multiplier finishes earlier, with a

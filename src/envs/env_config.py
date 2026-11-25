@@ -21,6 +21,7 @@ _ENV_KEYS = {
     "data_dir", "use_numeric_format", "trade_tape_dir", "offset_mode", "offset_grid_bps",
     "force_complete_at_horizon", "target_ceiling_band", "schedule_window_ticks",
     "tape_flow_features", "fee_bps_per_fill", "min_size_mult", "max_size_mult",
+    "maker_fee_bps", "taker_fee_bps",
 }
 _SYNTH_KEYS = {"enabled", "ticks_per_window", "neutral_episode_prob", "resample_prob"}
 
@@ -70,6 +71,13 @@ def _validate_types(cfg: dict[str, Any], path: Any) -> None:
     if "target_ceiling_band" in env and env["target_ceiling_band"] is not None and not (
             _is_num(env["target_ceiling_band"]) and env["target_ceiling_band"] >= 0):
         errs.append(f"env.target_ceiling_band must be a number >= 0 or null, got {env['target_ceiling_band']!r}")
+    for k in ("fee_bps_per_fill", "maker_fee_bps", "taker_fee_bps"):
+        if k in env and not (_is_num(env[k]) and env[k] >= 0):
+            errs.append(f"env.{k} must be a number >= 0, got {env[k]!r}")
+    if ("maker_fee_bps" in env) != ("taker_fee_bps" in env):
+        errs.append("env.maker_fee_bps and env.taker_fee_bps must be set together")
+    if "maker_fee_bps" in env and "fee_bps_per_fill" in env:
+        errs.append("env.fee_bps_per_fill is unused when maker/taker fees are set -- remove it")
     if "schedule_window_ticks" in env and not (isinstance(env["schedule_window_ticks"], int)
                                                 and env["schedule_window_ticks"] > 0):
         errs.append(f"env.schedule_window_ticks must be a positive int, got {env['schedule_window_ticks']!r}")

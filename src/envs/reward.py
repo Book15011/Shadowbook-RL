@@ -448,6 +448,8 @@ def compute_implementation_shortfall(
     arrival_price: float,
     terminal_mid_price: float,
     fee_bps_per_fill: float = 0.0,
+    maker_fee_bps: float | None = None,
+    taker_fee_bps: float | None = None,
 ) -> ImplementationShortfall:
     """architecture_spec.md Section 5.1.
 
@@ -469,7 +471,17 @@ def compute_implementation_shortfall(
         exec_contribution = 0.0  # fill_ratio * undefined IS_exec, by construction -- see module docstring
 
     is_opp_bps = (1.0 - fill_ratio) * side * (terminal_mid_price - arrival_price) / arrival_price * 1e4
-    fees_bps = fee_bps_per_fill * fill_ratio
+    if maker_fee_bps is None and taker_fee_bps is None:
+        fees_bps = fee_bps_per_fill * fill_ratio
+    else:
+        # R-012 (docs/REVIEW_LOG.md): separate maker/taker fees per fill (fills carry
+        # is_maker). A flat fee on every fill made taking liquidity almost free in this
+        # simulator (BTC spread ~0.01 bps), which is what the first L3 v2 sweep learned to
+        # exploit. A missing side falls back to the flat fee.
+        mk = fee_bps_per_fill if maker_fee_bps is None else maker_fee_bps
+        tk = fee_bps_per_fill if taker_fee_bps is None else taker_fee_bps
+        fees_bps = (sum(f["qty"] * (mk if f.get("is_maker") else tk) for f in fills) / qty_total
+                    if qty_total > 0 else 0.0)
 
     is_total_bps = exec_contribution + is_opp_bps + fees_bps
 

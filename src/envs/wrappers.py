@@ -364,6 +364,8 @@ class FrozenL3Wrapper(gym.Wrapper):
                 arrival_price=self.env.arrival_price,
                 current_mid_price=info["mid_price"],
                 fee_bps_per_fill=self.env.fee_bps_per_fill,
+                maker_fee_bps=getattr(self.env, "maker_fee_bps", None),
+                taker_fee_bps=getattr(self.env, "taker_fee_bps", None),
                 kappa=self.env.reward_weights.kappa,
             )
 

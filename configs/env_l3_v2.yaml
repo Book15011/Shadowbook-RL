@@ -14,6 +14,8 @@ env:
   target_ceiling_band: 0.05                       # D1 (binds only while an L2 target is set)
   schedule_window_ticks: 50
   tape_flow_features: true                        # D8
+  maker_fee_bps: 2.0                              # R-012: Bybit non-VIP perpetuals (0.02%)
+  taker_fee_bps: 5.5                              # R-012: Bybit non-VIP perpetuals (0.055%)
 
 l2_target_end_of_window: true                     # R-003, used by SyntheticL2 and FrozenL3Wrapper
 

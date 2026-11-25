@@ -67,6 +67,8 @@ def l2_potential(
     current_mid_price: float,
     fee_bps_per_fill: float,
     kappa: float,
+    maker_fee_bps: float | None = None,
+    taker_fee_bps: float | None = None,
 ) -> float:
     """Phi(t): mark-to-market running reward-scale estimate (higher = better,
     matching LOBExecutionEnv.step()'s own `r += -kappa * terminal_is_for_reward`
@@ -82,6 +84,8 @@ def l2_potential(
         arrival_price=arrival_price,
         terminal_mid_price=current_mid_price,
         fee_bps_per_fill=fee_bps_per_fill,
+        maker_fee_bps=maker_fee_bps,
+        taker_fee_bps=taker_fee_bps,
     )
     return -kappa * is_result.is_total_bps
 
@@ -96,6 +100,8 @@ def l2_window_reward(
     current_mid_price: float,
     fee_bps_per_fill: float,
     kappa: float,
+    maker_fee_bps: float | None = None,
+    taker_fee_bps: float | None = None,
 ) -> tuple[float, float]:
     """F(t) = Phi(t) - Phi(t-1). Returns (reward, new_phi) -- callers must thread
     new_phi back in as the next call's prev_phi (FrozenL3Wrapper stores this as
@@ -109,5 +115,7 @@ def l2_window_reward(
         current_mid_price=current_mid_price,
         fee_bps_per_fill=fee_bps_per_fill,
         kappa=kappa,
+        maker_fee_bps=maker_fee_bps,
+        taker_fee_bps=taker_fee_bps,
     )
     return phi_t - prev_phi, phi_t

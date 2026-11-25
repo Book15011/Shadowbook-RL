@@ -437,6 +437,84 @@ def test_env_config_rejects_wrong_types_and_mismatched_windows(tmp_path):
             load_env_config(p)
 
 
+def test_maker_taker_fees_are_charged_per_fill_and_flat_path_unchanged():
+    from src.envs.reward import compute_implementation_shortfall
+    fills = [{"price": 100.0, "qty": 2.0, "is_maker": True}, {"price": 100.0, "qty": 3.0, "is_maker": False}]
+    kw = dict(side=1, fills=fills, qty_total=10.0, arrival_price=100.0, terminal_mid_price=100.0)
+    split = compute_implementation_shortfall(**kw, fee_bps_per_fill=1.0, maker_fee_bps=2.0, taker_fee_bps=5.5)
+    assert split.fees_bps == pytest.approx((2 * 2.0 + 3 * 5.5) / 10)
+    flat = compute_implementation_shortfall(**kw, fee_bps_per_fill=1.0)
+    assert flat.fees_bps == pytest.approx(1.0 * 0.5)
+
+
+def test_fee_split_needs_both_sides(tmp_path):
+    with pytest.raises(ValueError, match="both maker_fee_bps and taker_fee_bps"):
+        _env(tmp_path, _books(), maker_fee_bps=2.0)
+
+
+def test_dense_mtm_telescopes_with_maker_taker_fees(tmp_path):
+    # steady two-sided flow so resting orders fill (maker) while random MARKETs take (taker)
+    trades = [(_in_interval(k), -1 if k % 2 else 1, 100.0 if k % 2 else 100.1, 20.0, 0) for k in range(1, 40)]
+    rw = RewardWeights(**ZERO, dense_mtm_is=True)
+    env = _env(tmp_path, _books(n=40), trades, horizon=30, reward_weights=rw, force_complete_at_horizon=True,
+               maker_fee_bps=2.0, taker_fee_bps=5.5)
+    rng = np.random.default_rng(2)
+    makers = takers = 0
+    for seed in range(5):
+        env.reset(seed=seed)
+        total = 0.0
+        while True:
+            _, r, term, trunc, info = env.step(np.array([rng.integers(4), rng.integers(11), rng.integers(5)]))
+            total += r
+            if term or trunc:
+                break
+        makers += any(f.get("is_maker") for f in env._episode_fills)
+        takers += any(not f.get("is_maker") for f in env._episode_fills)
+        assert total == pytest.approx(-info["implementation_shortfall"].is_total_bps, abs=1e-9)
+        # the env really charges split fees (not just self-consistently)
+        mq = sum(f["qty"] for f in env._episode_fills if f.get("is_maker"))
+        tq = sum(f["qty"] for f in env._episode_fills if not f.get("is_maker"))
+        assert info["implementation_shortfall"].fees_bps == pytest.approx((2.0 * mq + 5.5 * tq) / env.qty_total)
+    assert makers and takers, "fixture should produce both maker and taker fills"
+
+
+@pytest.mark.parametrize("seed", [1, 2, 3])
+def test_twap_shadow_matches_real_twap_with_maker_taker_fees(tmp_path, seed):
+    n = 400
+    # thin flow: some passive fills, but slices still need their slice-end MARKET (taker)
+    trades = [(_in_interval(k), -1 if k % 2 == 0 else 1, 100.0 if k % 2 == 0 else 100.1, 3.0, 0) for k in range(1, n)]
+    env = _env(tmp_path, _books(n=n), trades, horizon=100, lookback=5,
+               reward_weights=RewardWeights(subtract_twap_baseline=True), force_complete_at_horizon=True,
+               offset_mode="bps", maker_fee_bps=2.0, taker_fee_bps=5.5)
+    result = run_episode(env, TWAPPolicy(n_slices=10), seed=seed, horizon_ticks=100)
+    assert any(f["is_maker"] for f in env._episode_fills) and any(not f["is_maker"] for f in env._episode_fills)
+    assert result["is_result"].is_total_bps == pytest.approx(env._twap_shadow_terminal_is_bps, abs=1e-6)
+    mq = sum(f["qty"] for f in env._episode_fills if f["is_maker"])
+    tq = sum(f["qty"] for f in env._episode_fills if not f["is_maker"])
+    assert result["is_result"].fees_bps == pytest.approx((2.0 * mq + 5.5 * tq) / env.qty_total)
+    flat = _env(tmp_path / "flat", _books(n=n), trades, horizon=100, lookback=5,
+                reward_weights=RewardWeights(subtract_twap_baseline=True), force_complete_at_horizon=True,
+                offset_mode="bps")
+    flat_r = run_episode(flat, TWAPPolicy(n_slices=10), seed=seed, horizon_ticks=100)["is_result"]
+    assert flat_r.fees_bps == pytest.approx(1.0 * flat_r.fill_ratio)  # flat path unchanged
+    assert result["is_result"].is_total_bps > flat_r.is_total_bps    # split fees cost more here
+
+
+def test_env_config_fee_keys_validated(tmp_path):
+    p = tmp_path / "c.yaml"
+    p.write_text(yaml.safe_dump({"env": {"maker_fee_bps": 2.0}}))
+    with pytest.raises(ValueError, match="set together"):
+        load_env_config(p)
+    for bad in ({"maker_fee_bps": "2", "taker_fee_bps": 5.5}, {"maker_fee_bps": None, "taker_fee_bps": 5.5},
+                {"maker_fee_bps": -1.0, "taker_fee_bps": 5.5}, {"fee_bps_per_fill": None}):
+        p.write_text(yaml.safe_dump({"env": bad}))
+        with pytest.raises(ValueError, match="must be a number"):
+            load_env_config(p)
+    p.write_text(yaml.safe_dump({"env": {"maker_fee_bps": 2.0, "taker_fee_bps": 5.5, "fee_bps_per_fill": 1.0}}))
+    with pytest.raises(ValueError, match="unused"):
+        load_env_config(p)
+
+
 def test_env_config_paths_for_checkpoints():
     from src.envs.env_config import check_vecnormalize_pairing, env_config_for_checkpoint
     assert env_config_for_checkpoint("models/l3_checkpoints/l3_ppo_runA_250000_steps.zip").name == "l3_ppo_runA_env_config.yaml"

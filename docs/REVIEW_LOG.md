@@ -550,3 +550,41 @@ choices, the weights it uses, and the upstream fill-simulation signals (`_estima
     −0.34, but that's picking the luckiest perturbation after the fact, not something any policy
     can reach. This supports the chosen fix: retrain L3 so both inputs carry a meaning
     enforced by its reward.
+
+## R-012 · A flat fee on every fill hides the maker/taker cost difference
+
+- **Status:** confirmed (2026-11-25); fix implemented on `feat/l3-v2-retrain` as opt-in
+  `maker_fee_bps` / `taker_fee_bps`.
+- **Where:** `src/envs/reward.py` `compute_implementation_shortfall` (`fee_bps_per_fill`, a
+  flagged simplification: one flat rate on every filled unit, default 1.0 bps).
+- **What we saw:**
+  - The first L3 v2 sweep (6 configs × 2M steps, tape fill model) beat TWAP by 0.6–0.9 bps on
+    val (n=200, p < 1e-6). The diagnostics on 100 seeds showed how: every model became a pure
+    *taker*, 87–100% of fill quantity at market or by capped IOC, holding at the D1 ceiling every
+    window. TWAP fills 46% passively.
+  - In this simulator taking liquidity is nearly free. BTC's spread is ~0.01 bps, and the flat
+    fee charges passive and aggressive fills the same.
+  - Repricing the SAME fills with Bybit's non-VIP perpetual fees (maker 0.02% = 2 bps, taker
+    0.055% = 5.5 bps; Bybit fee page, regional/tier variation applies) reverses the result.
+    Every config is worse than TWAP: +0.37 to +0.80 bps (S1 p ≈ 0.02; others p ≈ 1e-5 or below).
+- **Effect:** with a flat fee, the passive-vs-aggressive trade-off at the heart of execution
+  disappears. Any L3 trained on it learns a strategy that loses under real fees.
+- **Not the cause (checked):** a deliberately pessimistic re-run (out-of-view queue = the whole
+  visible side; beyond-depth sweep 3× steeper) left every config's advantage unchanged
+  (−0.68 to −0.94 bps).
+- **Date found:** 2026-11-25
+
+## R-013 · Our own trades never move the replayed book (no persistent impact)
+
+- **Status:** suspected, not measured.
+- **Where:** `src/envs/lob_execution_env.py`. MARKET, crossing and IOC orders walk the visible
+  book of one snapshot; the next snapshot is the historical one, as if our trade never happened.
+- **What we saw:** the first v2 sweep's L3 takes liquidity every window. Repeated taking
+  against an unchanged book under-penalises aggressive strategies, especially at the larger
+  order sizes (up to 8× top-of-book depth).
+- **Possible effect:** an optimistic bias for aggressive policies, on top of R-012. A simple
+  temporary-impact model (e.g. consumed depth recovers over N ticks) would bound it.
+- **How to check:** measure how much of each episode's quantity L3 takes from the touch level
+  within a few ticks of a previous take at that level, and reprice those fills with a recovery
+  model.
+- **Date found:** 2026-11-25

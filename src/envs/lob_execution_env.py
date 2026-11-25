@@ -352,6 +352,8 @@ class LOBExecutionEnv(gym.Env):
         target_ceiling_band: float | None = None,
         schedule_window_ticks: int = 50,
         tape_flow_features: bool = False,
+        maker_fee_bps: float | None = None,
+        taker_fee_bps: float | None = None,
     ) -> None:
         super().__init__()
         self.data_dir = Path(data_dir)
@@ -451,6 +453,12 @@ class LOBExecutionEnv(gym.Env):
         self.target_ceiling_band = target_ceiling_band              # D1 (None = no ceiling)
         self.schedule_window_ticks = schedule_window_ticks          # D1-D3 lag reference
         self.tape_flow_features = tape_flow_features                # D8
+        # R-012: separate maker/taker fees (None, None = the original flat fee_bps_per_fill
+        # on every fill). Used everywhere IS is computed: terminal IS, TWAP shadow, dense MtM.
+        if (maker_fee_bps is None) != (taker_fee_bps is None):
+            raise ValueError("set both maker_fee_bps and taker_fee_bps, or neither")
+        self.maker_fee_bps = maker_fee_bps
+        self.taker_fee_bps = taker_fee_bps
 
         self._funding_df = self._load_funding_history(Path(funding_rate_dir))
 
@@ -1062,6 +1070,7 @@ class LOBExecutionEnv(gym.Env):
             side=side, fills=episode_fills, qty_total=qty_total,
             arrival_price=self.arrival_price, terminal_mid_price=self._ticks[terminal_tick_idx].mid_price,
             fee_bps_per_fill=self.fee_bps_per_fill,
+            maker_fee_bps=self.maker_fee_bps, taker_fee_bps=self.taker_fee_bps,
         )
         return terminal_is.is_total_bps
 
@@ -1620,6 +1629,7 @@ class LOBExecutionEnv(gym.Env):
                 side=self.side, episode_fills=self._episode_fills, qty_total=self.qty_total,
                 arrival_price=self.arrival_price, current_mid_price=self._ticks[self._tick_idx].mid_price,
                 fee_bps_per_fill=self.fee_bps_per_fill, kappa=self.reward_weights.kappa,
+                maker_fee_bps=self.maker_fee_bps, taker_fee_bps=self.taker_fee_bps,
             )
             r += phi - self._mtm_prev_phi
             self._mtm_prev_phi = phi
@@ -1631,6 +1641,7 @@ class LOBExecutionEnv(gym.Env):
                 side=self.side, fills=self._episode_fills, qty_total=self.qty_total,
                 arrival_price=self.arrival_price, terminal_mid_price=terminal_tick.mid_price,
                 fee_bps_per_fill=self.fee_bps_per_fill,
+                maker_fee_bps=self.maker_fee_bps, taker_fee_bps=self.taker_fee_bps,
             )
             # EXPERIMENTAL 5 (reward.py module docstring): baseline-subtracted
             # for the REWARD only when enabled -- info["implementation_shortfall"]
