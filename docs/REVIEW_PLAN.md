@@ -362,6 +362,37 @@ Val n=200, paired; TWAP 4.70 bps. Columns: neutral L3 − TWAP, p (t-test), shar
   - **V4 (k25) is unstable** and barely follows the multiplier.
   - **Urgency is still inert** in the lag arms.
   - **Reading:** more passive-fill experience (gate: ~10×) is not enough. Training from scratch still converges to taking liquidity. Per the plan, the next single change is a warm start: imitate TWAP-under-ceiling (+0.035 bps vs TWAP), then PPO fine-tuning. That separates "PPO can't find the resting strategy" from "PPO actively moves away from it".
+
+**Signal check (2026-11-26; no training): L3's own features predict short-term price and fills.**
+- **Script and data:** `/tmp/review_checks/signal/signal_check.py`. Train-split days only: fit on 2025-02-01…05-31 (100 days), test on 06-01…07-15 (43 days). 145k mid-move samples and 146k passive-order probes from 3,000 episodes. Features use trailing windows only (checked in the code).
+- **Mid move** (gradient-boosted model, held-out days):
+
+  | Horizon | Correlation | Direction right | Top-10% − bottom-10% predictions |
+  |---|---|---|---|
+  | 50 ticks | 0.28 | 73% | 1.2 bps |
+  | 300 ticks | 0.25 | 63% | 2.6 bps |
+  | 500 ticks | 0.29 | 64% | 4.2 bps |
+
+- **Passive fill at the touch within 300 ticks:** base rate 86%. AUC 0.85 (logistic 0.71). Top-20% predictions fill 99%, bottom-20% 57%.
+- **Reading:** the information to beat TWAP is in L3's observations. The trained L3s don't use it, so the failure is in learning, not in the inputs.
+
+**Signal-aware TWAP (2026-11-26; scripted, no RL; `/tmp/review_checks/signal/signal_exec.py`).**
+- **Policy:** TWAP on a cumulative 10-slice schedule, resting at the touch, plus a 300-tick mid-move predictor that uses market features only.
+  - It is fit on 2025-02…05 train days (held-out corr 0.25).
+  - **Rules:** take the slice shortfall now if the predicted adverse move > θ_take; skip a slice-end top-up if the predicted favourable move > θ_wait.
+  - **Tuning:** a 12-point grid on held-out train days (06-01…07-15, n=300). Chosen by lowest IS: θ_take = θ_wait = 1 bps, which scored −0.32 ± 0.08 vs TWAP there.
+- **Val, paired with TWAP (the same seeds used for L3 evals):**
+
+  | Run | Rules on (L − TWAP) | Rules off (control) | Maker |
+  |---|---|---|---|
+  | n=200 | −0.19 ± 0.11 (p 0.07) | −0.005 | — |
+  | **n=500** | **−0.22 ± 0.07 (t p 0.001, Wilcoxon 2e-4)** | −0.01 | 34% vs TWAP 45% |
+  | **n=500, under the L3 ceiling at the neutral L2 action** | **−0.25 ± 0.08 (p 0.002)** | +0.05 | — |
+
+  Almost all of the gain comes from *taking early* ahead of predicted adverse moves; the wait rule rarely fires.
+- **Reading:**
+  - **First policy that beats TWAP** on val under real fees and the tape fill model, by ~0.2–0.25 bps (~5% of IS), with only a crude two-rule use of the signal. The edge is real in this simulator. R-013 (no self-impact) still makes acting on the signal cheaper than live.
+  - **Next:** it becomes the teacher for the L3 warm start, replacing TWAP-under-ceiling. Alternatively, give L3 the predictor's output as an observation feature.
 - **Pick by:** neutral IS vs TWAP (n=200, deterministic and stochastic), then maker share and the V1-vs-V6 spread.
 - **Then:**
   - **Matches or beats TWAP:** the long run.
