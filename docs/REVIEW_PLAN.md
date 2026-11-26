@@ -289,6 +289,63 @@ Val n=200, paired; TWAP 4.70 bps. Columns: neutral L3 − TWAP, p (t-test), shar
   - **Watch item:** `touch` still shows the forced sweep's *depth* cost only at the last tick. Liquidation minus touch, measured on 40 val seeds for the full remainder: median 0.8–1.4 bps, p90 4–5 bps, which is the size of the TWAP gap. If procrastination returns on large orders, revisit the mark (for example, price only the depth beyond about one level, or the remainder spread over the windows left).
   - **Noted:**
     - The γ, lr and seed of each run are recorded only in its config description and run name.
+- **Result (2026-11-25, commit d88cf18): the reward fix worked, but every arm still loses.**
+
+  Val n=200, paired; TWAP 4.70 bps with 45% maker. Columns: L3 − TWAP (deterministic / stochastic decoding), then the maker share of L3's quantity (deterministic).
+
+  | Arm | Det | Stoch | Maker |
+  |---|---|---|---|
+  | T0 | +0.75 | +0.77 | 1.7% |
+  | T1 | +0.76 | +0.76 | 0.6% |
+  | T2 | +0.66 | +0.75 | 6.9% |
+  | T3 | +0.68 | +0.76 | 4.2% |
+  | T4 | +0.64 | +0.75 | 8.0% |
+  | T5 | +0.77 | +0.77 | 0.2% |
+
+  p < 1e-6 everywhere.
+  - **Fixed:**
+    - **Procrastination is gone:** forced share ≈ 0–3%, down from 13–36%.
+    - **L3 follows the multiplier:** completion at tick 1,430–1,690 with mult 2, ~1,900–2,100 with 1.5, ~2,850–2,950 at neutral, and the full horizon with 0.5. Tracking error is ~0.05.
+    - **The pessimistic fill model changes nothing,** and the seed spread (T1 vs T5) is 0.01 bps.
+  - **Not fixed:**
+    - **Every arm is still a near-pure taker.** Only γ 0.999 (T2, T3) and lr 1e-4 (T4) raise the maker share a little.
+    - **Urgency is still inert.**
+  - **Reading:** the reward now ranks resting best (gate), so the obstacle is exploration and action design (R-018). This led to D9, the L3 decision interval (sweep 4).
+
+**Sweep 4 (planned 2026-11-26; configs/sweep4): D9, L3 decides every k ticks.**
+- **Code (opt-in; k=1 = unchanged):**
+  - `src/envs/decision_interval.py` `DecisionInterval(env, k)`: the action on the first tick of each block, then HOLD; rewards summed.
+  - Env config top-level `l3_decision_ticks` (must divide the 50-tick window).
+  - `train_l3` applies it after the synthetic L2, in both training and its val callback.
+  - `FrozenL3Wrapper(l3_decision_ticks=k)` serves with the same cadence, and `eval_l3_v2` passes k from the saved config.
+- **Checks:**
+  - 86 tests pass (L3 v2, wrappers, train_l3; 6 new). The full suite has only the 4 failures that also fail on master.
+  - Legacy is bit-identical to master (0/20, 0/200).
+  - The sweep-3 T1 eval reproduces exactly through the k=1 path (0/96).
+  - Exploration gate passed (R-018): about 10× more passive fills for untrained policies at k=10.
+- **Arms:** sweep-3 T1 reward (touch + lag) unless noted; γ per decision = 0.999^k, so every arm keeps the ~1000-tick horizon that passed the reward gate.
+
+  | Arm | k | Change | Decisions | Ticks |
+  |---|---|---|---|---|
+  | V1 | 10 | — (control: sweep-3 T3) | 600k | 6M |
+  | V2 | 10 | T0 reward (no lag) | 600k | 6M |
+  | V3 | 5 | — | 800k | 4M |
+  | V4 | 25 | — | 320k | 8M |
+  | V5 | 10 | lr 1e-4 | 600k | 6M |
+  | V6 | 10 | seed 1042 | 600k | 6M |
+
+  The budgets give roughly equal wall time per arm (smoke: ~75 decisions/s at k=10). That is still ~2,000 episodes per arm, against ~667 in sweep 3.
+- **Independent review (2026-11-26):** no bug in the D9 path.
+  - **Verified on real data:** for k = 5, 10 and 25, the training stack and FrozenL3Wrapper feed identical observations to the policy, give identical fills and identical IS, and handle episodes ending mid-block.
+  - **Fixed:**
+    - the diagnostics now count action shares per decision, not per tick (otherwise they are ≤ 1/k);
+    - `train_l2` passes k through (that path is unreachable for v2 checkpoints today).
+  - **Noted confound:** `gae_lambda` 0.95 now applies per decision, so the advantage horizon grows with k: ~91 / 168 / 339 ticks at k = 5 / 10 / 25.
+- **Pick by:** neutral IS vs TWAP (n=200, deterministic and stochastic), then maker share and the V1-vs-V6 spread.
+- **Then:**
+  - **Matches or beats TWAP:** the long run.
+  - **Maker share up but still losing:** a finer passive grid (R-017).
+  - **Maker share still low:** a warm start from TWAP-under-ceiling.
     - Runs started together may share a TensorBoard folder. Results come from stdout logs and evals, so this doesn't affect them.
 
 - **Pick by:** neutral IS vs TWAP (n=200, both deterministic and stochastic decoding), then maker share, forced share, and the T1-vs-T5 spread.

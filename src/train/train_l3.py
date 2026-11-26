@@ -61,6 +61,7 @@ from dataclasses import asdict
 
 from src.envs.env_config import (
     build_env, env_config_for_checkpoint, load_env_config, reward_weights_from, window_ticks, wrap_synthetic_l2,
+    wrap_decision_interval,
 )
 from src.data.split import load_split
 from src.envs.lob_execution_env import LOBExecutionEnv
@@ -96,7 +97,8 @@ def make_env(
             )
         if cache_days is not None:
             env._MAX_CACHED_DAYS = cache_days
-        return wrap_synthetic_l2(env, env_cfg) if env_cfg else env
+        # D9: the decision interval goes OUTSIDE the synthetic L2, which must see single ticks.
+        return wrap_decision_interval(wrap_synthetic_l2(env, env_cfg), env_cfg) if env_cfg else env
     return _init
 
 
@@ -196,6 +198,7 @@ class ValISEvalCallback(BaseCallback):
                     self._eval_env, neutral_episode_prob=1.0, ticks_per_window=window_ticks(env_cfg),
                     target_end_of_window=bool(env_cfg.get("l2_target_end_of_window", False)),
                 )
+            self._eval_env_l3 = wrap_decision_interval(self._eval_env_l3, env_cfg)  # D9, as in training
         else:
             self._eval_env = LOBExecutionEnv(
                 date_range=val_date_range, horizon_ticks=horizon_ticks, lookback_ticks=lookback_ticks,

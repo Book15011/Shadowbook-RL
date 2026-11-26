@@ -70,7 +70,7 @@ from sb3_contrib import RecurrentPPO
 from stable_baselines3.common.vec_env import DummyVecEnv, VecNormalize
 
 from src.envs.l2_reward import l2_window_reward
-from src.envs.lob_execution_env import LOBExecutionEnv, _OBS_SPEC
+from src.envs.lob_execution_env import ORDER_TYPE_HOLD, LOBExecutionEnv, _OBS_SPEC
 
 _L2_REWARD_MODES = frozenset(("l3_passthrough", "potential_is_shaping"))
 
@@ -98,6 +98,7 @@ L2_ACTION_LOW = np.array([0.0, 0.0], dtype=np.float32)
 L2_ACTION_HIGH = np.array([2.0, 1.0], dtype=np.float32)
 
 _INITIAL_PREV_ACTION = np.array([1.0, 0.5], dtype=np.float32)  # on-schedule, neutral urgency
+_HOLD_ACTION = np.array([ORDER_TYPE_HOLD, 5, 0])  # D9 between-decision no-op (same as DecisionInterval)
 # -- matches the base env's own l2_urgency default (0.5); used only as the placeholder
 # "previous action" for the very first decision of an episode, before any real L2 action
 # has been taken.
@@ -196,8 +197,17 @@ class FrozenL3Wrapper(gym.Wrapper):
         l3_deterministic: bool = False,
         l2_reward_mode: str = "l3_passthrough",
         target_end_of_window: bool = False,
+        l3_decision_ticks: int = 1,
     ) -> None:
         super().__init__(env)
+        # D9 (src/envs/decision_interval.py): the L3 acts on the first tick of every
+        # l3_decision_ticks block and HOLDs for the rest, exactly as it was trained. 1 = every
+        # tick (the original). Must divide ticks_per_l2_decision so blocks align with windows.
+        if not (isinstance(l3_decision_ticks, int) and l3_decision_ticks >= 1
+                and ticks_per_l2_decision % l3_decision_ticks == 0):
+            raise ValueError(f"l3_decision_ticks must be a positive int dividing {ticks_per_l2_decision}, "
+                             f"got {l3_decision_ticks!r}")
+        self.l3_decision_ticks = l3_decision_ticks
         # R-003 (docs/REVIEW_LOG.md): False keeps the original decision-tick baseline; the
         # v2 env config sets True, matching what the L3 it wraps was trained against.
         self.target_end_of_window = target_end_of_window
@@ -319,7 +329,16 @@ class FrozenL3Wrapper(gym.Wrapper):
         terminated = truncated = False
         info = self._last_info
         l3_obs = self._l3_obs
-        for _ in range(self.n_ticks):
+        for i in range(self.n_ticks):
+            if i % self.l3_decision_ticks:
+                # D9: between L3 decisions the env HOLDs (no predict(), so the LSTM sees the
+                # same every-k-ticks observation stream it was trained on).
+                l3_obs, r, terminated, truncated, info = self.env.step(_HOLD_ACTION)
+                window_obs.append(l3_obs)
+                agg_reward += r
+                if terminated or truncated:
+                    break
+                continue
             # Step 3a: normalize with the frozen checkpoint's own saved stats.
             norm_obs = self._l3_obs_normalizer.normalize_obs(l3_obs[np.newaxis, :])[0]
             # Step 3b: thread state=/episode_start= explicitly across every inner-loop

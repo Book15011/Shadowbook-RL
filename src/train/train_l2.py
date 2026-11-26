@@ -212,6 +212,7 @@ def make_l2_wrapped_env(
         l3_deterministic=l3_deterministic,
         l2_reward_mode=l2_reward_mode,
         target_end_of_window=bool((env_config or {}).get("l2_target_end_of_window", False)),
+        l3_decision_ticks=int((env_config or {}).get("l3_decision_ticks", 1)),  # D9: serve at the trained cadence
     )
 
 

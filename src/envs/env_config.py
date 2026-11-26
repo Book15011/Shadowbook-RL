@@ -31,7 +31,8 @@ def load_env_config(path: str | Path | None) -> dict[str, Any]:
         return {}
     with open(path) as f:
         cfg = yaml.safe_load(f) or {}
-    unknown = set(cfg) - {"env", "reward", "synthetic_l2", "l2_target_end_of_window", "description"}
+    unknown = set(cfg) - {"env", "reward", "synthetic_l2", "l2_target_end_of_window", "l3_decision_ticks",
+                          "description"}
     if unknown:
         raise ValueError(f"unknown top-level keys in {path}: {sorted(unknown)}")
     bad_env = set(cfg.get("env", {})) - _ENV_KEYS
@@ -102,6 +103,12 @@ def _validate_types(cfg: dict[str, Any], path: Any) -> None:
             errs.append(f"synthetic_l2.{k} must be a number in [0, 1], got {syn[k]!r}")
     if "l2_target_end_of_window" in cfg and not isinstance(cfg["l2_target_end_of_window"], bool):
         errs.append("l2_target_end_of_window must be true/false")
+    if "l3_decision_ticks" in cfg:
+        k = cfg["l3_decision_ticks"]
+        if not (isinstance(k, int) and not isinstance(k, bool) and k >= 1):
+            errs.append(f"l3_decision_ticks must be a positive int, got {k!r}")
+        elif window_ticks(cfg) % k:
+            errs.append(f"l3_decision_ticks ({k}) must divide the L2 window ({window_ticks(cfg)} ticks)")
     if window_ticks(cfg) != env.get("schedule_window_ticks", window_ticks(cfg)):
         errs.append("synthetic_l2.ticks_per_window and env.schedule_window_ticks must match")
     if errs:
@@ -154,6 +161,20 @@ def build_env(
         date_range=date_range, horizon_ticks=horizon_ticks, lookback_ticks=lookback_ticks,
         reward_weights=reward_weights if reward_weights is not None else reward_weights_from(cfg), **kw,
     )
+
+
+def decision_ticks(cfg: dict[str, Any]) -> int:
+    """D9: L3 acts every this many ticks (1 = every tick, the original)."""
+    return int(cfg.get("l3_decision_ticks", 1))
+
+
+def wrap_decision_interval(env, cfg: dict[str, Any]):
+    """D9: apply after wrap_synthetic_l2 (it must keep seeing single ticks)."""
+    k = decision_ticks(cfg)
+    if k == 1:
+        return env
+    from src.envs.decision_interval import DecisionInterval
+    return DecisionInterval(env, k)
 
 
 def wrap_synthetic_l2(env, cfg: dict[str, Any]):

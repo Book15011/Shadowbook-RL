@@ -657,3 +657,135 @@ def test_forced_sweep_terminates_the_episode_and_legacy_still_truncates(tmp_path
         if term or trunc:
             break
     assert trunc and not term and legacy.qty_remaining == 5.0
+
+
+# ---- D9: L3 decides every k ticks --------------------------------------------------------
+
+from src.envs.decision_interval import DecisionInterval  # noqa: E402
+
+
+def _record_actions(env):
+    seen = []
+    inner = env.step
+
+    def _s(a):
+        seen.append(tuple(int(x) for x in np.asarray(a).ravel()))
+        return inner(a)
+    env.step = _s
+    return seen
+
+
+def test_decision_interval_applies_action_once_then_holds_and_stops_at_the_end(tmp_path):
+    env = _start(_env(tmp_path, BIG, horizon=8, force_complete_at_horizon=True), qty=5.0)
+    seen = _record_actions(env)
+    w = DecisionInterval(env, 5)
+    _, _, term, trunc, info = w.step(np.array([ORDER_TYPE_LIMIT, 5, 0]))
+    assert seen == [(ORDER_TYPE_LIMIT, 5, 0)] + [tuple(HOLD)] * 4 and info["decision_ticks"] == 5
+    assert not (term or trunc) and info["ticks_elapsed"] == 5
+    _, _, term, trunc, info = w.step(np.array([ORDER_TYPE_HOLD, 5, 0]))
+    assert info["decision_ticks"] == 3 and (term or trunc) and len(seen) == 8  # horizon 8: 5 + 3 ticks
+
+
+def test_decision_interval_rewards_sum_ticks_and_dense_sum_still_telescopes(tmp_path):
+    rw = RewardWeights(**dict(ZERO, kappa=1.3), dense_mtm_is=True)
+    mk = lambda p: _env(p, _books(n=40), FLOW, horizon=30, reward_weights=rw, force_complete_at_horizon=True,
+                        maker_fee_bps=2.0, taker_fee_bps=5.5, mtm_completion_mark="touch")
+    a, b = mk(tmp_path / "a"), mk(tmp_path / "b")
+    w = DecisionInterval(b, 4)
+    rng = np.random.default_rng(7)
+    for seed in range(4):
+        a.reset(seed=seed)
+        w.reset(seed=seed)
+        phi0, total_w, per_tick = b._mtm_prev_phi, 0.0, 0.0
+        while True:
+            act = np.array([rng.integers(4), rng.integers(11), rng.integers(5)])
+            _, r, term, trunc, info = w.step(act)
+            total_w += r
+            # replay the same block on the unwrapped twin, tick by tick
+            for j in range(info["decision_ticks"]):
+                _, ra, ta, ua, ia = a.step(act if j == 0 else HOLD)
+                per_tick += ra
+            if term or trunc:
+                break
+        assert total_w == pytest.approx(per_tick, abs=1e-12)
+        assert ia["implementation_shortfall"].is_total_bps == info["implementation_shortfall"].is_total_bps
+        assert total_w == pytest.approx(-1.3 * info["implementation_shortfall"].is_total_bps - phi0, abs=1e-9)
+
+
+def test_decision_interval_keeps_synthetic_l2_targets_on_the_same_ticks(tmp_path):
+    def run(k):
+        env = _env(tmp_path / f"k{k}", _books(n=80), horizon=60, force_complete_at_horizon=True)
+        targets = []
+        inner = env.step
+
+        def _s(a):
+            out = inner(a)
+            targets.append((env.l2_target_slice_ratio_override, env.l2_urgency))
+            return out
+        env.step = _s
+        w = SyntheticL2(env, ticks_per_window=10, neutral_episode_prob=0.0)
+        w = DecisionInterval(w, k) if k > 1 else w
+        w.reset(seed=3)
+        while True:
+            _, _, term, trunc, _ = w.step(HOLD)
+            if term or trunc:
+                return targets
+    assert run(5) == run(1) and len(run(5)) == 60
+
+
+class _ScriptedModel:
+    """Stands in for RecurrentPPO inside FrozenL3Wrapper; counts predict() calls."""
+
+    def __init__(self, actions):
+        self.actions, self.calls = actions, 0
+
+    def predict(self, obs, state=None, episode_start=None, deterministic=True):
+        a = self.actions[self.calls % len(self.actions)]
+        self.calls += 1
+        return np.asarray(a), state
+
+
+def test_frozen_wrapper_with_decision_ticks_matches_decision_interval(tmp_path):
+    from src.envs.wrappers import FrozenL3Wrapper
+    from tests.test_wrappers import _write_fake_vecnormalize
+    acts = [np.array([ORDER_TYPE_LIMIT, 5, 1]), np.array([ORDER_TYPE_HOLD, 5, 0]),
+            np.array([ORDER_TYPE_MARKET, 5, 0]), np.array([ORDER_TYPE_LIMIT, 4, 2])]
+    rw = RewardWeights(**ZERO, dense_mtm_is=True)
+    mk = lambda p: _env(p, _books(n=40), FLOW, horizon=30, reward_weights=rw, force_complete_at_horizon=True,
+                        maker_fee_bps=2.0, taker_fee_bps=5.5, offset_mode="bps")
+    a = mk(tmp_path / "a")
+    vn = _write_fake_vecnormalize(tmp_path, a, mean=np.zeros(42), var=np.ones(42))
+    model = _ScriptedModel(acts)
+    fw = FrozenL3Wrapper(a, model, vn, ticks_per_l2_decision=10, l3_deterministic=True, l3_decision_ticks=5)
+    fw.reset(seed=2)
+    while True:
+        _, _, term, trunc, ia = fw.step(np.array([1.0, 0.5], dtype=np.float32))
+        if term or trunc:
+            break
+    assert model.calls == 6                                   # 30 ticks / 5
+    b = mk(tmp_path / "b")
+    w = DecisionInterval(b, 5)
+    w.reset(seed=2)
+    for i in range(6):
+        _, _, term, trunc, ib = w.step(acts[i % len(acts)])
+    assert term or trunc
+    assert [(f["price"], f["qty"], f["is_maker"]) for f in a._episode_fills] == \
+           [(f["price"], f["qty"], f["is_maker"]) for f in b._episode_fills]
+    assert ia["implementation_shortfall"].is_total_bps == ib["implementation_shortfall"].is_total_bps
+    with pytest.raises(ValueError, match="dividing"):
+        FrozenL3Wrapper(a, model, vn, ticks_per_l2_decision=10, l3_decision_ticks=3)
+
+
+def test_decision_ticks_config(tmp_path):
+    from src.envs.env_config import decision_ticks, wrap_decision_interval
+    p = tmp_path / "c.yaml"
+    for bad, msg in ((3, "must divide"), (0, "positive int"), (2.0, "positive int"), (True, "positive int")):
+        p.write_text(yaml.safe_dump({"l3_decision_ticks": bad, "synthetic_l2": {"ticks_per_window": 50}}))
+        with pytest.raises(ValueError, match=msg):
+            load_env_config(p)
+    p.write_text(yaml.safe_dump({"l3_decision_ticks": 10, "synthetic_l2": {"ticks_per_window": 50}}))
+    cfg = load_env_config(p)
+    assert decision_ticks(cfg) == 10 and decision_ticks({}) == 1
+    env = _env(tmp_path, _books())
+    assert wrap_decision_interval(env, {}) is env
+    assert isinstance(wrap_decision_interval(env, cfg), DecisionInterval)

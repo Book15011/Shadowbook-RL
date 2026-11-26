@@ -670,3 +670,33 @@ choices, the weights it uses, and the upstream fill-simulation signals (`_estima
 - **Possible fix:** passive offsets in ticks near the touch (0, −1, −2, −5 ticks) and a smaller
   action set.
 - **Date found:** 2026-11-25
+
+## R-018 · Per-tick decisions make passive fills almost impossible to discover
+
+- **Status:** confirmed (2026-11-26). Change implemented on `feat/l3-v2-retrain` as opt-in
+  `l3_decision_ticks` (D9, sweep 4).
+- **Where:** the L3 action loop. One decision per 100 ms tick (`train_l3.py` `make_env`,
+  `FrozenL3Wrapper`).
+- **What we saw:**
+  - **Sweep 3** fixed the reward (R-014), and the gate ranks resting best. Yet all six arms
+    stayed near-pure takers: 0.2–8% maker vs TWAP's 45%, losing 0.64–0.77 bps.
+  - **Why exploration fails:**
+    - A passive order keeps its queue place only if HOLD (or a no-op LIMIT) is chosen tick
+      after tick;
+    - MARKET or CANCEL_REPLACE destroys it;
+    - TWAP's median wait for a first passive fill is ~35 ticks.
+  - **Exploration gate** (sweep-3 T1 env, 40 val seeds, untrained policies):
+
+    | Policy | Maker share | Orders that ever fill | Median order life |
+    |---|---|---|---|
+    | random, every tick | 0.3% | 1.3% | 2.5 ticks |
+    | random, every 10 ticks | 4.1% | 13.9% | 16 ticks |
+    | fresh PPO, every tick | 0.2% | 1.2% | 2.5 ticks |
+    | fresh PPO, every 10 ticks | 3.6% | 11.0% | 15 ticks |
+
+- **Effect:** the +3.5 bps passive-fill reward is almost never experienced, so learning settles
+  on taking liquidity (≈ 0 reward, always available). Per-tick decisions also give only ~667
+  episodes per 2M steps.
+- **Change:** L3 acts every k ticks and the env HOLDs in between (`DecisionInterval`;
+  FrozenL3Wrapper serves with the same cadence). k=1 is unchanged and bit-identical.
+- **Date found:** 2026-11-26

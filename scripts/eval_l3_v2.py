@@ -52,7 +52,7 @@ def _setup():
 
     import src.envs.lob_execution_env as lob_mod
     from src.data.split import load_split
-    from src.envs.env_config import build_env, load_env_config, window_ticks
+    from src.envs.env_config import build_env, decision_ticks, load_env_config, window_ticks
     from src.envs.reward import step_reward_components
     from src.envs.wrappers import FrozenL3Wrapper
 
@@ -64,7 +64,8 @@ def _setup():
     model = RecurrentPPO.load(_ARGS["checkpoint"], device="cpu")
     wrapped = FrozenL3Wrapper(env, model, _ARGS["vecnormalize"], ticks_per_l2_decision=window_ticks(cfg),
                               l2_include_prev_action=False, l3_deterministic=not _ARGS["stochastic"],
-                              target_end_of_window=bool(cfg.get("l2_target_end_of_window", False)))
+                              target_end_of_window=bool(cfg.get("l2_target_end_of_window", False)),
+                              l3_decision_ticks=decision_ticks(cfg))
     # Component capture, per tick and on the same gross |.| footing for every term:
     # step_reward's components, plus the env-side IS term -- the dense MtM increment
     # (|Phi(t) - Phi(t-1)| via env._mtm_phi, completion mark included) or, without dense,
