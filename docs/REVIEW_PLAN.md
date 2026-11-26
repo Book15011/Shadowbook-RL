@@ -341,6 +341,27 @@ Val n=200, paired; TWAP 4.70 bps. Columns: neutral L3 − TWAP, p (t-test), shar
     - the diagnostics now count action shares per decision, not per tick (otherwise they are ≤ 1/k);
     - `train_l2` passes k through (that path is unreachable for v2 checkpoints today).
   - **Noted confound:** `gae_lambda` 0.95 now applies per decision, so the advantage horizon grows with k: ~91 / 168 / 339 ticks at k = 5 / 10 / 25.
+- **Result (2026-11-26, commit 22cbf36): D9 helps only marginally; every arm still loses.**
+
+  Val n=200, paired; TWAP 4.70 bps with 45% maker. Columns: L3 − TWAP (deterministic / stochastic), maker share (deterministic), forced share (deterministic).
+
+  | Arm | Det | Stoch | Maker | Forced |
+  |---|---|---|---|---|
+  | V1 (k10) | +0.73 | +0.72 | 2.4% | 0.3% |
+  | V2 (k10, no lag) | +0.59 | +0.65 | 10.4% | 6.1% |
+  | V3 (k5) | +0.64 | +0.72 | 6.2% | 2.3% |
+  | V4 (k25) | +0.87 | +0.63 | 4.6% | 8.3% |
+  | V5 (k10, lr 1e-4) | +0.66 | +0.70 | 4.7% | 0.3% |
+  | V6 (k10, seed 1042) | +0.64 | +0.69 | 5.8% | 1.2% |
+
+  p < 0.003 everywhere.
+  - **Compared with sweep 3:** the gap is about the same (+0.64…+0.77 then) and maker share only slightly higher (≤ 8% then). The V1-vs-V6 seed spread is 0.09 bps.
+  - **The best maker share (V2) comes with costs:**
+    - it is the arm most hurt by the pessimistic fill model (+0.29 bps);
+    - it stops following the multiplier: completion at tick 2,225 with mult 2, against ~1,500 for the lag arms.
+  - **V4 (k25) is unstable** and barely follows the multiplier.
+  - **Urgency is still inert** in the lag arms.
+  - **Reading:** more passive-fill experience (gate: ~10×) is not enough. Training from scratch still converges to taking liquidity. Per the plan, the next single change is a warm start: imitate TWAP-under-ceiling (+0.035 bps vs TWAP), then PPO fine-tuning. That separates "PPO can't find the resting strategy" from "PPO actively moves away from it".
 - **Pick by:** neutral IS vs TWAP (n=200, deterministic and stochastic), then maker share and the V1-vs-V6 spread.
 - **Then:**
   - **Matches or beats TWAP:** the long run.
