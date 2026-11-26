@@ -393,6 +393,35 @@ Val n=200, paired; TWAP 4.70 bps. Columns: neutral L3 − TWAP, p (t-test), shar
 - **Reading:**
   - **First policy that beats TWAP** on val under real fees and the tape fill model, by ~0.2–0.25 bps (~5% of IS), with only a crude two-rule use of the signal. The edge is real in this simulator. R-013 (no self-impact) still makes acting on the signal cheaper than live.
   - **Next:** it becomes the teacher for the L3 warm start, replacing TWAP-under-ceiling. Alternatively, give L3 the predictor's output as an observation feature.
+- **SUPERSEDED (2026-11-26): the edge was the R-019 look-ahead leak.**
+  - The predictor's strength came mostly from obs idx 3/4 (recent returns), which are z-scored with whole-episode statistics.
+  - Rebuilt on leak-free features (idx 3/4/5 replaced by trailing raw values) and re-tuned the same way (held-out corr 0.14):
+    - **tune:** best −0.02 ± 0.08;
+    - **val n=500:** −0.05 ± 0.06 (p 0.42), with the control at −0.01.
+  - **No edge over TWAP.**
+
+**Honest signal (2026-11-26; leak-free by construction; `/tmp/review_checks/signal/signal_lab.py`).**
+- **Data:** simple microstructure signals from past ticks and the tape only. Train split: fit Feb–May, test Jun–Jul 2025, 150k samples.
+- **Results:**
+
+  | Horizon | Linear model (14 signals) | Small GBM | Top-vs-bottom decile |
+  |---|---|---|---|
+  | 50 ticks | corr 0.245 | 0.242 | 1.15 bps |
+  | 300 ticks | 0.147 | 0.138 | 1.5 bps |
+  | 500 ticks | 0.114 | 0.119 | 1.5 bps |
+
+  The plain linear equation matches the GBM.
+- **The signal is queue imbalance:**
+  - queue imbalance at the touch (qi1) alone gives corr 0.24 / 0.15 / 0.115 at the three horizons;
+  - top-5 imbalance and micro-price are close behind;
+  - OFI(1 s) adds a little;
+  - trade flow and past returns add ≈ nothing;
+  - linear equation at 300 ticks: ≈ +0.37 bps per 1 std of qi1, +0.12 per std of qi5, +0.10 per std of OFI(10 ticks).
+- **Passive-fill predictability** (AUC 0.84) is genuine.
+- **Why the signal does not beat TWAP:**
+  - the honest predicted moves are ~1–1.5 bps at the extremes, smaller than the 3.5 bps maker/taker fee gap plus spread that "take early" gives up;
+  - so timing aggressive orders on it cannot pay, except in rare extremes.
+  - What remains usable is the fill side: where and when a resting order will fill.
 - **Pick by:** neutral IS vs TWAP (n=200, deterministic and stochastic), then maker share and the V1-vs-V6 spread.
 - **Then:**
   - **Matches or beats TWAP:** the long run.

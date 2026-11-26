@@ -700,3 +700,37 @@ choices, the weights it uses, and the upstream fill-simulation signals (`_estima
 - **Change:** L3 acts every k ticks and the env HOLDs in between (`DecisionInterval`;
   FrozenL3Wrapper serves with the same cadence). k=1 is unchanged and bit-identical.
 - **Date found:** 2026-11-26
+
+## R-019 · Three observation features are normalised with statistics of the future
+
+- **Status:** confirmed (2026-11-26). Not yet fixed. Every L3 and L2 so far, including the
+  original frozen ones, trained and evaluated with it.
+- **Where:** `src/envs/lob_execution_env.py`.
+  - **obs idx 3 `mid_return_1s_z`:** z-scored with `_ret1s_mean/_ret1s_std`, computed in `reset()`
+    over `legacy_ticks` = lookback + the **whole episode window**.
+  - **obs idx 4 `mid_return_5s_z` and idx 5 `realized_vol_60s_z`:** z-scored with means and stds
+    over the full `self._ticks` (buffer + whole episode), in `_precompute_feature_series`.
+  - The module calls these "local (per-episode-window) normalization stats". The other z-scored
+    features use trailing windows.
+- **Why it leaks:** the mean 1 s / 5 s return over the episode is essentially the episode's
+  future drift, so every observation carries a "where price ends up" offset. idx 5 leaks the
+  episode's future volatility level.
+- **What we saw** (signal check, train-split days, fit Feb–May / test Jun–Jul 2025):
+  - **The per-episode means alone** predict the mid move 300 / 500 ticks ahead with corr
+    0.32 / 0.40 (top-vs-bottom decile 3.7 / 6.0 bps). That is better than all 42 features with
+    the leak removed.
+  - **Replacing idx 3/4/5 by their honest trailing values** drops the 300 / 500-tick
+    predictability from corr 0.27 / 0.29 to 0.14 / 0.07. The 50-tick predictability (0.28) and
+    the passive-fill AUC (0.84) are unchanged, so those are genuine.
+  - **A scripted signal-aware TWAP** built on the leaky features "beat" TWAP on val by
+    −0.22 ± 0.07 bps (n=500). Rebuilt on clean features and re-tuned the same way: −0.05 ± 0.06
+    (p 0.42), no edge.
+- **Effect:**
+  - Any model can learn to read future drift from these three inputs and look good in
+    backtests only.
+  - The sweep 1–4 L3s lost to TWAP anyway, so no false win was reported from them, but their
+    results were produced with leaky inputs.
+- **Fix:** normalise idx 3/4/5 with trailing windows (or fixed constants estimated on training
+  days), like the other features. This changes the observations, so every model must be
+  retrained afterwards.
+- **Date found:** 2026-11-26
