@@ -21,7 +21,7 @@ _ENV_KEYS = {
     "data_dir", "use_numeric_format", "trade_tape_dir", "offset_mode", "offset_grid_bps",
     "force_complete_at_horizon", "target_ceiling_band", "schedule_window_ticks",
     "tape_flow_features", "fee_bps_per_fill", "min_size_mult", "max_size_mult",
-    "maker_fee_bps", "taker_fee_bps", "mtm_completion_mark",
+    "maker_fee_bps", "taker_fee_bps", "mtm_completion_mark", "causal_obs_norm",
 }
 _SYNTH_KEYS = {"enabled", "ticks_per_window", "neutral_episode_prob", "resample_prob"}
 
@@ -66,7 +66,7 @@ def _validate_types(cfg: dict[str, Any], path: Any) -> None:
         elif "float" in t and not _is_num(v):
             errs.append(f"reward.{f.name} must be a number, got {v!r} (write 0.01, not 1e-2)")
     env = cfg.get("env", {})
-    for k in ("use_numeric_format", "force_complete_at_horizon", "tape_flow_features"):
+    for k in ("use_numeric_format", "force_complete_at_horizon", "tape_flow_features", "causal_obs_norm"):
         if k in env and not isinstance(env[k], bool):
             errs.append(f"env.{k} must be true/false, got {env[k]!r}")
     if "target_ceiling_band" in env and env["target_ceiling_band"] is not None and not (

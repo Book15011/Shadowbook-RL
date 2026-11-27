@@ -841,3 +841,35 @@ Fix design as originally written:
   `tests/test_wrappers.py`. Retrain **L3 then L2**.
 - Invalidates: all L2 results and the final report's headline L2 finding; with B also the frozen
   L3 and all L3 results.
+
+
+**Leak fix and fill-aware resting (2026-11-27).**
+- **Part A, R-019 fixed:** `causal_obs_norm`. Details in REVIEW_LOG. 114 tests pass; the full suite has only the 4 failures that also fail on master; legacy is bit-identical.
+- **Part B, fill-aware resting:** scripted, no RL; `/tmp/review_checks/signal/fill_exec.py`.
+  - **Setup:**
+    - env = sweep-3 T1 with `causal_obs_norm` on;
+    - TWAP's cumulative 10-slice schedule;
+    - fill model: P(fill within 300 ticks | placed at the touch), a GBM on leak-free features, fit on train days 2025-02…05 (held-out AUC 0.844).
+  - **Tune** (held-out train days 2025-06-01…07-15, n=300, 17 variants; TWAP 5.01 bps):
+    - R1i (re-peg at once when stranded off the touch): −0.21 ± 0.07 (p 0.002), maker 0.52 vs 0.40.
+    - **Chosen by the pre-set rule (lowest IS): R3i_0.5_0.8** = re-peg + take the shortfall when P(fill) < 0.5 and side × OBI_1 > 0.8. Score: −0.41 ± 0.16 (p 0.009).
+    - Fill-gated top-up skipping (R2) does not help.
+  - **Guards (tune days):**
+    - **Random-timing take placebos** at matching rates: −0.08 and +0.07 (n.s.), so the gain needs the signal.
+    - **Pessimistic fill model:** R1i −0.18 (t p 0.06, Wilcoxon 6e-4), R3 −0.72 ± 0.43 (t p 0.09, Wilcoxon 5e-7). The direction holds.
+  - **Val, one look** (n=500, paired; TWAP 4.73):
+
+    | Policy | Bare env | Under the L3 ceiling at the neutral L2 action |
+    |---|---|---|
+    | R0 control | +0.005 | +0.03 |
+    | **R1i** | **−0.28 ± 0.06 (p 5e-6), maker 0.59** | **−0.34 ± 0.07** |
+    | **R3i_0.5_0.8** | **−0.30 ± 0.06 (p 2e-6), maker 0.50** | **−0.41 ± 0.07 (p 2e-8)** |
+
+  - **Reading:**
+    - **First honest edge over TWAP: ~0.3 bps (~6% of IS).**
+    - **It comes almost entirely from re-pegging** (R1i, model-free, so little room to overfit). TWAP leaves its order stranded when price moves away and later pays the taker top-up; re-pegging keeps it at the touch and lifts maker share from 45% to 59%.
+    - The fill- and imbalance-gated take (R3) adds little on val.
+  - **Caveats:**
+    - A re-pegged order joins the back of the visible queue at the next 100 ms snapshot, with zero latency. That is optimistic against real competition for queue position.
+    - The edge depends on the tape-driven queue model.
+  - **Next:** R1 (and optionally R3) becomes the scripted L3 baseline and the RL warm-start teacher. Make it follow L2's target, then run the L2 + L3 system benchmark vs TWAP with neutral L1.

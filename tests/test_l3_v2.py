@@ -789,3 +789,96 @@ def test_decision_ticks_config(tmp_path):
     env = _env(tmp_path, _books())
     assert wrap_decision_interval(env, {}) is env
     assert isinstance(wrap_decision_interval(env, cfg), DecisionInterval)
+
+
+# ---- R-019: no observation may depend on the future -------------------------------------
+
+def _wiggle_books(n, cut=None, trend_after=False):
+    """Prices wiggle (so return statistics are non-trivial); optionally, after row `cut`,
+    the future is rewritten: a strong up-trend, a wider spread and thicker book."""
+    out = []
+    for i in range(n):
+        b = round(100.0 + 0.1 * ((i * 7) % 4), 1)
+        spread, sz = 0.1, 10.0 + (i * 3) % 5
+        if trend_after and cut is not None and i > cut:
+            b, spread, sz = round(100.5 + 0.1 * i, 1), 0.2, 30.0
+        out.append(([(b, sz), (round(b - 0.1, 1), 5.0)], [(round(b + spread, 1), sz), (round(b + spread + 0.1, 1), 5.0)]))
+    return out
+
+
+@pytest.mark.parametrize("causal", [True, False])
+@pytest.mark.parametrize("tape_features", [False, True])
+def test_observations_never_depend_on_future_ticks(tmp_path, causal, tape_features):
+    # n_rows = horizon + lookback + 1 pins the episode start at row `lookback`, so tick index i
+    # IS day row i and the cut is unambiguous.
+    horizon, lb, cut = 30, 2, 15
+    n = horizon + lb + 1
+    kw = dict(horizon=horizon, lookback=lb, force_complete_at_horizon=True, causal_obs_norm=causal,
+              tape_flow_features=tape_features)
+    past = [(_in_interval(k), 1 if k % 3 else -1, 100.1 if k % 3 else 100.0, 2.0, 0) for k in range(1, cut)]
+    future = [(_in_interval(k), 1, 105.0, 50.0, 0) for k in range(cut + 1, n)]   # heavy buying, future only
+    a = _env(tmp_path / "a", _wiggle_books(n), past, **kw)
+    b = _env(tmp_path / "b", _wiggle_books(n, cut=cut, trend_after=True), past + future, **kw)
+    obs_a, _ = a.reset(seed=4)
+    obs_b, _ = b.reset(seed=4)
+    assert a._episode_start == b._episode_start == lb and a.side == b.side
+    seen_a, seen_b = [obs_a], [obs_b]
+    while a._tick_idx < cut:
+        seen_a.append(a.step(HOLD)[0])
+        seen_b.append(b.step(HOLD)[0])
+    same = all(np.array_equal(x, y) for x, y in zip(seen_a, seen_b)) and a.qty_total == b.qty_total
+    if causal:
+        assert same, "an observation (or the order size) up to the cut changed when only the future changed"
+    else:
+        assert not same, "the legacy normalisation should see the rewritten future (R-019) -- test lost its teeth"
+
+
+def test_causal_obs_norm_uses_trailing_statistics_only(tmp_path):
+    horizon, lb = 700, 10
+    n = horizon + lb + 1
+    env = _env(tmp_path, _wiggle_books(n), horizon=horizon, lookback=lb, causal_obs_norm=True)
+    env.reset(seed=1)
+    mids = np.array([t.mid_price for t in env._ticks])
+    w60 = 600
+
+    def trailing_z(series, i):
+        win = series[max(0, i - w60 + 1): i + 1]
+        mu, sd = win.mean(), win.std()
+        return 0.0 if sd <= 0 else float(np.clip((series[i] - mu) / sd, -5, 5))
+    r1 = np.zeros(len(mids)); r1[lb:] = (mids[lb:] - mids[:-lb]) / mids[:-lb]
+    r5 = np.zeros(len(mids)); r5[50:] = (mids[50:] - mids[:-50]) / mids[:-50]
+    tick = np.zeros(len(mids)); tick[1:] = (mids[1:] - mids[:-1]) / mids[:-1]
+    rv = np.array([np.sqrt(np.mean(tick[max(0, i - w60 + 1): i + 1] ** 2)) for i in range(len(mids))])
+    for _ in range(650):
+        env.step(HOLD)
+        i = env._tick_idx
+        obs = env._build_obs()
+        assert obs[3] == pytest.approx(trailing_z(r1, i), abs=1e-6)
+        assert obs[4] == pytest.approx(trailing_z(r5, i), abs=1e-6)
+        assert obs[5] == pytest.approx(trailing_z(rv, i), abs=1e-6)
+
+
+def test_causal_obs_norm_config_key(tmp_path):
+    p = tmp_path / "c.yaml"
+    p.write_text(yaml.safe_dump({"env": {"causal_obs_norm": "yes"}}))
+    with pytest.raises(ValueError, match="causal_obs_norm must be true/false"):
+        load_env_config(p)
+    p.write_text(yaml.safe_dump({"env": {"causal_obs_norm": True}}))
+    assert load_env_config(p)["env"]["causal_obs_norm"] is True
+
+
+def test_causal_obs_norm_doubles_the_pre_episode_buffer(tmp_path):
+    # idx 5's trailing stats (60 s window over a 60 s RMS) need ~1200 ticks of history.
+    horizon, lb = 50, 10
+    n = horizon + 1500
+    on = _env(tmp_path / "on", _wiggle_books(n), horizon=horizon, lookback=lb, causal_obs_norm=True)
+    off = _env(tmp_path / "off", _wiggle_books(n), horizon=horizon, lookback=lb)
+    for seed in range(5):
+        on.reset(seed=seed)
+        off.reset(seed=seed)
+        b_on, b_off = on._episode_start, off._episode_start   # buffer = min(cap, start row)
+        assert on._ticks[b_on].ts == off._ticks[b_off].ts      # the same episode window was drawn
+        assert b_on <= 1200 and b_off <= 600
+        assert b_off == min(600, b_on)                          # both are min(cap, the same start row)
+        if b_on < 1200:
+            assert b_on == b_off or b_off == 600                # start < 1200: on keeps all of it

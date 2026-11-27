@@ -703,8 +703,9 @@ choices, the weights it uses, and the upstream fill-simulation signals (`_estima
 
 ## R-019 · Three observation features are normalised with statistics of the future
 
-- **Status:** confirmed (2026-11-26). Not yet fixed. Every L3 and L2 so far, including the
-  original frozen ones, trained and evaluated with it.
+- **Status:** confirmed (2026-11-26). **Fixed (2026-11-27)** as opt-in env switch `causal_obs_norm`;
+  every config from here on sets it. Every L3 and L2 trained before the fix, including the
+  original frozen ones, trained and evaluated with the leak.
 - **Where:** `src/envs/lob_execution_env.py`.
   - **obs idx 3 `mid_return_1s_z`:** z-scored with `_ret1s_mean/_ret1s_std`, computed in `reset()`
     over `legacy_ticks` = lookback + the **whole episode window**.
@@ -734,3 +735,19 @@ choices, the weights it uses, and the upstream fill-simulation signals (`_estima
   days), like the other features. This changes the observations, so every model must be
   retrained afterwards.
 - **Date found:** 2026-11-26
+- **Fix details (2026-11-27):**
+  - **With `causal_obs_norm: true`:** idx 3/4/5 use trailing 60 s rolling mean/std;
+    `spread_p95` and `ref_depth` (order sizing) use only the pre-episode buffer; the buffer is
+    doubled to 120 s so idx 5's statistics are warmed up at the episode start.
+  - **Tests:**
+    - a future-invariance test rewrites every row and trade after a cut and requires identical
+      observations and order size up to the cut (it fails with the switch off, as it should);
+    - a formula check.
+  - **Independent review:** found no remaining look-ahead. Its real-data check ran mixed actions
+    with the future rewritten: observations, rewards, fills, info and `qty_total` were
+    bit-identical up to the cut.
+  - **Real-data validation:** 300-tick predictability from the obs falls from corr 0.27 to 0.135
+    (the clean level).
+  - **Legacy (switch off):** bit-identical to master.
+  - **Old scripts** that build `LOBExecutionEnv` directly (`eval_l2_*`, `analyze_predictability`)
+    still get the default False.

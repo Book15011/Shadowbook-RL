@@ -355,6 +355,7 @@ class LOBExecutionEnv(gym.Env):
         maker_fee_bps: float | None = None,
         taker_fee_bps: float | None = None,
         mtm_completion_mark: str = "none",
+        causal_obs_norm: bool = False,
     ) -> None:
         super().__init__()
         self.data_dir = Path(data_dir)
@@ -472,6 +473,12 @@ class LOBExecutionEnv(gym.Env):
             # unfilled remainder would keep its completion charge and the sum would not telescope.
             raise ValueError("mtm_completion_mark needs force_complete_at_horizon=True")
         self.mtm_completion_mark = mtm_completion_mark
+        # R-019: obs idx 3/4/5 are z-scored with statistics of the WHOLE episode window (the
+        # future), and spread_p95 / ref_depth (order sizing) also look at the episode window.
+        # True = every one of these uses only data up to the current tick (trailing 60 s
+        # rolling mean/std for idx 3/4/5; the pre-episode buffer for spread_p95 / ref_depth).
+        # False keeps the original, leaky behaviour bit for bit (trained models' provenance).
+        self.causal_obs_norm = bool(causal_obs_norm)
 
         self._funding_df = self._load_funding_history(Path(funding_rate_dir))
 
@@ -675,6 +682,13 @@ class LOBExecutionEnv(gym.Env):
         self._ret5s_std = float(np.std(self._ret5s_series)) if n > 1 else 1.0
         self._rv60s_mean = float(np.mean(self._rv60s_series)) if n else 0.0
         self._rv60s_std = float(np.std(self._rv60s_series)) if n > 1 else 1.0
+        if self.causal_obs_norm:
+            # R-019: trailing 60 s rolling mean/std (data up to tick i only) for idx 3/4/5,
+            # replacing the whole-window statistics above, which include the future.
+            self._ret1s_series = _rolling_return(mids, self.lookback_ticks)
+            self._ret1s_rmean, self._ret1s_rstd = _rolling_mean_std(self._ret1s_series, ticks_60s)
+            self._ret5s_rmean, self._ret5s_rstd = _rolling_mean_std(self._ret5s_series, ticks_60s)
+            self._rv60s_rmean, self._rv60s_rstd = _rolling_mean_std(self._rv60s_series, ticks_60s)
 
         # Single pass over self._ticks builds every per-tick array/matrix the rest of
         # this method needs: capped-at-10 size matrices (book_depth_norm, idx 19-38,
@@ -828,7 +842,9 @@ class LOBExecutionEnv(gym.Env):
         # _max_lookback_ticks as is actually available before `start`. This is a pure
         # post-hoc slicing decision made AFTER start is drawn above -- it does not
         # perturb the RNG state, so it cannot change which window a given seed selects.
-        buffer_ticks = min(self._max_lookback_ticks, start)
+        # R-019: the causal trailing stats of idx 5 are a 60 s window OVER a 60 s RMS, so they
+        # need ~120 s of history to be warmed up at the episode start; double the buffer then.
+        buffer_ticks = min(self._max_lookback_ticks * (2 if self.causal_obs_norm else 1), start)
         if self.use_numeric_format:
             self._ticks = self._build_ticks_numeric(day_data, start - buffer_ticks, end)
         else:
@@ -852,10 +868,13 @@ class LOBExecutionEnv(gym.Env):
         # seed+date_range (qty_total: 23.9086 vs 22.7718 for one test seed, before this
         # fix scoped ref_depth back down).
         legacy_ticks = self._ticks[buffer_ticks - self.lookback_ticks :]
+        # R-019: with causal_obs_norm the episode-level statistics below (spread_p95, ref_depth)
+        # come from the pre-episode buffer up to and including the start tick -- never the future.
+        stats_ticks = self._ticks[: buffer_ticks + 1] if self.causal_obs_norm else legacy_ticks
 
         # Local (per-episode-window) normalization stats -- see module docstring.
         mids = np.array([t.mid_price for t in legacy_ticks], dtype=float)
-        spreads = np.array([t.spread for t in legacy_ticks], dtype=float)
+        spreads = np.array([t.spread for t in stats_ticks], dtype=float)
         self._spread_p95 = float(np.percentile(spreads, 95)) if len(spreads) else 1.0
         if self._spread_p95 <= 0:
             self._spread_p95 = TICK_SIZE
@@ -872,7 +891,7 @@ class LOBExecutionEnv(gym.Env):
         # Order-size bound relative to typical top-of-book depth in this window
         # (task instruction: bound so episodes aren't degenerate by construction).
         top_depths = np.array(
-            [t.bid_sizes[0] + t.ask_sizes[0] for t in legacy_ticks if len(t.bid_sizes) and len(t.ask_sizes)],
+            [t.bid_sizes[0] + t.ask_sizes[0] for t in stats_ticks if len(t.bid_sizes) and len(t.ask_sizes)],
             dtype=float,
         )
         ref_depth = float(np.median(top_depths)) if len(top_depths) else 1.0
@@ -1181,10 +1200,14 @@ class LOBExecutionEnv(gym.Env):
 
         prior = self._ticks[self._tick_idx - self.lookback_ticks]
         ret_1s = (tick.mid_price - prior.mid_price) / prior.mid_price if prior.mid_price > 0 else 0.0
-        mid_return_1s_z = float(np.clip((ret_1s - self._ret1s_mean) / self._ret1s_std, -5.0, 5.0))
-
-        mid_return_5s_z = zscore(self._ret5s_series[pos], self._ret5s_mean, self._ret5s_std)
-        realized_vol_60s_z = zscore(self._rv60s_series[pos], self._rv60s_mean, self._rv60s_std)
+        if self.causal_obs_norm:  # R-019: trailing statistics only
+            mid_return_1s_z = zscore(ret_1s, self._ret1s_rmean[pos], self._ret1s_rstd[pos])
+            mid_return_5s_z = zscore(self._ret5s_series[pos], self._ret5s_rmean[pos], self._ret5s_rstd[pos])
+            realized_vol_60s_z = zscore(self._rv60s_series[pos], self._rv60s_rmean[pos], self._rv60s_rstd[pos])
+        else:
+            mid_return_1s_z = float(np.clip((ret_1s - self._ret1s_mean) / self._ret1s_std, -5.0, 5.0))
+            mid_return_5s_z = zscore(self._ret5s_series[pos], self._ret5s_mean, self._ret5s_std)
+            realized_vol_60s_z = zscore(self._rv60s_series[pos], self._rv60s_mean, self._rv60s_std)
 
         if len(tick.bid_sizes) and len(tick.ask_sizes) and (tick.bid_sizes[0] + tick.ask_sizes[0]) > 0:
             micro = (
