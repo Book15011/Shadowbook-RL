@@ -898,3 +898,28 @@ Fix design as originally written:
   - if the best tune `d_vs_neutral` is not below 0 by more than ~2 SE after the fresh-seed re-score, C (trained L2) is reported as "no gain over neutral";
   - val (n=500, day-clustered SE alongside paired tests) answers C vs B and C vs TWAP once.
   - Val has already seen arm B's kind of policy once (the R1i result).
+
+- **L2 training** (`sys1`, 600k SAC steps, 2026-11-27 11:24–18:07, ~24 L2 steps/s on the GPU):
+  - the trained L2 **never beat the neutral L2 on tune days**: d_vs_neutral +0.11…+0.36 at all 12 evaluations (SE ≈ 0.2); best checkpoint at 200k steps, +0.11 ± 0.21;
+  - **pre-registered verdict: "no gain"**;
+  - on the same 100 tune episodes, neutral L2 + re-peg L3 beat TWAP by −0.17.
+- **System benchmark** (val, once, n=500 paired, 18 days; `/tmp/review_checks/system/system_bench.py`):
+
+  | Arm | IS (bps) | Maker | L2 actions |
+  |---|---|---|---|
+  | A: TWAP | 4.720 | 45% | — |
+  | **B: neutral L2 + re-peg L3** | **4.321** | 54% | — |
+  | C: trained L2 (best checkpoint) + re-peg L3 | 4.853 | 33% | mean mult 1.55, urgency 0.59 |
+  | C_final | 4.767 | 37% | mean mult 1.78 |
+
+  | Comparison | Difference | SE (paired / day-clustered) | p (t / Wilcoxon) |
+  |---|---|---|---|
+  | **B − A** | **−0.40** | 0.08 / 0.12 | 6e-7 / 2e-5 |
+  | C − A | +0.13 | 0.08 / 0.08 | 0.10 / 2e-4 |
+  | **C − B** | **+0.53** | 0.13 / 0.19 | 3e-5 / 2e-6 |
+
+  Pessimistic fill model: B − A = −0.44 ± 0.08, C − B = +0.53. Unchanged.
+- **Reading:**
+  - **The system beats TWAP by ~0.4 bps (~8.5% of IS)** with the neutral L2 and the scripted re-peg L3. All of the edge is L3's fill tactic.
+  - **The learned L2 hurts (+0.53 vs neutral).** It front-loads and takes liquidity (mult ≈ 1.6–1.8, higher urgency, maker 33%), consistent with the weak honest predictability at L2's 30–300 s horizons: there is no reliable signal to time the pace on, so SAC fits noise.
+  - **Without L1 (or another slow-horizon signal), L2 should stay neutral.**
