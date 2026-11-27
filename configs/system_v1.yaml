@@ -1,0 +1,41 @@
+description: 'System v1 (L2 + scripted re-peg L3, L1 neutral): sweep-3 env block +
+  causal_obs_norm (R-019) + dense IS reward with the touch completion mark (R-014),
+  no shaping, no lag; L2 sets targets (no synthetic L2). Used by src/train/train_l2_system.py
+  and the system benchmark.'
+env:
+  data_dir: data/raw_l2_bybit_numeric/BTCUSDT
+  use_numeric_format: true
+  trade_tape_dir: data/raw_trades_bybit/BTCUSDT
+  offset_mode: bps
+  offset_grid_bps:
+  - -2.0
+  - -1.0
+  - -0.5
+  - -0.25
+  - -0.1
+  - 0.0
+  - 0.1
+  - 0.25
+  - 0.5
+  - 1.0
+  - 2.0
+  force_complete_at_horizon: true
+  target_ceiling_band: 0.05
+  schedule_window_ticks: 50
+  tape_flow_features: true
+  maker_fee_bps: 2.0
+  taker_fee_bps: 5.5
+  mtm_completion_mark: touch
+  causal_obs_norm: true
+reward:
+  dense_mtm_is: true
+  lam: 0.0
+  beta: 0.0
+  gamma: 0.0
+  delta: 0.0
+  zeta: 0.0
+  eta_replace: 0.0
+synthetic_l2:
+  enabled: false
+  ticks_per_window: 50
+l2_target_end_of_window: true

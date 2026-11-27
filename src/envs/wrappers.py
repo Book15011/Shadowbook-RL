@@ -191,7 +191,7 @@ class FrozenL3Wrapper(gym.Wrapper):
         self,
         env: LOBExecutionEnv,
         l3_model: RecurrentPPO,
-        l3_vecnormalize_path: str,
+        l3_vecnormalize_path: str | None,
         ticks_per_l2_decision: int = 50,
         l2_include_prev_action: bool = False,
         l3_deterministic: bool = False,
@@ -247,10 +247,14 @@ class FrozenL3Wrapper(gym.Wrapper):
         # live `env` instance here has no side effects on it. VecNormalize.load() only
         # unpickles and wires up the venv reference (also confirmed against source) --
         # normalize_obs() is a pure function of the loaded stats and never mutates them.
-        dummy_venv = DummyVecEnv([lambda: env])
-        self._l3_obs_normalizer = VecNormalize.load(l3_vecnormalize_path, dummy_venv)
-        self._l3_obs_normalizer.training = False  # inference only, never update running stats
-        self._l3_obs_normalizer.norm_reward = False  # irrelevant: we aggregate raw per-tick reward
+        # A scripted L3 (src/agents/scripted_l3.py) reads the env, not the observation, and
+        # has no normalisation stats: l3_vecnormalize_path=None skips the normaliser.
+        self._l3_obs_normalizer = None
+        if l3_vecnormalize_path is not None:
+            dummy_venv = DummyVecEnv([lambda: env])
+            self._l3_obs_normalizer = VecNormalize.load(l3_vecnormalize_path, dummy_venv)
+            self._l3_obs_normalizer.training = False  # inference only, never update running stats
+            self._l3_obs_normalizer.norm_reward = False  # irrelevant: we aggregate raw per-tick reward
 
         self.action_space = gym.spaces.Box(low=L2_ACTION_LOW, high=L2_ACTION_HIGH, dtype=np.float32)
         self.observation_space = _l2_observation_space(l2_include_prev_action)
@@ -340,7 +344,8 @@ class FrozenL3Wrapper(gym.Wrapper):
                     break
                 continue
             # Step 3a: normalize with the frozen checkpoint's own saved stats.
-            norm_obs = self._l3_obs_normalizer.normalize_obs(l3_obs[np.newaxis, :])[0]
+            norm_obs = (l3_obs if self._l3_obs_normalizer is None
+                        else self._l3_obs_normalizer.normalize_obs(l3_obs[np.newaxis, :])[0])
             # Step 3b: thread state=/episode_start= explicitly across every inner-loop
             # tick, INCLUDING across L2 window boundaries within the same episode (only
             # reset() sets episode_start back to True) -- get this wrong (e.g. the

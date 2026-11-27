@@ -873,3 +873,28 @@ Fix design as originally written:
     - A re-pegged order joins the back of the visible queue at the next 100 ms snapshot, with zero latency. That is optimistic against real competition for queue position.
     - The edge depends on the tape-driven queue model.
   - **Next:** R1 (and optionally R3) becomes the scripted L3 baseline and the RL warm-start teacher. Make it follow L2's target, then run the L2 + L3 system benchmark vs TWAP with neutral L1.
+
+
+**Scripted re-peg L3 that follows L2; L2 trained on it (2026-11-27).**
+- **Code:**
+  - `src/agents/scripted_l3.py` `RepegExecutor`: follows L2's window target; rests at the touch; re-pegs when stranded; tops up at checkpoints every c(u) = 50·12^(1−u) ticks (urgency = patience), and only for material shortfalls (≥ 10% of what is left and ≥ 0.01% of the order).
+  - `NaiveScheduleExecutor`: the same schedule without re-pegging (the fair L3 benchmark).
+  - `FrozenL3Wrapper` accepts a scripted L3 (no VecNormalize).
+  - `src/train/train_l2_system.py`: SAC on the scripted L3. Trains on days ≤ 2025-05-31 and scores checkpoints on held-out train days 2025-06-01…07-15 vs TWAP and vs the neutral L2.
+  - `configs/system_v1.yaml`: sweep-3 env + `causal_obs_norm` + the touch completion mark; dense IS reward, no shaping; L1 neutral.
+- **Independent review:** no leakage or wiring bug.
+  - **Fixed:**
+    - an immaterial checkpoint shortfall (even float dust) used to snap to a 20%-of-remaining market order (≈ 8.5% of the order needlessly taken at neutral urgency, ~0.3 bps, worst at high urgency); now material top-ups only;
+    - tune evals n = 100 (from 30) to reduce winner's-curse bias; the top checkpoints are re-scored on fresh tune seeds before val;
+    - guards (eval days must lie inside the train split; cadence must be a multiple of the window; unsupported config keys are refused);
+    - SAC thread oversubscription on CPU (training runs on the GPU).
+- **L3 benchmark** (tune days n=300; FrozenL3Wrapper at fixed L2 arms; TWAP 5.01):
+  - **Re-peg beats the naive executor on the same schedule at every arm:** neutral −0.29 / −0.35 (c(u) / c=300), mult 0.5 −0.28, mult 2 −0.18, urgency 0 −0.76, urgency 1 −0.19 (all p < 1e-6).
+  - **Neutral re-peg (c=150) vs TWAP:** −0.30 ± 0.09 (p 0.001).
+  - **Urgency is monotone:** maker 58 / 47 / 39% and tracking error 0.076 / 0.031 / 0.023 at u = 0 / 0.5 / 1.
+  - **Benchmark B** = the neutral L2 action (1.0, 0.5).
+- **L2 reward gate** (40 tune seeds, constant L2 actions): return = −IS exactly (corr 1.000; discounted 0.998). Patient urgency (u = 0) is −0.51 ± 0.11 vs neutral, so there is something for L2 to learn.
+- **Pre-registered for the system benchmark:**
+  - if the best tune `d_vs_neutral` is not below 0 by more than ~2 SE after the fresh-seed re-score, C (trained L2) is reported as "no gain over neutral";
+  - val (n=500, day-clustered SE alongside paired tests) answers C vs B and C vs TWAP once.
+  - Val has already seen arm B's kind of policy once (the R1i result).
