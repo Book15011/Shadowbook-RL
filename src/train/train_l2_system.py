@@ -17,6 +17,10 @@ system config sets the env reward to the dense mark-to-market IS with the `touch
 mark (R-014) and no shaping, so L2's reward is exactly the change in completion-aware IS over
 its window and the episode sum telescopes to -kappa * IS - Phi(0).
 
+Learning aids (opt-in, src/envs/l2_wrappers.py): --paired-reward (reward relative to a neutral
+shadow run on the same episode, cancelling market noise), --residual-action H_M,H_U (small steps
+around neutral; action 0 = neutral), --algo ppo (no pessimistic twin critic).
+
 usage: PYTHONPATH=. python -m src.train.train_l2_system --env-config configs/system_v1.yaml \
            --run-name sys1 --total-timesteps 200000 [--fixed-checkpoint-ticks 300]
 """
@@ -29,7 +33,7 @@ from pathlib import Path
 
 import numpy as np
 import torch
-from stable_baselines3 import SAC
+from stable_baselines3 import PPO, SAC
 from stable_baselines3.common.callbacks import BaseCallback, CallbackList, CheckpointCallback
 from stable_baselines3.common.vec_env import SubprocVecEnv, VecMonitor, VecNormalize
 
@@ -57,11 +61,20 @@ def make_system_env(cfg: dict, date_range: tuple[str, str], horizon: int, lookba
                            target_end_of_window=bool(cfg.get("l2_target_end_of_window", False)))
 
 
-def _worker(rank, cfg, date_range, horizon, lookback, fixed, seed):
+def wrap_l2(fw, paired: bool, residual: tuple[float, float] | None):
+    from src.envs.l2_wrappers import PairedNeutralReward, ResidualL2Action
+    if paired:
+        fw = PairedNeutralReward(fw)
+    if residual:
+        fw = ResidualL2Action(fw, *residual)
+    return fw
+
+
+def _worker(rank, cfg, date_range, horizon, lookback, fixed, seed, paired=False, residual=None):
     def _init():
         torch.set_num_threads(1)
         torch.manual_seed(seed + rank)
-        return make_system_env(cfg, date_range, horizon, lookback, fixed)
+        return wrap_l2(make_system_env(cfg, date_range, horizon, lookback, fixed), paired, residual)
     return _init
 
 
@@ -69,8 +82,10 @@ class TuneEvalCallback(BaseCallback):
     """Every eval_freq steps: deterministic L2 on n held-out train-day episodes; IS vs TWAP and
     vs the neutral L2 on the same seeds (computed once). Keeps the best checkpoint by mean IS."""
 
-    def __init__(self, cfg, date_range, horizon, lookback, fixed, eval_freq, n_episodes, best_prefix, verbose=1):
+    def __init__(self, cfg, date_range, horizon, lookback, fixed, eval_freq, n_episodes, best_prefix, verbose=1,
+                 residual=None):
         super().__init__(verbose)
+        self.residual = residual
         self.cfg, self.dr, self.h, self.lb, self.fixed = cfg, date_range, horizon, lookback, fixed
         self.eval_freq, self.n, self.best_prefix = eval_freq, n_episodes, best_prefix
         self.seeds = [EVAL_SEED_BASE + i for i in range(n_episodes)]
@@ -104,7 +119,11 @@ class TuneEvalCallback(BaseCallback):
 
         def pol(o):
             o = vn.normalize_obs(o[None, :]) if vn is not None else o[None, :]
-            return self.model.predict(o, deterministic=True)[0][0]
+            a = self.model.predict(o, deterministic=True)[0][0]
+            if self.residual:
+                from src.envs.l2_wrappers import map_residual
+                a = map_residual(a, *self.residual)
+            return a
         l2 = np.array([self._episode(pol, s) for s in self.seeds])
         rec = {"step": int(self.num_timesteps), "l2_is": float(l2.mean()),
                "d_vs_twap": float(np.mean(l2 - self.twap)), "d_vs_neutral": float(np.mean(l2 - self.neutral)),
@@ -114,6 +133,10 @@ class TuneEvalCallback(BaseCallback):
               f"vs neutral {rec['d_vs_neutral']:+.4f} +- {rec['se_vs_neutral']:.4f}", flush=True)
         self.logger.record("tune/l2_is_bps", rec["l2_is"])
         self.logger.record("tune/d_vs_neutral", rec["d_vs_neutral"])
+        # every evaluated checkpoint is kept, so the top ones can be re-scored on fresh seeds
+        self.model.save(f"{self.best_prefix}_eval_{rec['step']}")
+        if vn is not None:
+            vn.save(f"{self.best_prefix}_eval_{rec['step']}_vecnormalize.pkl")
         if rec["l2_is"] < self.best:
             self.best = rec["l2_is"]
             self.model.save(f"{self.best_prefix}_best")
@@ -141,7 +164,11 @@ def main() -> None:
     p.add_argument("--horizon-ticks", type=int, default=3000)
     p.add_argument("--lookback-ticks", type=int, default=10)
     p.add_argument("--device", default="cuda", choices=["cuda", "cpu"])
+    p.add_argument("--algo", default="sac", choices=["sac", "ppo"])
+    p.add_argument("--paired-reward", action="store_true")
+    p.add_argument("--residual-action", default=None, help="H_M,H_U half-widths around neutral, e.g. 0.3,0.3")
     a = p.parse_args()
+    residual = tuple(float(x) for x in a.residual_action.split(",")) if a.residual_action else None
 
     from src.envs.env_config import load_env_config, window_ticks
     cfg = load_env_config(a.env_config)
@@ -167,20 +194,25 @@ def main() -> None:
                          "val and test are never used here")
     print(f"=== L2 system training run_name={a.run_name} ===\n  config={a.env_config}\n  train days {train_dr} "
           f"({len(train_days)})\n  tune-eval days {a.eval_start}..{a.eval_end}\n  scripted L3: re-peg, "
-          f"checkpoints {'fixed ' + str(a.fixed_checkpoint_ticks) if a.fixed_checkpoint_ticks else 'c(urgency)'}\n"
+          f"checkpoints {'fixed ' + str(a.fixed_checkpoint_ticks) if a.fixed_checkpoint_ticks else 'c(urgency)'} | algo={a.algo} paired_reward={a.paired_reward} residual_action={residual}\n"
           f"  args={vars(a)}", flush=True)
 
-    vec = SubprocVecEnv([_worker(i, cfg, train_dr, a.horizon_ticks, a.lookback_ticks, a.fixed_checkpoint_ticks, a.seed)
-                         for i in range(a.n_envs)])
+    vec = SubprocVecEnv([_worker(i, cfg, train_dr, a.horizon_ticks, a.lookback_ticks, a.fixed_checkpoint_ticks, a.seed,
+                                 a.paired_reward, residual) for i in range(a.n_envs)])
     vec = VecNormalize(VecMonitor(vec), norm_obs=True, norm_reward=True, clip_obs=5.0, gamma=a.gamma)
-    model = SAC("MlpPolicy", vec, buffer_size=500_000, gamma=a.gamma, batch_size=256, tau=0.005, learning_rate=3e-4,
-                train_freq=1, gradient_steps=_resolve_gradient_steps(a.n_envs, None),
-                tensorboard_log="logs/l2_system/", device=a.device, seed=a.seed, verbose=1)
+    if a.algo == "sac":
+        model = SAC("MlpPolicy", vec, buffer_size=500_000, gamma=a.gamma, batch_size=256, tau=0.005,
+                    learning_rate=3e-4, train_freq=1, gradient_steps=_resolve_gradient_steps(a.n_envs, None),
+                    tensorboard_log="logs/l2_system/", device=a.device, seed=a.seed, verbose=1)
+    else:   # PPO: no pessimistic twin critic (tests the risk-aversion explanation)
+        model = PPO("MlpPolicy", vec, n_steps=256, batch_size=256, learning_rate=3e-4, gamma=a.gamma,
+                    gae_lambda=0.95, tensorboard_log="logs/l2_system/", device=a.device, seed=a.seed, verbose=1)
     ckpt_dir = out / "l2_system_checkpoints"
     cbs = [CheckpointCallback(save_freq=max(1, (a.total_timesteps // 8) // a.n_envs), save_path=str(ckpt_dir),
                               name_prefix=f"l2_system_{a.run_name}", save_vecnormalize=True),
            TuneEvalCallback(cfg, (a.eval_start, a.eval_end), a.horizon_ticks, a.lookback_ticks,
-                            a.fixed_checkpoint_ticks, a.eval_freq, a.n_eval_episodes, str(out / f"l2_system_{a.run_name}"))]
+                            a.fixed_checkpoint_ticks, a.eval_freq, a.n_eval_episodes, str(out / f"l2_system_{a.run_name}"),
+                            residual=residual)]
     model.learn(total_timesteps=a.total_timesteps, callback=CallbackList(cbs), progress_bar=False)
     model.save(str(final.with_suffix("")))
     vec.save(str(final_vn))
