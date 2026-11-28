@@ -576,7 +576,8 @@ choices, the weights it uses, and the upstream fill-simulation signals (`_estima
 
 ## R-013 · Our own trades never move the replayed book (no persistent impact)
 
-- **Status:** suspected, not measured.
+- **Status:** confirmed and modelled (2026-11-28). Opt-in impact model on `feat/l3-v2-retrain`
+  (`env.impact`, `src/envs/market_impact.py`); results in REVIEW_PLAN, "Market impact".
 - **Where:** `src/envs/lob_execution_env.py`. MARKET, crossing and IOC orders walk the visible
   book of one snapshot; the next snapshot is the historical one, as if our trade never happened.
 - **What we saw:** the first v2 sweep's L3 takes liquidity every window. Repeated taking
@@ -588,6 +589,9 @@ choices, the weights it uses, and the upstream fill-simulation signals (`_estima
   within a few ticks of a previous take at that level, and reprice those fills with a recovery
   model.
 - **Date found:** 2026-11-25
+- **Size (2026-11-28):** with square-root impact calibrated on train days (Y = 1.29), our own
+  trading costs both TWAP and the system ~3.2–3.4 bps per episode on val, 6–8× the system's edge.
+  The system's edge over TWAP shrinks from −0.40 to −0.28 bps but stays significant.
 
 ## R-014 · The dense IS reward is not the execution objective under discounting
 
@@ -751,3 +755,18 @@ choices, the weights it uses, and the upstream fill-simulation signals (`_estima
   - **Legacy (switch off):** bit-identical to master.
   - **Old scripts** that build `LOBExecutionEnv` directly (`eval_l2_*`, `analyze_predictability`)
     still get the default False.
+
+## R-020 · The proportional-cancel step can remove more queue than was cancelled
+
+- **Status:** confirmed (2026-11-28, independent review of the impact model). Not fixed: it
+  predates the impact work, and fixing it changes every earlier result.
+- **Where:** `src/envs/matching_engine.py` `update_queue`:
+  `cancel_effective = v_cancel * q_ahead / q_p_before`.
+- **What we saw:** whenever `q_ahead > q_p_before` (e.g. after the out-of-view queue seed, D7)
+  the ratio exceeds 1, so more queue ahead is removed than was cancelled. On 12 tune seeds:
+  TWAP had 19 such events removing 38.8 BTC of extra queue (of 633 BTC of cancels); the re-peg
+  system had none.
+- **Effect:** slightly flatters TWAP (the benchmark), so it makes the system's measured edge a
+  little conservative.
+- **Fix:** cap the ratio at 1 (`min(1, q_ahead / q_p_before)`), then re-run the benchmarks.
+- **Date found:** 2026-11-28

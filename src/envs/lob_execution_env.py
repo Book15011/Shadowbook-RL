@@ -100,6 +100,7 @@ from src.envs.matching_engine import QueueState, queue_position_ratio, update_qu
 from src.data.l2_numeric_format import read_day as _read_numeric_day
 from src.envs.reward import RewardWeights, compute_implementation_shortfall, step_reward
 from src.envs.l2_reward import l2_potential
+from src.envs.market_impact import MarketImpact, day_sigma, parse_impact
 
 _log = logging.getLogger(__name__)
 
@@ -356,6 +357,7 @@ class LOBExecutionEnv(gym.Env):
         taker_fee_bps: float | None = None,
         mtm_completion_mark: str = "none",
         causal_obs_norm: bool = False,
+        impact: dict | None = None,
     ) -> None:
         super().__init__()
         self.data_dir = Path(data_dir)
@@ -479,6 +481,19 @@ class LOBExecutionEnv(gym.Env):
         # rolling mean/std for idx 3/4/5; the pre-episode buffer for spread_p95 / ref_depth).
         # False keeps the original, leaky behaviour bit for bit (trained models' provenance).
         self.causal_obs_norm = bool(causal_obs_norm)
+        # R-013: our own market impact (src/envs/market_impact.py). None = off, and then every
+        # book read below is the historical tick itself, exactly as before.
+        self.impact_params = parse_impact(impact)
+        if self.impact_params is not None:
+            if self.trade_tape_dir is None:
+                raise ValueError("impact needs trade_tape_dir (V_D is the day's tape volume)")
+            if self.reward_weights.subtract_twap_baseline:
+                raise ValueError("impact cannot be combined with subtract_twap_baseline "
+                                 "(its TWAP shadow bypasses step() and would ignore impact)")
+        self._impact: MarketImpact | None = None
+        self._impact_cross_seen: tuple = (None, 0.0)   # (resting order's placement tick, crossing depth seen)
+        self._impact_place_shift: tuple = (None, 0)    # (resting order's placement tick, shift it was placed under)
+        self._impact_day_stats: dict[str, tuple[float, float]] = {}
 
         self._funding_df = self._load_funding_history(Path(funding_rate_dir))
 
@@ -904,6 +919,20 @@ class LOBExecutionEnv(gym.Env):
 
         self.side = int(self.np_random.choice([-1, 1]))
         self.arrival_price = self._ticks[self._episode_start].mid_price
+        self._impact = None
+        self._impact_cross_seen = (None, 0.0)
+        self._impact_place_shift = (None, 0)
+        if self.impact_params is not None:   # no RNG use: seed -> episode is unchanged
+            date = _extract_date(day_path)
+            if date not in self._impact_day_stats:
+                if self.use_numeric_format:
+                    ts_all, mid_all = day_data["ts"], day_data["mid_price"]
+                else:
+                    ts_all, mid_all = day_df["ts"].to_numpy(), day_df["mid_price"].to_numpy()
+                self._impact_day_stats[date] = (day_sigma(ts_all, mid_all), float(self._tape["size"].sum()))
+            sigma_d, v_d = self._impact_day_stats[date]
+            self._impact = MarketImpact(self.impact_params, sigma_d, v_d, self.side, self.arrival_price,
+                                        TICK_SIZE, self._ticks[self._episode_start].ts)
 
         self._resting = None
         self._resting_price = None
@@ -939,7 +968,7 @@ class LOBExecutionEnv(gym.Env):
         if self.reward_weights.dense_mtm_is and self.mtm_completion_mark != "none":
             # R-014: start from the true Phi(0) (the whole order still to finish) so step 1
             # carries no policy-independent jump. "none" keeps Phi(0) = 0 exactly as before.
-            self._mtm_prev_phi = self._mtm_phi(self._ticks[self._tick_idx])
+            self._mtm_prev_phi = self._mtm_phi(self._view(self._tick_idx))
 
         obs = self._build_obs()
         info = self._build_info(step_fills=[])
@@ -1145,7 +1174,21 @@ class LOBExecutionEnv(gym.Env):
         return terminal_is.is_total_bps
 
     def _current_tick(self) -> TickView:
-        return self._ticks[self._tick_idx]
+        return self._view(self._tick_idx)
+
+    def _view(self, idx: int) -> TickView:
+        """R-013: the book at ticks[idx] as our orders see it now (shifted by our price impact,
+        our taker side depleted). Impact off: the historical tick itself."""
+        if self._impact is None:
+            return self._ticks[idx]
+        return self._impact.view(self._ticks[idx], TickView)
+
+    def _hist_price(self, price: float, idx: int) -> float:
+        """R-013: the historical price level a price in the impacted book corresponds to at
+        ticks[idx] (price - S). Impact off: the price itself."""
+        if self._impact is None:
+            return price
+        return round(price - self._impact.shift_ticks(self._ticks[idx].ts) * TICK_SIZE, 1)
 
     def _ticks_since_own_fill_norm(self) -> float:
         """Obs idx 14. Factored out (Part B, docs/reports/
@@ -1188,7 +1231,8 @@ class LOBExecutionEnv(gym.Env):
         return float(np.clip(ticks_elapsed / self.horizon_ticks, 0.0, 1.0))
 
     def _build_obs(self) -> np.ndarray:
-        tick = self._current_tick()
+        # The obs stays historical under impact (src/envs/market_impact.py, "Known limit").
+        tick = self._ticks[self._tick_idx]
         pos = self._tick_idx  # index into self._ticks / the precomputed feature series
         ticks_elapsed = self._tick_idx - self._episode_start
         time_remaining_norm = max(0.0, min(1.0, 1.0 - ticks_elapsed / self.horizon_ticks))
@@ -1300,6 +1344,8 @@ class LOBExecutionEnv(gym.Env):
             "forced_complete_qty": getattr(self, "_forced_complete_qty", 0.0),
             "forced_beyond_depth_qty": getattr(self, "_forced_beyond_depth_qty", 0.0),
             "oov_seeded_placements": getattr(self, "_oov_seeded_placements", 0),
+            "impact_shift_ticks": (self._impact.shift_ticks(self._ticks[self._tick_idx].ts)
+                                   if getattr(self, "_impact", None) is not None else 0),
         }
 
     def _estimate_trade_volume(self, prev_idx: int, curr_idx: int, price: float, side: str) -> tuple[float, float]:
@@ -1364,11 +1410,43 @@ class LOBExecutionEnv(gym.Env):
         """Single shared resting-order update for step() and the TWAP shadow, so the two
         can never use different fill models. trade_tape_dir=None reproduces the original
         call exactly (v_trade = full depth decrease, v_cancel = 0)."""
+        price = self._hist_price(price, curr_idx)   # R-013; identity when impact is off
+        extra = 0.0
+        if self._impact is not None:
+            state, extra = self._impact_reconcile(state, price, side, prev_idx, curr_idx)
         if self.trade_tape_dir is None:
             v_trade, q_p_before = self._estimate_trade_volume(prev_idx, curr_idx, price, side)
-            return update_queue(state, v_trade=v_trade, v_cancel=0.0, q_p_before=q_p_before)
+            return update_queue(state, v_trade=v_trade + extra, v_cancel=0.0, q_p_before=q_p_before)
         v_trade, v_cancel, q_p_before = self._tape_fill_inputs(prev_idx, curr_idx, price, side)
-        return update_queue(state, v_trade=v_trade, v_cancel=v_cancel, q_p_before=q_p_before)
+        return update_queue(state, v_trade=v_trade + extra, v_cancel=v_cancel, q_p_before=q_p_before)
+
+    def _impact_reconcile(self, state: QueueState, hist_price: float, side: str, prev_idx: int,
+                          curr_idx: int) -> tuple[QueueState, float]:
+        """R-013: under impact our order's historical level moves with the shift. Queue priority at
+        our ABSOLUTE price is kept (the orders ahead of us there are still there when the book
+        moves), so q_ahead is never reset. A decaying impact can move the book back THROUGH a
+        resting order; that crossing -- and only that part, not crossing caused by the historical
+        market itself, which the base fill model deliberately leaves to the tape -- trades with
+        the orders at our price: the queue ahead first, then us. Measured as the crossing depth at
+        the current shift minus the crossing depth at the shift the order was placed under, each
+        unit counted once per resting order. Without decay |S| never shrinks, so this is 0.
+        Returns (state, crossing volume)."""
+        key = self._resting_placed_tick_idx
+        if self._impact_place_shift[0] != key:
+            return state, 0.0
+        curr = self._ticks[curr_idx]
+        price_abs = round(hist_price + self._impact.shift_ticks(curr.ts) * TICK_SIZE, 1)
+        ref = round(price_abs - self._impact_place_shift[1] * TICK_SIZE, 1)
+
+        def crossing(h):
+            if side == "bid":
+                return float(np.sum(curr.ask_sizes[curr.ask_prices <= h + TICK_SIZE / 2]))
+            return float(np.sum(curr.bid_sizes[curr.bid_prices >= h - TICK_SIZE / 2]))
+
+        caused = max(0.0, crossing(hist_price) - crossing(ref))
+        seen = self._impact_cross_seen[1] if self._impact_cross_seen[0] == key else 0.0
+        self._impact_cross_seen = (key, max(seen, caused))
+        return state, max(0.0, caused - seen)
 
     # ---- L3 v2 helpers (docs/REVIEW_PLAN.md D1-D7) -------------------------------------
 
@@ -1573,7 +1651,8 @@ class LOBExecutionEnv(gym.Env):
             # D7: an order placed beyond the visible book had its queue estimated. Once its
             # level is visible, the real resting size there is known; never assume we sit
             # ahead of more than that estimate allows (conservative: max of the two).
-            seen = self._ticks[self._tick_idx - 1].qty_at_price(self._resting_price, self._resting_side)
+            seen = self._ticks[self._tick_idx - 1].qty_at_price(
+                self._hist_price(self._resting_price, self._tick_idx), self._resting_side)
             if seen > 0.0:
                 self._resting = QueueState(q_ahead=max(self._resting.q_ahead, seen),
                                            own_qty_remaining=self._resting.own_qty_remaining,
@@ -1647,6 +1726,11 @@ class LOBExecutionEnv(gym.Env):
 
         if step_fills:
             self._last_fill_tick_idx = self._tick_idx
+        if self._impact is not None:   # R-013: our fills move the book from the next read on
+            if self._resting is not None and self._resting_placed_tick_idx == self._tick_idx:
+                # placed this step, on the book as it was before this step's fills
+                self._impact_place_shift = (self._tick_idx, self._impact.shift_ticks(tick_before.ts))
+            self._impact.on_fills(step_fills, tick_before.ts)
 
         # D3: how far filled-so-far trails the L2 schedule, after this tick's fills.
         filled_frac = 1.0 - self.qty_remaining / self.qty_total if self.qty_total > 0 else 1.0
@@ -1677,7 +1761,7 @@ class LOBExecutionEnv(gym.Env):
         if truncated and not terminated and self.force_complete_at_horizon and self.qty_remaining > 1e-12:
             # D4: sweep the remainder on the terminal tick's book (the same tick the
             # terminal IS is marked on), so leftover pays spread and depth, not mid.
-            forced, beyond = self._sweep_fills(self._ticks[self._tick_idx], self.side, self.qty_remaining)
+            forced, beyond = self._sweep_fills(self._view(self._tick_idx), self.side, self.qty_remaining)
             self._forced_complete_qty = self.qty_remaining
             self._forced_beyond_depth_qty = beyond
             self.qty_remaining = 0.0
@@ -1703,13 +1787,13 @@ class LOBExecutionEnv(gym.Env):
             # uses (src/envs/l2_reward.py). Marked on the post-increment tick -- the same
             # tick the terminal IS uses -- so the episode sum telescopes EXACTLY to
             # -kappa * terminal IS (Phi(0) = 0). Replaces r_slip and the terminal bump.
-            phi = self._mtm_phi(self._ticks[self._tick_idx])
+            phi = self._mtm_phi(self._view(self._tick_idx))
             r += phi - self._mtm_prev_phi
             self._mtm_prev_phi = phi
 
         terminal_is = None
         if terminated or truncated:
-            terminal_tick = self._ticks[min(self._tick_idx, len(self._ticks) - 1)]
+            terminal_tick = self._view(min(self._tick_idx, len(self._ticks) - 1))
             terminal_is = compute_implementation_shortfall(
                 side=self.side, fills=self._episode_fills, qty_total=self.qty_total,
                 arrival_price=self.arrival_price, terminal_mid_price=terminal_tick.mid_price,

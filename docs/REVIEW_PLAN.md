@@ -947,3 +947,41 @@ Fix design as originally written:
   - **The aids work as intended but cannot create signal.** The residual action and PPO cut the damage from +0.46 to +0.13, and P4 stays close to neutral on average.
   - **Every state-dependent adjustment the learners make costs money.** There is no exploitable slow-horizon signal in L2's (causal) observations, consistent with the weak honest predictability at 30–300 s.
 - **Final system:** neutral L2 + scripted re-peg L3 (L1 neutral). Val: −0.40 ± 0.08 bps vs TWAP (day-clustered SE 0.12); pessimistic fills −0.44.
+
+
+**Market impact (R-013; 2026-11-28).** Our own orders never moved the replayed market. Added an opt-in impact model and re-ran TWAP vs the system. Both arms are scripted, so no retraining was needed.
+- **Model** (`env.impact`, `src/envs/market_impact.py`; off = bit-identical, verified on 500 val seeds):
+  - **Price impact:** after each step's fills, I = Y·σ_D·sqrt(Q/V_D), where σ_D is the day's volatility (1-min mid returns × √1440), V_D the day's tape volume and Q our counted fills (all fills by default, or taker only), optionally decaying. The whole book and the mid shift against us by I. A resting order at absolute price p is matched against the historical book and tape at p − S. Queue priority at our absolute price is kept when the book moves. Only crossing caused by the impact relaxing (decay) trades with the orders at our price.
+  - **Depth depletion:** liquidity we take refills with half-life τ_r. The mid is not moved by it.
+  - Observations stay historical (fine for scripted policies; RL under impact would need them recomputed). σ_D and V_D are whole-day simulator parameters, invisible to policies.
+- **Calibration** (train days only, every 3rd day Jan–May 2025, 50 days; rules fixed in advance):
+  - **Y = 1.29 ± 0.03** from a 5-min fit of the mid move on signed taker volume (R² 0.48; the 1-min fit gives 1.02). Inside [0.3, 2], so it is used as is.
+  - **τ_r = 0.3 s:** the median top-5 depth deficit after touch-consuming trades halves within 2–3 snapshots.
+  - Implied impact: ~4 bps for a median order (2× touch depth), ~8 bps for the largest (8×).
+- **Fixes during development** (smoke runs on tune days, before val):
+  - With decay, the relaxing book moved through resting orders that kept a stale queue and never filled. This led to the decay-only crossing rule.
+  - A first attempt that capped the queue ahead at the level's size made fills easier under impact (TWAP maker share 0.41 → 0.56). It was replaced by keeping queue priority.
+- **Independent review:** no bug favouring the system. Notes:
+  - **Our own passive fills shift the book away from the rest of the same order.** That works against the re-peg system, which then chases. I4 (taker-only counting) bounds this.
+  - **Depletion is nearly inert:** the price shift moves the book past the depleted levels (2 of 241 BTC of taker volume affected).
+  - **A pre-existing queue bug (R-020) flatters TWAP slightly.**
+  - The τ_r estimate is biased short. It doesn't matter, given that depletion is nearly inert.
+- **Results** (A = TWAP, B = neutral L2 + re-peg L3; paired seeds; day-clustered bootstrap SE):
+
+  | Config | Tune n=300: B − A | **Val n=500: A IS** | **Val: B IS** | **Val: B − A** (day SE) | Impact cost A / B |
+  |---|---|---|---|---|---|
+  | I0 off | −0.21 (0.08) | 4.72 | 4.32 | −0.40 (0.12) | — |
+  | **I1 main: Y, all fills, depletion** | −0.15 (0.08) | 7.96 | 7.68 | **−0.28 (0.115), −2.5 SE** | +3.24 / +3.36 |
+  | I2 0.5·Y | −0.19 (0.08) | 6.36 | 6.02 | −0.34 (0.12) | +1.64 / +1.70 |
+  | I3 2·Y | −0.08 (0.08) | 11.13 | 10.98 | −0.15 (0.11), −1.4 SE | +6.41 / +6.66 |
+  | I4 taker fills only | −0.53 (0.10) | 6.97 | 6.19 | −0.78 (0.16) | +2.24 / +1.87 |
+  | I5 decay, half-life 120 s | −0.52 (0.10) | 6.49 | 5.79 | −0.70 (0.12) | +1.77 / +1.47 |
+
+  Maker share on val, A / B: I0 45% / 54%; I1 41% / 53%; I5 62% / 78%.
+- **Verdict (pre-registered rule on val I1: B − A < 0 by > 2 day-clustered SE): passes. The edge survives impact, but smaller.**
+  - **Impact is the biggest cost in the simulator:** ~3.3 bps per episode for both arms, 6–8× the edge. Any absolute IS from the replay without impact is optimistic by about that much.
+  - **With all fills moving the price (I1–I3), the system pays slightly more impact than TWAP** (+0.1–0.25 bps). The re-peg tactic chases a price that its own fills push away. The edge shrinks to −0.28, and at double strength (I3) it is no longer significant (−0.15, −1.4 SE).
+  - **If passive fills move the price less** (I4, taker only) **or impact decays** (I5), the edge grows to −0.7/−0.8: TWAP's extra taker volume is what impact punishes.
+  - **Honest summary:** the system beats TWAP by ~0.15–0.8 bps depending on how impact really works. The main, conservative case is −0.28 ± 0.12.
+- **Files:** `src/envs/market_impact.py`; `src/envs/lob_execution_env.py` (`_view`, `_hist_price`, `_impact_reconcile`); `src/envs/env_config.py`; `src/agents/scripted_l3.py` (stranded check reads the impacted book); `tests/test_market_impact.py` (12 tests); `configs/system_v1_impact.yaml` (I1). Scripts: `/tmp/review_checks/impact/calibrate.py`, `impact_bench.py`; outputs `calib.json`, `tune300.json`, `val500.json`.
+

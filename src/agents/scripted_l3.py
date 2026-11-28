@@ -102,7 +102,7 @@ class RepegExecutor:
         size = _size_idx(min(1.0, short / rem))
         if e._resting is None:
             return np.array([ORDER_TYPE_LIMIT, TOUCH_IDX, size])
-        tick = e._ticks[e._tick_idx]
+        tick = e._current_tick()     # the impacted book when R-013 impact is on
         if e.side == 1:
             stranded = len(tick.bid_prices) > 0 and e._resting_price < float(tick.bid_prices[0]) - 1e-9
         else:

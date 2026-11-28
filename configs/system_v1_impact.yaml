@@ -1,0 +1,45 @@
+description: 'System v1 + our own market impact (R-013, docs/REVIEW_PLAN.md Market
+  impact), main config I1: square-root price impact with Y calibrated on train days
+  (5-min fit, /tmp/review_checks/impact/calib.json), all our fills counted, no decay
+  inside the episode; depth depletion with the calibrated 0.3 s refill half-life.'
+env:
+  data_dir: data/raw_l2_bybit_numeric/BTCUSDT
+  use_numeric_format: true
+  trade_tape_dir: data/raw_trades_bybit/BTCUSDT
+  offset_mode: bps
+  offset_grid_bps:
+  - -2.0
+  - -1.0
+  - -0.5
+  - -0.25
+  - -0.1
+  - 0.0
+  - 0.1
+  - 0.25
+  - 0.5
+  - 1.0
+  - 2.0
+  force_complete_at_horizon: true
+  target_ceiling_band: 0.05
+  schedule_window_ticks: 50
+  tape_flow_features: true
+  maker_fee_bps: 2.0
+  taker_fee_bps: 5.5
+  mtm_completion_mark: touch
+  causal_obs_norm: true
+  impact:
+    y: 1.2864870039761083
+    count: all
+    depletion_half_life_s: 0.3
+reward:
+  dense_mtm_is: true
+  lam: 0.0
+  beta: 0.0
+  gamma: 0.0
+  delta: 0.0
+  zeta: 0.0
+  eta_replace: 0.0
+synthetic_l2:
+  enabled: false
+  ticks_per_window: 50
+l2_target_end_of_window: true
