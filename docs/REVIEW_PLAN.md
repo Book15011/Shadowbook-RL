@@ -893,7 +893,7 @@ Fix design as originally written:
   - **Neutral re-peg (c=150) vs TWAP:** −0.30 ± 0.09 (p 0.001).
   - **Urgency is monotone:** maker 58 / 47 / 39% and tracking error 0.076 / 0.031 / 0.023 at u = 0 / 0.5 / 1.
   - **Benchmark B** = the neutral L2 action (1.0, 0.5).
-- **L2 reward gate** (40 tune seeds, constant L2 actions): return = −IS exactly (corr 1.000; discounted 0.998). Patient urgency (u = 0) is −0.51 ± 0.11 vs neutral, so there is something for L2 to learn.
+- **L2 reward gate** (40 tune seeds, constant L2 actions): return = −IS exactly (corr 1.000; discounted 0.998). The "patient urgency −0.51 vs neutral" figure from this gate was measured *before* the material-top-up fix and is stale. With the fixed executor no constant action beats neutral (see below).
 - **Pre-registered for the system benchmark:**
   - if the best tune `d_vs_neutral` is not below 0 by more than ~2 SE after the fresh-seed re-score, C (trained L2) is reported as "no gain over neutral";
   - val (n=500, day-clustered SE alongside paired tests) answers C vs B and C vs TWAP once.
@@ -923,3 +923,27 @@ Fix design as originally written:
   - **The system beats TWAP by ~0.4 bps (~8.5% of IS)** with the neutral L2 and the scripted re-peg L3. All of the edge is L3's fill tactic.
   - **The learned L2 hurts (+0.53 vs neutral).** It front-loads and takes liquidity (mult ≈ 1.6–1.8, higher urgency, maker 33%), consistent with the weak honest predictability at L2's 30–300 s horizons: there is no reliable signal to time the pace on, so SAC fits noise.
   - **Without L1 (or another slow-horizon signal), L2 should stay neutral.**
+
+
+**Learned-L2 sweep with learning aids (2026-11-27/28; commit 0ac0d9b).**
+- **Aids** (opt-in, `src/envs/l2_wrappers.py`):
+  - `PairedNeutralReward` rewards L2 relative to a neutral shadow run on the same episode; the real episode is unchanged (tested), and the total is exactly −κ·(IS − IS_neutral).
+  - `ResidualL2Action` gives multiplier 1 ± 0.3 and urgency 0.5 ± 0.3; action 0 = neutral.
+  - PPO is the learner without a pessimistic twin critic. γ = 1.0 throughout.
+- **Independent review:** no bug. It flagged that the sweep's motivation was stale. **Constant-action grid** (200 fresh tune seeds 8,100,000+, day-clustered SE): no constant beats neutral; the best, (1.0, 0.2), is −0.06 ± 0.03. The bar was raised to "beat neutral AND the best constant by > 2 SE".
+- **Runs:** 200k L2 steps each, tune evals every 25k on 100 episodes.
+  - **On the selection seeds, no checkpoint of any run beat neutral.** Best per run: P1 +0.23, P2 +0.08, P3 +0.03, P4 +0.09.
+  - **Re-score of each run's best checkpoint on the 200 fresh tune seeds** (day-clustered SE):
+
+    | Run | Setup | vs neutral | vs best constant | Actions |
+    |---|---|---|---|---|
+    | sys1 | SAC, no aids | +0.46 ± 0.20 | +0.53 | mean mult 1.56 |
+    | P1 | SAC + paired | +0.56 ± 0.13 | +0.62 | mult 1.12, within-episode sd 0.64 |
+    | P2 | SAC + residual | +0.23 ± 0.06 | +0.30 | — |
+    | P3 | SAC + both | +0.19 ± 0.05 | +0.25 | — |
+    | P4 | PPO + both | +0.13 ± 0.03 | +0.20 | mean (1.02, 0.48), within-episode sd 0.09 |
+
+- **Verdict (pre-registered): no run passes; val is not used; L2 stays neutral.**
+  - **The aids work as intended but cannot create signal.** The residual action and PPO cut the damage from +0.46 to +0.13, and P4 stays close to neutral on average.
+  - **Every state-dependent adjustment the learners make costs money.** There is no exploitable slow-horizon signal in L2's (causal) observations, consistent with the weak honest predictability at 30–300 s.
+- **Final system:** neutral L2 + scripted re-peg L3 (L1 neutral). Val: −0.40 ± 0.08 bps vs TWAP (day-clustered SE 0.12); pessimistic fills −0.44.
