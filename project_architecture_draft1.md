@@ -10,8 +10,8 @@
 > Claude Code — a stale, disconnected local mirror that has fallen far behind the real project and
 > even contains at least one file (`CLAUDE_archived.md`) that does not exist in the real repo at
 > all. **This scan was run directly against the real project** at
-> `ubuntu@metallurgy-server:/home/ubuntu/test/lob-execution-hma` (222.81.173.57) over SSH, which is
-> where the IDE's `[SSH: metallurgy-server]` workspace actually points. Every fact below was read
+> the project directory on the development server over SSH, which is
+> where the IDE's remote SSH workspace actually points. Every fact below was read
 > fresh from that host on 2026-08-15; nothing is carried over from the earlier, wrong scans.
 
 ## 0. Repository Grounding
@@ -127,7 +127,7 @@ From `pyproject.toml` (has grown since the bootstrap stage — now also pulls in
 ## 3. Directory Structure
 
 ```text
-lob-execution-hma/                    (/home/ubuntu/test/lob-execution-hma on metallurgy-server)
+lob-execution-hma/                    (on the development server)
 ├── .git/                             # real repo — branch master, HEAD a900135 (see §0)
 ├── .gitignore                        # .venv/, __pycache__/, *.pyc, logs/, models/*.{pkl,zip},
 │                                      #   models/l3_checkpoints/, data/raw*, .pytest_cache/
@@ -456,7 +456,7 @@ out-of-band, one-time maintenance tool on `data/raw/_manifest.jsonl`.
   `C:\home\ubuntu\test\lob-execution-hma` on the Windows laptop running Claude Code — including a
   file, `CLAUDE_archived.md`, that doesn't exist on the real remote at all — is a stale,
   disconnected local mirror, last touched around 2026-08-12/13, while the real project (this
-  document's subject) is under active daily development on `metallurgy-server` with a real git
+  document's subject) is under active daily development on the development server with a real git
   history through 2026-08-15. Two earlier versions of this document, generated against that local
   mirror, are both wrong about the project's actual state and should be disregarded.
 - **`README.md` is stale relative to the project's real maturity.** It still reads "Scope in this
