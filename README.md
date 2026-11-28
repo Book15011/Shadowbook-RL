@@ -1,39 +1,263 @@
-# lob-execution-hma
+# Shadowbook-RL
 
-A hierarchical multi-agent RL system for limit-order-book trade execution, tested against real
-BTCUSDT order-book data: a local-LLM macro analyst (L1), an RL strategist (L2, SAC), and an RL
-executioner (L3, RecurrentPPO), each running on its own decision cadence above a custom
-Gymnasium execution environment with a queue-position-aware fill simulator.
+**Hierarchical trade execution on a real BTCUSDT limit order book: can a learned or scripted
+execution stack beat TWAP once fills, fees and market impact are modelled honestly?**
 
-**Project complete.** Start with **[`docs/reports/PROJECT_FINAL_REPORT.md`](docs/reports/PROJECT_FINAL_REPORT.md)**
-for the full writeup: what was built, headline results, engineering findings, negative results
-with evidence, and scope/limitations. For a guided tour of the codebase itself — file-by-file,
-function-level, with a dependency map — see **[`docs/PROJECT_ARCHITECTURE.md`](docs/PROJECT_ARCHITECTURE.md)**.
-`docs/TRACK_STATUS.md` carries the full chronological working log behind it; `docs/reports/`
-holds every per-track detail report.
+![Python 3.11](https://img.shields.io/badge/python-3.11-3776AB?logo=python&logoColor=white)
+![Tests](https://img.shields.io/badge/tests-298%20passing-2a78d6)
+![Data](https://img.shields.io/badge/data-Bybit%20L2%20%2B%20trade%20tape%2C%20441%20days-8d8b85)
+![Status](https://img.shields.io/badge/status-research-eb6834)
 
-Open review findings (suspected or confirmed, not yet fixed) are tracked in [`docs/REVIEW_LOG.md`](docs/REVIEW_LOG.md).
+<p align="center">
+  <img src="docs/figures/headline_is.png" alt="Implementation shortfall: TWAP vs our system, with and without market impact" width="900">
+</p>
 
-## What it looks like
+## TL;DR
 
-Same episode (seed, day, order quantity, arrival price) run twice — once with frozen L3
-completely unsteered, once under L2's final policy — chosen as a near-median outcome for both
-arms, not a cherry-picked one:
+- **Task.** Sell or buy a block of BTCUSDT perpetual within 5 minutes at the lowest
+  implementation shortfall (IS), measured against the arrival mid price.
+- **Result.** On 18 held-out days (500 paired episodes), the final system beats TWAP by
+  **0.40 bps** (95% CI 0.18–0.64) in the replay simulator, and by **0.28 bps** (95% CI 0.07–0.52)
+  once our own market impact is modelled. That is about 8% of TWAP's cost before impact.
+- **Where the edge comes from.** Not from prediction. The executor keeps its limit order at the
+  touch (it *re-pegs* when the price moves away), so it fills passively more often and crosses the
+  spread less. TWAP leaves its order stranded and pays to catch up.
+- **What did not work.** Reinforcement learning. The trained RL executors and the trained SAC
+  strategist all did worse than this simple rule. The repository documents why, with evidence.
+- **How much to trust it.** Pre-registered pass rules, a val split that each evaluation touches
+  once, a test split that was never used, day-clustered confidence intervals, and independent code
+  reviews before every expensive run. Every confirmed simulator bug is logged in
+  [`docs/REVIEW_LOG.md`](docs/REVIEW_LOG.md).
 
-<table>
-<tr>
-<td><img src="docs/reports/figures/l2_replay_frozen_seed5000167.png" alt="Frozen L3, unsteered" width="420"></td>
-<td><img src="docs/reports/figures/l2_replay_l2v3steered_seed5000167.png" alt="L2-steered" width="420"></td>
-</tr>
-<tr>
-<td align="center"><em>Frozen L3, unsteered — fills in 39 ticks at a flat price</em></td>
-<td align="center"><em>Under L2's policy — throttled participation targets, finishes over 218 ticks</em></td>
-</tr>
-</table>
+## The problem
 
-The two policies take very different paths through the same market window — L2 is actively
-steering, not collapsed to a constant action — but this pair is illustrative of *mechanism*,
-not the *aggregate* result: at real statistical power (n=500, paired tests), L2's steering
-ties or loses to the unsteered baseline. See Section 5 of the final report for the full n=500
-evidence, and `docs/reports/figures/` for the larger per-panel detail views (price path, fill
-progress, and every steering decision individually labeled).
+An execution algorithm receives a parent order (side, quantity) and must complete it by a
+deadline. It can post passive limit orders (cheaper, 2 bps maker fee, but they may not fill) or
+cross the spread (certain, 5.5 bps taker fee plus the spread). The standard benchmark is **TWAP**:
+split the order into equal slices over the horizon.
+
+**Implementation shortfall** (bps) = side × (average fill price − arrival mid) / arrival mid × 10⁴,
+including fees. Lower is better.
+
+| Setting | Value |
+|---|---|
+| Instrument | BTCUSDT linear perpetual, Bybit |
+| Market data | 20-level order book every 100 ms, plus the full public trade tape |
+| Horizon | 3,000 steps of 100 ms (5 minutes); any unfinished quantity is swept at the deadline |
+| Order size | 0.5×–8× the median touch depth, drawn log-uniformly |
+| Fees | maker 2.0 bps, taker 5.5 bps |
+
+## System
+
+```mermaid
+flowchart LR
+    subgraph Agents
+        L1["L1 macro analyst<br/>local LLM, slow cadence"]
+        L2["L2 strategist<br/>SAC, every 5 s<br/>sets pace + urgency"]
+        L3["L3 executor<br/>every 100 ms<br/>places / re-pegs / tops up"]
+    end
+    subgraph Simulator["Replay simulator (Gymnasium)"]
+        BOOK["Historical L2 book<br/>100 ms, 20 levels"]
+        TAPE["Trade tape<br/>drives queue fills"]
+        IMP["Market impact<br/>square-root law, opt-in"]
+    end
+    L1 -- regime view --> L2
+    L2 -- window target, urgency --> L3
+    L3 -- limit / market orders --> Simulator
+    Simulator -- fills, book, IS --> L3
+    Simulator -- progress, features --> L2
+```
+
+The architecture is hierarchical: each layer runs on its own clock. After the experiments, the
+**final configuration is deliberately simple**:
+
+| Layer | Final choice | Why |
+|---|---|---|
+| L1 (LLM) | neutral | no evidence that its regime calls improve execution at this horizon |
+| L2 (strategist) | neutral (even pace, medium urgency) | trained SAC policies lost money (see results) |
+| L3 (executor) | scripted re-peg rule ([`src/agents/scripted_l3.py`](src/agents/scripted_l3.py)) | beat every trained RL executor |
+
+## How the edge works
+
+<p align="center">
+  <img src="docs/figures/example_episode.png" alt="One episode: TWAP vs the system, price path and fills" width="820">
+</p>
+
+In this typical episode (a sell, chosen by a fixed rule: the paired difference closest to the
+median), the price rises. TWAP's resting orders stay at the old price and wait. The system moves
+its order to the new touch, so it keeps filling passively at better prices. Near the deadline,
+TWAP has to sweep a larger remainder with market orders.
+
+## Results
+
+All numbers are on the **val split**: 18 days (2025-07-16 to 2025-08-02) that no model or rule
+was fitted on, 500 episodes, with the same seeds for every arm. Confidence intervals resample whole
+days, because episodes on the same day are correlated.
+
+| Arm (val, n = 500) | IS, bps | vs TWAP, bps | 95% CI | Maker share |
+|---|---|---|---|---|
+| TWAP | 4.72 | — | — | 45% |
+| **Neutral L2 + scripted re-peg L3 (final)** | **4.32** | **−0.40** | −0.64 to −0.18 | 54% |
+| Trained SAC L2 + re-peg L3 (best checkpoint) | 4.85 | +0.13 | −0.02 to +0.29 | 33% |
+| Final system, pessimistic fill model | — | −0.44 | — | — |
+
+<p align="center">
+  <img src="docs/figures/learned_vs_scripted.png" alt="Learned vs scripted strategist, difference vs TWAP" width="720">
+</p>
+
+The edge is consistent across days, not driven by one or two outliers:
+
+<p align="center">
+  <img src="docs/figures/edge_by_day.png" alt="System minus TWAP by day" width="820">
+</p>
+
+### Market impact
+
+A replay simulator lets you trade without moving the market, which flatters every strategy. We
+added an opt-in impact model ([`src/envs/market_impact.py`](src/envs/market_impact.py)):
+
+- **Price impact.** Each fill shifts the whole book against us by the square-root law,
+  `I = Y · σ_day · sqrt(Q / V_day)`. Resting orders are matched against the shifted book, so a
+  price that runs away from us also costs us fills.
+- **Depth depletion.** Liquidity we take is missing for a while, then refills (half-life 0.3 s).
+- **Calibration.** Fitted on training days only: Y = 1.29 from 5-minute windows of signed tape
+  volume, close to the value of about 1 usually reported for the square-root law. The rule for
+  accepting Y was fixed in advance.
+
+<p align="center">
+  <img src="docs/figures/cost_breakdown.png" alt="Cost breakdown: base cost and own market impact" width="720">
+</p>
+
+Impact adds about **3.3 bps** per order for both strategies: the largest single cost, and
+8–12× the edge. Because nobody knows exactly how much passive fills move the price, all six
+settings were fixed before the val run:
+
+<p align="center">
+  <img src="docs/figures/edge_under_impact.png" alt="Edge under each market-impact setting" width="720">
+</p>
+
+The edge survives the pre-registered main setting (−0.28 bps, 2.5 standard errors). It is not
+significant if impact is twice as strong as calibrated. It grows to −0.7 to −0.8 bps if passive
+fills move the price less than market orders do, or if impact fades.
+
+## Simulator realism
+
+| Modelled | Not modelled (or only approximated) |
+|---|---|
+| Real 100 ms L2 snapshots, 20 levels | Latency: orders act on the next snapshot with zero delay |
+| Queue position; fills driven by the real trade tape, not by depth changes (cancels never fill us) | Other traders reacting to us, beyond the impact model |
+| Level-by-level market-order walks; sweep beyond visible depth | Hidden liquidity and iceberg orders |
+| Maker / taker fees | Funding, borrow and inventory risk after the episode |
+| Own market impact and depth depletion (opt-in, calibrated) | Observations under impact stay historical (fine for scripted policies, not for RL) |
+
+## Methodology
+
+- **Splits.** 441 days of data. Train: 405 days up to 2025-07-15; its last 43 days
+  (2025-06-01 to 07-15) serve as the *tune* set for model selection. Val: 18 days. Test:
+  18 days, never used in this phase.
+- **Pre-registration.** Every val run has its arms, metric and pass rule written into
+  [`docs/REVIEW_PLAN.md`](docs/REVIEW_PLAN.md) before it runs, and is run once.
+- **Statistics.** Paired seeds; paired t-test and Wilcoxon; day-clustered bootstrap standard
+  errors.
+- **Reviews.** Before every long training or evaluation run, an independent reviewer audits the
+  new code. Confirmed problems, each with a size and a fix, are logged in
+  [`docs/REVIEW_LOG.md`](docs/REVIEW_LOG.md) (R-001 … R-020). Examples:
+  - **Cancels counted as fills (R-006).** The original fill model treated cancels as trades. It
+    was replaced by a model driven by the real trade tape.
+  - **Look-ahead leak (R-019).** A feature normaliser leaked future information. It was caught
+    and fixed, and it erased an apparent edge.
+
+## What did not work, and why
+
+| Attempt | Outcome |
+|---|---|
+| RL executor (RecurrentPPO), several reward and decision-interval sweeps | Every arm lost to TWAP on tune days. The policies collapsed to pure taker behaviour, or waited and paid the forced sweep at the deadline. |
+| Signal-aware TWAP (short-horizon mid-move predictor) | The apparent edge came from the R-019 look-ahead leak. With causal features it is gone. |
+| RL strategist (SAC L2) on top of the re-peg executor, with and without learning aids | Trades too aggressively. +0.13 bps vs TWAP; +0.53 vs the neutral strategist. |
+
+Our reading: the information that predicts passive fills is real (AUC ≈ 0.84), but at the
+30–300 s horizons the strategist works on, there is no reliable price signal to time the pace
+on. Learned state-dependent adjustments therefore fit noise. The robust gain is mechanical:
+stay at the touch.
+
+## Limitations
+
+- Results come from a replay simulator, not live trading. The impact model's strength is
+  calibrated but uncertain, and it decides whether the edge is about 0.15 or about 0.8 bps. Only
+  live or paper orders can settle that.
+- Re-pegging assumes zero latency and joining the back of the visible queue instantly. That is
+  optimistic against real competition for queue position.
+- There is one instrument and one venue, and the val period covers 18 days in summer 2025.
+
+## Reproduce
+
+```bash
+# 1. Environment (Python 3.11)
+python -m venv .venv && source .venv/bin/activate
+pip install -e .
+
+# 2. Data (see data/README.md; tens of GB)
+#    - L2 book:    scripts/collect_l2_bybit.py, then scripts/convert_l2_to_numeric_parallel.py
+#                  -> data/raw_l2_bybit_numeric/BTCUSDT/
+#    - Trade tape: Bybit public trading archive, packed to one .npz per day
+#                  -> data/raw_trades_bybit/BTCUSDT/trades-YYYY-MM-DD.npz
+
+# 3. Tests
+PYTHONPATH=. pytest -q tests
+
+# 4. Benchmarks (val split; results in results/)
+PYTHONPATH=. python benchmarks/system_bench.py 500 12 results/system_val500.json   # needs the trained L2 checkpoints for arm C
+PYTHONPATH=. python benchmarks/impact_calibrate.py 12 results/impact_calib.json     # train days only
+PYTHONPATH=. python benchmarks/impact_bench.py val 500 12 results/impact_val500.json
+
+# 5. Figures in this README
+PYTHONPATH=. python scripts/make_readme_figures.py --episode
+```
+
+The raw results of every benchmark shown here (per-episode rows, seeds and days) are committed
+in [`results/`](results/), so the figures can be redrawn without the market data.
+
+## Repository layout
+
+```
+src/
+  envs/        lob_execution_env.py (simulator), matching_engine.py (queue + fills),
+               market_impact.py, reward.py, l2_reward.py, wrappers
+  agents/      scripted_l3.py (re-peg executor), l1_macro_analyst.py (LLM), orchestrator
+  train/       train_l3.py (RecurrentPPO), train_l2.py / train_l2_system.py (SAC)
+  data/        Bybit capture, numeric format, features, train/val/test split
+configs/       YAML configs (system_v1.yaml, system_v1_impact.yaml, sweeps)
+benchmarks/    system benchmark, impact calibration and impact benchmark
+results/       per-episode benchmark outputs (JSON)
+scripts/       data collection, evaluation, figure generation
+tests/         unit and integration tests
+docs/          review log and plan, architecture guide, reports, figures
+```
+
+## Documentation
+
+- [`docs/REVIEW_PLAN.md`](docs/REVIEW_PLAN.md): every experiment, its pre-registered rule and
+  its result, in order.
+- [`docs/REVIEW_LOG.md`](docs/REVIEW_LOG.md): every suspected or confirmed issue, with evidence
+  and fix.
+- [`docs/PROJECT_ARCHITECTURE.md`](docs/PROJECT_ARCHITECTURE.md): a file-by-file guide to the
+  code.
+- [`docs/reports/PROJECT_FINAL_REPORT.md`](docs/reports/PROJECT_FINAL_REPORT.md): the report on
+  the first project phase (RL L3 and L2), before the review. Some of its numbers were later
+  invalidated; see the review log.
+
+## Disclaimer
+
+This is a research project. Nothing here is financial advice or a recommendation to trade real
+money. Simulated results do not guarantee live performance.
+
+## Citation
+
+```bibtex
+@misc{shadowbook_rl_2026,
+  title  = {Shadowbook-RL: Hierarchical trade execution on a real BTCUSDT limit order book},
+  author = {Book15011},
+  year   = {2026},
+  url    = {https://github.com/Book15011/Shadowbook-RL}
+}
+```

@@ -1,0 +1,287 @@
+"""Figures for the README (docs/figures/). Reads the committed benchmark results in results/;
+`--episode` also replays one val episode (TWAP vs the system) to draw the example trajectory.
+
+usage: PYTHONPATH=. python scripts/make_readme_figures.py [--episode]
+"""
+import json
+import os
+import sys
+from collections import defaultdict
+
+import matplotlib
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt  # noqa: E402
+import numpy as np  # noqa: E402
+
+OUT = "docs/figures"
+SYS = "results/system_val500.json"
+IMP = "results/impact_val500.json"
+
+# palette (light surface): system = series blue, TWAP = neutral gray, learned L2 = series orange
+SURF, INK, INK2, GRID = "#fcfcfb", "#0b0b0b", "#52514e", "#e4e3df"
+BLUE, ORANGE, GRAY = "#2a78d6", "#eb6834", "#8d8b85"
+
+plt.rcParams.update({
+    "figure.facecolor": SURF, "axes.facecolor": SURF, "savefig.facecolor": SURF,
+    "axes.edgecolor": INK2, "axes.labelcolor": INK2, "xtick.color": INK2, "ytick.color": INK2,
+    "text.color": INK, "font.size": 11, "axes.titlesize": 13, "axes.titleweight": "bold",
+    "axes.titlelocation": "left", "axes.spines.top": False, "axes.spines.right": False,
+    "axes.grid": False, "grid.color": GRID, "grid.linewidth": 0.8, "legend.frameon": False,
+})
+
+
+def boot_ci(x, days, n=4000, seed=0):
+    """Day-clustered bootstrap 95% CI of the mean (days resampled with replacement)."""
+    rng = np.random.default_rng(seed)
+    ud = sorted(set(days))
+    by = {d: x[days == d] for d in ud}
+    m = [np.concatenate([by[d] for d in rng.choice(ud, len(ud))]).mean() for _ in range(n)]
+    return np.percentile(m, [2.5, 97.5])
+
+
+def save(fig, name):
+    os.makedirs(OUT, exist_ok=True)
+    fig.savefig(f"{OUT}/{name}", dpi=180, bbox_inches="tight", pad_inches=0.25)
+    plt.close(fig)
+    print("wrote", f"{OUT}/{name}")
+
+
+def hbars(ax, labels, vals, cis, colors, fmt="{:.2f}", zero=False):
+    y = np.arange(len(labels))[::-1]
+    ax.barh(y, vals, height=0.55, color=colors, zorder=2)
+    lo = [v - c[0] for v, c in zip(vals, cis)]
+    hi = [c[1] - v for v, c in zip(vals, cis)]
+    ax.errorbar(vals, y, xerr=[lo, hi], fmt="none", ecolor=INK, elinewidth=1.2, capsize=3, zorder=3)
+    for yi, v, c in zip(y, vals, cis):
+        x = (c[1] if v >= 0 else c[0])
+        pad = 0.015 * (ax.get_xlim()[1] - ax.get_xlim()[0])   # callers set xlim first
+        ax.text(x + (pad if v >= 0 else -pad), yi, fmt.format(v).replace("-", "−"),
+                va="center", ha="left" if v >= 0 else "right", color=INK, fontsize=10.5)
+    ax.set_yticks(y, labels)
+    ax.tick_params(axis="y", length=0)
+    ax.xaxis.grid(True, zorder=0)
+    if zero:
+        ax.axvline(0, color=INK2, lw=1, zorder=1)
+
+
+def fig_headline(sys_rows, imp_rows):
+    days = np.array([r["day"] for r in sys_rows])
+    a = np.array([r["A"]["is"] for r in sys_rows])
+    b = np.array([r["B"]["is"] for r in sys_rows])
+    idays = np.array([r["day"] for r in imp_rows])
+    a1 = np.array([r["I1"]["A"]["is"] for r in imp_rows])
+    b1 = np.array([r["I1"]["B"]["is"] for r in imp_rows])
+    fig, axes = plt.subplots(1, 2, figsize=(11, 2.8), sharex=True)
+    for ax in axes:
+        ax.set_xlim(0, 9.5)
+    for ax, (ta, tb, dd, title) in zip(axes, [(a, b, days, "Replay simulator (no own impact)"),
+                                              (a1, b1, idays, "With calibrated market impact")]):
+        hbars(ax, ["TWAP", "Our system"], [ta.mean(), tb.mean()],
+              [boot_ci(ta, dd), boot_ci(tb, dd)], [GRAY, BLUE])
+        d = tb - ta
+        ci = boot_ci(d, dd)
+        ax.set_title(title, fontsize=12, pad=24)
+        sub = f"Our system − TWAP: {d.mean():+.2f} bps  (95% CI {ci[0]:+.2f} to {ci[1]:+.2f})"
+        ax.text(0.0, 1.03, sub.replace("-", "−").replace("− TWAP", "− TWAP"),
+                transform=ax.transAxes, color=INK2, fontsize=10)
+        ax.set_xlabel("")
+    axes[0].set_xlim(0, 9.5)
+    fig.suptitle("Implementation shortfall on held-out days, bps (lower is better)", x=0.01, ha="left",
+                 fontsize=14, fontweight="bold", y=1.19)
+    fig.text(0.01, -0.04, "Val split: 500 paired episodes on 18 unseen days (BTCUSDT, Bybit). "
+             "Error bars: 95% day-clustered bootstrap CI.", color=INK2, fontsize=9.5)
+    save(fig, "headline_is.png")
+
+
+def fig_arms(sys_rows):
+    days = np.array([r["day"] for r in sys_rows])
+    a = np.array([r["A"]["is"] for r in sys_rows])
+    arms = [("Scripted re-peg L3 + neutral L2\n(final system)", "B", BLUE),
+            ("Trained SAC L2 + re-peg L3\n(best checkpoint)", "C", ORANGE),
+            ("Trained SAC L2 + re-peg L3\n(last checkpoint)", "C_final", ORANGE)]
+    vals, cis = [], []
+    for _, k, _ in arms:
+        d = np.array([r[k]["is"] for r in sys_rows]) - a
+        vals.append(d.mean())
+        cis.append(boot_ci(d, days))
+    fig, ax = plt.subplots(figsize=(8.5, 3.0))
+    ax.set_xlim(-0.85, 0.65)
+    hbars(ax, [x[0] for x in arms], vals, cis, [x[2] for x in arms], fmt="{:+.2f}", zero=True)
+    ax.set_xlim(-0.85, 0.65)
+    ax.set_title("Difference vs TWAP, bps (left of 0 = beats TWAP)")
+    ax.text(0.0, -0.22, "Val, n = 500 paired episodes; 95% day-clustered CI. The learned strategist trades "
+            "too aggressively and loses its edge.", transform=ax.transAxes, color=INK2, fontsize=9.5)
+    save(fig, "learned_vs_scripted.png")
+
+
+IMP_LABELS = {
+    "I0": "No impact (replay)",
+    "I1": "Main: calibrated, all fills move price",
+    "I2": "Half strength",
+    "I3": "Double strength",
+    "I4": "Only taker fills move price",
+    "I5": "Impact fades (half-life 2 min)",
+}
+
+
+def fig_impact(imp_rows):
+    days = np.array([r["day"] for r in imp_rows])
+    keys = list(IMP_LABELS)
+    vals, cis, cols = [], [], []
+    for k in keys:
+        d = np.array([r[k]["B"]["is"] - r[k]["A"]["is"] for r in imp_rows])
+        ci = boot_ci(d, days)
+        vals.append(d.mean())
+        cis.append(ci)
+        cols.append(BLUE if ci[1] < 0 else "#9dc0ea")
+    fig, ax = plt.subplots(figsize=(8.5, 3.9))
+    ax.set_xlim(-1.35, 0.3)
+    hbars(ax, [IMP_LABELS[k] for k in keys], vals, cis, cols, fmt="{:+.2f}", zero=True)
+    ax.set_title("Our system − TWAP under each market-impact setting, bps")
+    ax.text(0.0, -0.17, "Val, n = 500. Pale bar: 95% CI crosses zero (not significant). "
+            "Settings fixed before any val run.", transform=ax.transAxes, color=INK2, fontsize=9.5)
+    save(fig, "edge_under_impact.png")
+
+
+def fig_costs(imp_rows):
+    fig, ax = plt.subplots(figsize=(8.5, 2.6))
+    labels, y = ["TWAP", "Our system"], np.array([1, 0])
+    for yi, arm, col in zip(y, ("A", "B"), (GRAY, BLUE)):
+        base = np.mean([r["I0"][arm]["is"] for r in imp_rows])
+        tot = np.mean([r["I1"][arm]["is"] for r in imp_rows])
+        ax.barh(yi, base, height=0.5, color=col, zorder=2)
+        ax.barh(yi, tot - base, left=base + 0.04, height=0.5, color=col, alpha=0.35, hatch="////",
+                edgecolor=col, linewidth=0, zorder=2)
+        ax.text(base / 2, yi, f"spread, fees, timing  {base:.2f}", ha="center", va="center",
+                color="white", fontsize=10, fontweight="bold")
+        ax.text(base + (tot - base) / 2, yi, f"own impact  {tot - base:.2f}", ha="center", va="center",
+                color=INK, fontsize=10)
+        ax.text(tot + 0.12, yi, f"{tot:.2f}", va="center", color=INK, fontsize=10.5)
+    ax.set_yticks(y, labels)
+    ax.tick_params(axis="y", length=0)
+    ax.xaxis.grid(True, zorder=0)
+    ax.set_xlim(0, 9)
+    ax.set_title("Where the cost comes from: mean implementation shortfall, bps")
+    ax.text(0.0, -0.32, "Val, n = 500, main impact setting. Market impact is the largest single cost "
+            "for both strategies.", transform=ax.transAxes, color=INK2, fontsize=9.5)
+    save(fig, "cost_breakdown.png")
+
+
+def fig_days(sys_rows):
+    by = defaultdict(list)
+    for r in sys_rows:
+        by[r["day"]].append(r["B"]["is"] - r["A"]["is"])
+    items = sorted(((np.mean(v), d, len(v)) for d, v in by.items()))
+    fig, ax = plt.subplots(figsize=(10, 3.4))
+    x = np.arange(len(items))
+    vals = [m for m, _, _ in items]
+    ax.bar(x, vals, width=0.7, color=[BLUE if v < 0 else ORANGE for v in vals], zorder=2)
+    ax.axhline(0, color=INK2, lw=1)
+    ax.set_xticks(x, [d[5:] for _, d, _ in items], rotation=60, fontsize=9)
+    ax.yaxis.grid(True, zorder=0)
+    ax.set_ylabel("bps")
+    wins = sum(v < 0 for v in vals)
+    ax.set_title(f"Our system − TWAP by day: better on {wins} of {len(vals)} held-out days")
+    ax.text(0.0, -0.36, "Val (2025, MM-DD), no-impact simulator, mean of ~28 episodes per day. "
+            "Blue = system cheaper, orange = TWAP cheaper.", transform=ax.transAxes, color=INK2, fontsize=9.5)
+    save(fig, "edge_by_day.png")
+
+
+def fig_episode(sys_rows):
+    """Replay one val episode under TWAP and the system (no impact) and plot price + fills."""
+    from scripts.phase2a_sanity_suite import TWAPPolicy, run_episode
+    from src.data.split import load_split
+    from src.envs.env_config import load_env_config
+    from src.envs.lob_execution_env import LOBExecutionEnv
+    from src.train.train_l2_system import make_system_env
+
+    # a typical episode: paired difference closest to the median, both arms mixing maker and taker
+    cand = [r for r in sys_rows if 0.3 < r["A"]["maker"] < 0.8 and 0.3 < r["B"]["maker"] < 0.9]
+    med = np.median([r["B"]["is"] - r["A"]["is"] for r in sys_rows])
+    seed = min(cand, key=lambda r: abs((r["B"]["is"] - r["A"]["is"]) - med))["seed"]
+
+    log = []
+    orig = LOBExecutionEnv.step
+
+    def rec(self, action):
+        n0 = len(self._episode_fills)
+        out = orig(self, action)
+        i = min(self._tick_idx, len(self._ticks) - 1)
+        log.append((self._tick_idx - self._episode_start, self._ticks[i].mid_price,
+                    list(self._episode_fills[n0:])))
+        return out
+
+    LOBExecutionEnv.step = rec
+    cfg = load_env_config("configs/system_v1.yaml")
+    d = load_split("val")
+    fw = make_system_env(cfg, (d[0].isoformat(), d[-1].isoformat()), 3000, 10, None, cache_days=1)
+    env = fw.unwrapped
+    runs = {}
+    env.l2_target_slice_ratio_override, env.l2_urgency = None, 0.5
+    log.clear()
+    res = run_episode(env, TWAPPolicy(n_slices=10), seed=seed, horizon_ticks=3000)
+    runs["TWAP"] = (list(log), float(res["is_result"].is_total_bps))
+    log.clear()
+    fw.reset(seed=seed)
+    fw.l3_model.reset()
+    while True:
+        *_, term, trunc, info = fw.step(np.array([1.0, 0.5], dtype=np.float32))
+        if term or trunc:
+            break
+    runs["Our system"] = (list(log), float(info["implementation_shortfall"].is_total_bps))
+    LOBExecutionEnv.step = orig
+    arrival, side, q = env.arrival_price, env.side, env.qty_total
+
+    fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(10, 6.2), sharex=True,
+                                   gridspec_kw={"height_ratios": [1.5, 1], "hspace": 0.12})
+    steps, mids, _ = zip(*runs["TWAP"][0])
+    t = np.array(steps) * 0.1
+    ax1.plot(t, (np.array(mids) / arrival - 1) * 1e4, color=INK2, lw=1.2, label="Mid price", zorder=1)
+    for name, col, dy in (("TWAP", GRAY, 0), ("Our system", BLUE, 0)):
+        lg, isb = runs[name]
+        for s, _, fills in lg:
+            for f in fills:
+                ax1.scatter(s * 0.1, (f["price"] / arrival - 1) * 1e4 + dy, s=14 + 60 * f["qty"] / q,
+                            marker="o" if f.get("is_maker") else "^",
+                            facecolor=col if f.get("is_maker") else "none", edgecolor=col, lw=1.2, zorder=3)
+        cum = np.cumsum([sum(f["qty"] for f in fl) for _, _, fl in lg]) / q
+        ax2.step(np.array([s for s, _, _ in lg]) * 0.1, cum, where="post", color=col, lw=2,
+                 label=f"{name}  (IS {isb:.2f} bps)")
+    ax2.plot([0, 300], [0, 1], color=INK2, lw=1, ls=":", label="Even pace")
+    ax1.set_ylabel("Price vs arrival, bps")
+    ax1.yaxis.grid(True, zorder=0)
+    ax1.set_title(f"One typical episode: {'buy' if side > 0 else 'sell'} order over 5 minutes (val seed {seed})", pad=20)
+    ax1.text(0, 1.01, "TWAP leaves its order where it was when the price moves; the system re-pegs to the new touch.",
+             transform=ax1.transAxes, color=INK2, fontsize=9.5, va="bottom")
+    from matplotlib.lines import Line2D
+    h = [Line2D([], [], color=INK2, lw=1.2, label="Mid price"),
+         Line2D([], [], marker="o", ls="", color=INK2, label="Passive (maker) fill"),
+         Line2D([], [], marker="^", ls="", mfc="none", color=INK2, label="Aggressive (taker) fill"),
+         Line2D([], [], marker="s", ls="", color=GRAY, label="TWAP"),
+         Line2D([], [], marker="s", ls="", color=BLUE, label="Our system")]
+    ax1.legend(handles=h, ncol=5, loc="upper left", bbox_to_anchor=(0, -0.0), fontsize=9, handletextpad=0.3,
+               columnspacing=1.0)
+    ax2.set_ylabel("Fraction filled")
+    ax2.set_xlabel("Seconds since order arrival")
+    ax2.yaxis.grid(True, zorder=0)
+    ax2.set_ylim(0, 1.05)
+    ax2.set_xlim(0, 305)
+    ax2.legend(loc="lower right", fontsize=9.5)
+    save(fig, "example_episode.png")
+
+
+def main():
+    sys_rows = json.load(open(SYS))["rows"]
+    imp_rows = json.load(open(IMP))["rows"]
+    fig_headline(sys_rows, imp_rows)
+    fig_arms(sys_rows)
+    fig_impact(imp_rows)
+    fig_costs(imp_rows)
+    fig_days(sys_rows)
+    if "--episode" in sys.argv:
+        fig_episode(sys_rows)
+
+
+if __name__ == "__main__":
+    main()
