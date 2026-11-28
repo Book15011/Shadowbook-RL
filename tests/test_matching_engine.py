@@ -176,3 +176,10 @@ def test_walk_market_fill_empty_book_returns_all_unfilled():
     fills, qty_unfilled = walk_market_fill(5.0, [], [])
     assert fills == []
     assert qty_unfilled == pytest.approx(5.0)
+
+
+def test_cancel_share_capped_when_queue_ahead_exceeds_level_size():
+    # R-020: q_ahead (10) > q_p_before (4): a 2-unit cancel removes at most 2 from the queue
+    s = update_queue(QueueState(q_ahead=10.0, own_qty_remaining=1.0, filled_qty=0.0),
+                     v_trade=0.0, v_cancel=2.0, q_p_before=4.0)
+    assert s.q_ahead == 8.0 and s.filled_qty == 0.0

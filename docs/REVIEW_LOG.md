@@ -758,8 +758,7 @@ choices, the weights it uses, and the upstream fill-simulation signals (`_estima
 
 ## R-020 · The proportional-cancel step can remove more queue than was cancelled
 
-- **Status:** confirmed (2026-11-28, independent review of the impact model). Not fixed: it
-  predates the impact work, and fixing it changes every earlier result.
+- **Status:** fixed (2026-11-28). Found by the independent review of the impact model.
 - **Where:** `src/envs/matching_engine.py` `update_queue`:
   `cancel_effective = v_cancel * q_ahead / q_p_before`.
 - **What we saw:** whenever `q_ahead > q_p_before` (e.g. after the out-of-view queue seed, D7)
@@ -768,5 +767,10 @@ choices, the weights it uses, and the upstream fill-simulation signals (`_estima
   system had none.
 - **Effect:** slightly flatters TWAP (the benchmark), so it makes the system's measured edge a
   little conservative.
-- **Fix:** cap the ratio at 1 (`min(1, q_ahead / q_p_before)`), then re-run the benchmarks.
+- **Fix:** the ratio is capped at 1 (`min(1, q_ahead / q_p_before)`); test
+  `test_cancel_share_capped_when_queue_ahead_exceeds_level_size`.
+- **Size of the change (tune days, the same 300 seeds as the impact tune run):** TWAP IS rose
+  by 0.015 bps and the system was identical to the decimal, so B - A went from -0.213 to -0.228
+  (impact off) and from -0.153 to -0.166 (I1). That is about 0.1 SE. Val was not re-run: the
+  recorded val numbers (-0.40 off, -0.28 under I1) are slightly conservative for the system.
 - **Date found:** 2026-11-28

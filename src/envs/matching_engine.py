@@ -74,7 +74,10 @@ def update_queue(state: QueueState, *, v_trade: float, v_cancel: float, q_p_befo
     v_trade = max(0.0, v_trade)
     v_cancel = max(0.0, v_cancel)
 
-    cancel_effective = v_cancel * (q_ahead / q_p_before) if q_p_before > 0 else 0.0
+    # R-020: the share of cancels that falls ahead of us is capped at 1. q_ahead can exceed
+    # q_p_before (e.g. after the out-of-view queue seed), and an uncapped ratio removed more
+    # queue than was actually cancelled.
+    cancel_effective = v_cancel * min(1.0, q_ahead / q_p_before) if q_p_before > 0 else 0.0
 
     # Cancels first: canceled resting volume leaves the book without ever
     # trading through anyone, so it reduces q_ahead but never fills us.
