@@ -7,6 +7,7 @@ execution stack beat TWAP once fills, fees and market impact are modelled honest
 ![Tests](https://img.shields.io/badge/tests-298%20passing-2a78d6)
 ![Data](https://img.shields.io/badge/data-Bybit%20L2%20%2B%20trade%20tape%2C%20441%20days-8d8b85)
 ![Status](https://img.shields.io/badge/status-research-eb6834)
+[![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-52514e)](LICENSE)
 
 <p align="center">
   <img src="docs/figures/headline_is.png" alt="Implementation shortfall: TWAP vs our system, with and without market impact" width="900">
@@ -253,6 +254,8 @@ money. Simulated results do not guarantee live performance.
 
 ## Citation
 
+GitHub's "Cite this repository" button uses [`CITATION.cff`](CITATION.cff). BibTeX:
+
 ```bibtex
 @misc{shadowbook_rl_2026,
   title  = {Shadowbook-RL: Hierarchical trade execution on a real BTCUSDT limit order book},
@@ -261,3 +264,9 @@ money. Simulated results do not guarantee live performance.
   url    = {https://github.com/Book15011/Shadowbook-RL}
 }
 ```
+
+## License
+
+[Apache License 2.0](LICENSE). You may use, modify and redistribute the code, including
+commercially, as long as you keep the copyright and license notices and state any changes.
+Market data is not included; Bybit's own terms apply to it.

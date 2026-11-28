@@ -1,0 +1,22 @@
+cff-version: 1.2.0
+message: "If you use this software or its results, please cite it as below."
+type: software
+title: "Shadowbook-RL: Hierarchical trade execution on a real BTCUSDT limit order book"
+authors:
+  - alias: Book15011
+repository-code: "https://github.com/Book15011/Shadowbook-RL"
+license: Apache-2.0
+date-released: 2026-11-29
+abstract: >-
+  A hierarchical execution system (LLM analyst, SAC strategist, executor) evaluated on
+  Bybit BTCUSDT 100 ms order-book snapshots and the full trade tape, with a tape-driven
+  queue fill model, fees and a calibrated market-impact model. On held-out days a scripted
+  re-peg executor beats TWAP by 0.40 bps (0.28 bps under modelled market impact), while
+  every trained RL policy does worse.
+keywords:
+  - optimal execution
+  - limit order book
+  - reinforcement learning
+  - market impact
+  - TWAP
+  - cryptocurrency
