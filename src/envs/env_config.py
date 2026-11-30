@@ -21,7 +21,7 @@ _ENV_KEYS = {
     "data_dir", "use_numeric_format", "trade_tape_dir", "offset_mode", "offset_grid_bps",
     "force_complete_at_horizon", "target_ceiling_band", "schedule_window_ticks",
     "tape_flow_features", "fee_bps_per_fill", "min_size_mult", "max_size_mult",
-    "maker_fee_bps", "taker_fee_bps", "mtm_completion_mark", "causal_obs_norm", "impact",
+    "maker_fee_bps", "taker_fee_bps", "mtm_completion_mark", "causal_obs_norm", "impact", "latency_ticks",
 }
 _SYNTH_KEYS = {"enabled", "ticks_per_window", "neutral_episode_prob", "resample_prob"}
 
@@ -86,6 +86,12 @@ def _validate_types(cfg: dict[str, Any], path: Any) -> None:
             errs.append("env.mtm_completion_mark needs reward.dense_mtm_is: true (it changes the dense potential only)")
         elif env["mtm_completion_mark"] != "none" and env.get("force_complete_at_horizon") is not True:
             errs.append("env.mtm_completion_mark needs env.force_complete_at_horizon: true (else the sum does not telescope)")
+    if "latency_ticks" in env:
+        lt = env["latency_ticks"]
+        if isinstance(lt, bool) or not isinstance(lt, int) or lt < 0:
+            errs.append(f"env.latency_ticks must be an int >= 0, got {lt!r}")
+        elif lt > 0 and cfg.get("reward", {}).get("subtract_twap_baseline"):
+            errs.append("env.latency_ticks cannot be combined with reward.subtract_twap_baseline")
     if env.get("impact"):
         from src.envs.market_impact import parse_impact
         try:

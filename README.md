@@ -23,8 +23,8 @@ execution stack beat TWAP once fills, fees and market impact are modelled honest
 - **Where the edge comes from.** Not from prediction. The executor keeps its limit order at the
   touch (it *re-pegs* whenever the touch moves). When the price moves in our favour, TWAP's old order
   is still filled at the stale price and gives the move away; the re-pegged order captures it. When the
-  price moves against us, re-pegging chases and costs a little. The net is positive, but it depends on
-  reacting fast, so order latency is the next thing to test.
+  price moves against us, re-pegging chases and costs a little. The net is positive and survives 100–200 ms
+  of order latency (−0.40 / −0.36 bps on val), though less robustly once market impact is added.
 - **What did not work.** Reinforcement learning. The trained RL executors and the trained SAC
   strategist all did worse than this simple rule. The repository documents why, with evidence.
 - **How much to trust it.** Pre-registered pass rules, a val split that each evaluation touches
@@ -100,8 +100,21 @@ Splitting all episodes by how the price moved during the order shows that this i
 The system wins big when the price moves our way and loses some when it moves against us (it chases
 the price while TWAP's stranded order still catches the dips). The winning half relies on moving the
 order before anyone trades against the stale price. Our simulator reacts at the next 100 ms snapshot
-with zero delay; real markets pick off stale quotes within milliseconds. **Latency is therefore the
-biggest open risk to the edge** ([R-021](docs/REVIEW_LOG.md)).
+with zero delay; real markets pick off stale quotes within milliseconds. So we tested latency next.
+
+### Order latency
+
+Every order and cancel now reaches the market `d` steps after it was decided, and the old order stays
+live (and can be filled at its stale price) until its cancel arrives. Both strategies get the same delay.
+
+<p align="center">
+  <img src="docs/figures/edge_vs_latency.png" alt="System minus TWAP as order latency grows" width="720">
+</p>
+
+The edge shrinks by only about 0.02–0.03 bps per 100 ms, because TWAP's stale orders suffer from latency
+too. It passes the pre-registered rule (more than 2 standard errors at both 100 and 200 ms, no impact). With
+market impact added, it stays significant at 100 ms but not at 200 ms. Delay here applies to sending orders;
+fills and market data arrive instantly, so the test is slightly generous to the faster-reacting system.
 
 ## Results
 
@@ -201,8 +214,8 @@ stay at the touch.
   calibrated but uncertain, and it decides whether the edge is about 0.15 or about 0.8 bps. Only
   live or paper orders can settle that.
 - Re-pegging assumes zero latency and joining the back of the visible queue instantly. That is
-  optimistic against real competition for queue position, and the edge comes mostly from moving stale
-  orders in time (R-021), which is exactly what latency hurts. Not yet tested.
+  optimistic against real competition for queue position. Order latency is now tested (it survives
+  100–200 ms), but competition from faster traders for the same stale quotes is not modelled.
 - There is one instrument and one venue, and the val period covers 18 days in summer 2025.
 
 ## Reproduce

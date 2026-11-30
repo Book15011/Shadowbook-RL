@@ -100,6 +100,8 @@ class RepegExecutor:
         if short <= 1e-9:
             return np.array([ORDER_TYPE_HOLD, TOUCH_IDX, 0])
         size = _size_idx(min(1.0, short / rem))
+        if getattr(e, "orders_in_flight", None) is not None and e.orders_in_flight():
+            return np.array([ORDER_TYPE_HOLD, TOUCH_IDX, 0])   # T1: wait for the last order to land
         if e._resting is None:
             return np.array([ORDER_TYPE_LIMIT, TOUCH_IDX, size])
         tick = e._current_tick()     # the impacted book when R-013 impact is on

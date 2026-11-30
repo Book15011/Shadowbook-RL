@@ -300,6 +300,40 @@ def fig_drift():
     save(fig, "edge_by_drift.png")
 
 
+def fig_latency():
+    """System - TWAP as order latency grows (T1, results/latency_val500.json)."""
+    rows = json.load(open("results/latency_val500.json"))["rows"]
+    days = np.array([r["day"] for r in rows])
+    delays = [0, 1, 2, 5]
+    fig, ax = plt.subplots(figsize=(8.5, 3.3))
+    for suffix, col, lab, dx, dy in (("", BLUE, "No market impact", -7, -0.045),
+                                     ("i", ORANGE, "With calibrated market impact", 7, 0.045)):
+        vals, lo, hi = [], [], []
+        for d in delays:
+            x = np.array([r[f"L{d}{suffix}"]["B"]["is"] - r[f"L{d}{suffix}"]["A"]["is"] for r in rows])
+            c = boot_ci(x, days)
+            vals.append(x.mean())
+            lo.append(x.mean() - c[0])
+            hi.append(c[1] - x.mean())
+        ms = [d * 100 + dx for d in delays]
+        ax.errorbar(ms, vals, yerr=[lo, hi], color=col, lw=2, marker="o", ms=7, capsize=3, label=lab, zorder=3)
+        for m, v in zip(ms, vals):
+            ax.text(m + 2 * dx, v + dy, f"{v:+.2f}".replace("-", "\u2212"), va="center",
+                    ha="left" if dx > 0 else "right", fontsize=9.5, color=col, fontweight="bold",
+                    bbox=dict(facecolor=SURF, edgecolor="none", pad=0.5), zorder=4)
+    ax.axhline(0, color=INK2, lw=1)
+    ax.set_xticks([0, 100, 200, 500])
+    ax.set_xlabel("Order latency (ms)")
+    ax.set_ylabel("bps")
+    ax.set_xlim(-60, 600)
+    ax.yaxis.grid(True, zorder=0)
+    ax.legend(loc="lower right", fontsize=9.5)
+    ax.set_title("Our system \u2212 TWAP as order latency grows (below 0 = system cheaper)")
+    ax.text(0.0, -0.3, "Val, n = 500 paired episodes, both strategies with the same latency; 95% day-clustered CI.",
+            transform=ax.transAxes, color=INK2, fontsize=9)
+    save(fig, "edge_vs_latency.png")
+
+
 def main():
     sys_rows = json.load(open(SYS))["rows"]
     imp_rows = json.load(open(IMP))["rows"]
@@ -309,6 +343,7 @@ def main():
     fig_costs(imp_rows)
     fig_days(sys_rows)
     fig_drift()
+    fig_latency()
     if "--episode" in sys.argv:
         fig_episode(sys_rows)
 

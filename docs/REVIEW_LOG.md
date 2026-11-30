@@ -791,5 +791,7 @@ choices, the weights it uses, and the upstream fill-simulation signals (`_estima
 - **Effect:** the result itself is unchanged; its explanation and its risk profile change. Real stale
   quotes are picked off within milliseconds, so the winning half of the edge depends on reacting
   faster than other traders. Our simulator reacts at the next 100 ms snapshot with zero latency.
-- **Fix:** explanation corrected; quantify with T1 (order and cancel latency) before relying on the edge.
+- **Fix:** explanation corrected; quantified with T1 (2026-11-30, REVIEW_PLAN "T1, order latency"): with
+  100 / 200 ms order latency the val edge is −0.40 / −0.36 bps (3.3 / 3.1 day-clustered SE, impact off),
+  so the pre-registered rule passes. With impact it holds at 100 ms (2.2 SE) but not at 200 ms (1.8 SE).
 - **Date found:** 2026-11-30

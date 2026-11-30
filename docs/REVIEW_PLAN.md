@@ -1039,3 +1039,49 @@ next-step proposal (T1–T14). Scripts in `benchmarks/` (`t4_moves.py`, `t3_regi
     than our 100 ms reaction, so latency attacks exactly the part of the edge that wins. T1 stays first,
     and its design must model the old order staying live (and fillable) until a cancel arrives.
   - README, report and REVIEW_LOG updated (R-021).
+
+**T1, order latency (2026-11-30; branch `feat/t1-latency`).** Motivated by R-021: the edge is stale-quote
+avoidance, which is what latency attacks.
+- **Model** (opt-in `latency_ticks` d, ticks of 100 ms; `src/envs/lob_execution_env.py` `_make_order` /
+  `_apply_arrival`):
+  - an order decided on the book at tick t reaches the venue at t + d; limit prices and sizes are fixed
+    at decision;
+  - the resting order being replaced or cancelled stays live, and can fill at its old price, until the
+    cancel lands;
+  - a passive limit that became marketable meanwhile takes liquidity only up to its own price; the rest
+    rests;
+  - an amend for an order that filled meanwhile is rejected; orders still in flight at the horizon are
+    dropped and the forced sweep finishes;
+  - both policies (TWAP and the re-peg L3) hold instead of sending a new LIMIT / CANCEL_REPLACE while an
+    order is in flight; MARKET orders are always sent; TWAP's slice accounting counts an in-flight slice-end
+    MARKET to the slice that sent it;
+  - d = 0 is bit-identical to the old code: checked against golden episodes recorded from the
+    pre-latency commit (`tests/data/latency_golden.json`, four modes, with and without impact).
+- **Modelling note:** d delays order entry only; fills and market data arrive instantly, so d is closer
+  to a round trip than a one-way delay. A stale order is also already exposed for the whole 100 ms
+  interval in which the price jumps, even at d = 0.
+- **Tests:** 22 in `tests/test_latency.py`, including the stale order filling at its old price mid-flight.
+  Full suite 320 passed, the 4 known failures.
+- **Independent review:** no bias toward either arm and no blockers. It found two semantic gaps (a
+  CANCEL_REPLACE with nothing resting, and the ceiling not re-applied to MARKET on arrival) and two test
+  gaps (identity compared with itself; the key effect untested). All four fixed before the val run.
+- **Pass rule (fixed before any run):** the edge survives latency if B − A < 0 by more than 2
+  day-clustered SE at both d = 1 and d = 2 with impact off.
+- **Results** (B − A in bps; day-clustered SE; both arms with the same latency; `benchmarks/latency_bench.py`,
+  `results/latency_*.json`):
+
+  | Latency | tune, no impact | tune, I1 | **val, no impact** | val, I1 |
+  |---|---|---|---|---|
+  | 0 | −0.23 (0.08) | −0.17 (0.08) | −0.42 (0.12) | −0.30 (0.12) |
+  | 100 ms | −0.22 (0.08) | −0.12 (0.09) | **−0.40 (0.12), 3.3 SE** | −0.25 (0.12), 2.2 SE |
+  | 200 ms | −0.19 (0.08) | −0.09 (0.09) | **−0.36 (0.11), 3.1 SE** | −0.19 (0.11), 1.8 SE |
+  | 500 ms | −0.12 (0.08) | −0.03 (0.09) | −0.32 (0.11), 3.0 SE | −0.15 (0.11), 1.4 SE |
+
+  At latency 0 the system arm reproduces the earlier runs exactly; TWAP is higher by ~0.02 because those
+  runs predate R-020, so the val edge at 0 is −0.42 / −0.30 instead of the recorded −0.40 / −0.28.
+- **Verdict (pre-registered): passes. The edge survives realistic latency in this simulator,** shrinking
+  by about 0.02–0.03 bps per 100 ms of delay without impact. With impact it stays significant at 100 ms
+  (2.2 SE) but not at 200 ms (1.8 SE) or 500 ms.
+  - TWAP is hurt by latency too (its stale slice orders live longer), which is why the gap shrinks slowly.
+  - The system's marketable-on-arrival share rises with d (3% at 100 ms, 10% at 500 ms): re-pegged orders
+    increasingly land on a book that has moved through them.

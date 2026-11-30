@@ -358,6 +358,7 @@ class LOBExecutionEnv(gym.Env):
         mtm_completion_mark: str = "none",
         causal_obs_norm: bool = False,
         impact: dict | None = None,
+        latency_ticks: int = 0,
     ) -> None:
         super().__init__()
         self.data_dir = Path(data_dir)
@@ -494,6 +495,18 @@ class LOBExecutionEnv(gym.Env):
         self._impact_cross_seen: tuple = (None, 0.0)   # (resting order's placement tick, crossing depth seen)
         self._impact_place_shift: tuple = (None, 0)    # (resting order's placement tick, shift it was placed under)
         self._impact_day_stats: dict[str, tuple[float, float]] = {}
+        # T1: order latency. An order (LIMIT, CANCEL_REPLACE, MARKET) decided on the book at tick t
+        # reaches the venue at tick t + latency_ticks: prices are fixed at decision time, the
+        # resting order it replaces stays live (and can fill) until then, and it trades against
+        # the book as it is on arrival. 0 = off: step() runs the original code path unchanged.
+        if isinstance(latency_ticks, bool) or not isinstance(latency_ticks, int) or latency_ticks < 0:
+            raise ValueError(f"latency_ticks must be an int >= 0, got {latency_ticks!r}")
+        if latency_ticks > 0 and self.reward_weights.subtract_twap_baseline:
+            raise ValueError("latency_ticks cannot be combined with subtract_twap_baseline "
+                             "(its TWAP shadow bypasses step() and would ignore latency)")
+        self.latency_ticks = int(latency_ticks)
+        self._pending_orders: list[dict] = []
+        self._latency_stats: dict[str, float] = {}
 
         self._funding_df = self._load_funding_history(Path(funding_rate_dir))
 
@@ -920,6 +933,9 @@ class LOBExecutionEnv(gym.Env):
         self.side = int(self.np_random.choice([-1, 1]))
         self.arrival_price = self._ticks[self._episode_start].mid_price
         self._impact = None
+        self._pending_orders = []
+        self._latency_stats = {"sent": 0, "arrived": 0, "limit_skipped": 0, "replace_rejected": 0,
+                               "marketable_on_arrival_qty": 0.0, "dropped_at_horizon": 0}
         self._impact_cross_seen = (None, 0.0)
         self._impact_place_shift = (None, 0)
         if self.impact_params is not None:   # no RNG use: seed -> episode is unchanged
@@ -1199,6 +1215,139 @@ class LOBExecutionEnv(gym.Env):
             return 1.0
         return float(np.clip((self._tick_idx - self._last_fill_tick_idx) / self.horizon_ticks, 0.0, 1.0))
 
+    # ---- T1 latency ---------------------------------------------------------------------
+    def orders_in_flight(self) -> bool:
+        """True while an order sent earlier has not reached the venue yet (always False at
+        latency 0). Execution policies use it the way a real OMS uses its open-message list."""
+        return bool(self._pending_orders)
+
+    def inflight_market_qty(self) -> float:
+        """Quantity of MARKET orders sent but not yet arrived (0 at latency 0)."""
+        return float(sum(o["qty"] for o in self._pending_orders if o["kind"] == "market"))
+
+    def _make_order(self, order_type: int, price_offset_idx: int, offset: int, size_frac: float,
+                    tick: TickView) -> dict:
+        """Decision-time half of an order under latency: price and size are fixed on the book
+        the policy saw (tick), mirroring _place_limit / _place_limit_bps / the MARKET branch."""
+        arrive = self._tick_idx + self.latency_ticks
+        if order_type == ORDER_TYPE_MARKET:
+            qty = min(size_frac * self.qty_remaining, self.qty_remaining)
+            if self.target_ceiling_band is not None:
+                qty = min(qty, self._ceiling_cap())
+            return {"kind": "market", "qty": max(0.0, qty), "arrive": arrive, "replace": False}
+        # An amend only exists if there is an order to amend when it is sent; otherwise a
+        # CANCEL_REPLACE is a plain placement, exactly as at latency 0.
+        replace = order_type == ORDER_TYPE_CANCEL_REPLACE and self._resting is not None
+        o = {"arrive": arrive, "replace": replace, "qty": 0.0}
+        if self.offset_mode == "bps":
+            offset_bps = self.offset_grid_bps[price_offset_idx]
+            o["size"] = min(size_frac * self.qty_remaining, self.qty_remaining, self._ceiling_cap())
+            dist_ticks = abs(offset_bps) * tick.mid_price / 1e4 / TICK_SIZE
+            if offset_bps > 0:
+                cap_ticks = math.floor(dist_ticks + 1e-9)
+                if self.side == 1:
+                    o["cap"] = (int(round(tick.best_ask / TICK_SIZE)) + cap_ticks) * TICK_SIZE
+                else:
+                    o["cap"] = (int(round(tick.best_bid / TICK_SIZE)) - cap_ticks) * TICK_SIZE
+                o["kind"] = "ioc"
+                return o
+            back = math.ceil(dist_ticks - 1e-9)
+            if self.side == 1:
+                o["price"], o["book_side"] = round((int(round(tick.best_bid / TICK_SIZE)) - back) * TICK_SIZE, 1), "bid"
+            else:
+                o["price"], o["book_side"] = round((int(round(tick.best_ask / TICK_SIZE)) + back) * TICK_SIZE, 1), "ask"
+            o["kind"] = "passive"
+            return o
+        size = min(size_frac * self.qty_remaining, self.qty_remaining)
+        if self.target_ceiling_band is not None:
+            size = min(size, self._ceiling_cap())
+        o["size"] = size
+        if self.side == 1:
+            price, book_side, crossed = round(tick.best_bid + offset * TICK_SIZE, 1), "bid", None
+            crossed = price >= tick.best_ask
+        else:
+            price, book_side = round(tick.best_ask - offset * TICK_SIZE, 1), "ask"
+            crossed = price <= tick.best_bid
+        # tick mode: a price that already crossed when decided keeps its unlimited-sweep meaning
+        o.update(kind="sweep" if crossed else "passive", price=price, book_side=book_side)
+        return o
+
+    def _teardown_resting(self, flags: dict, via: str) -> None:
+        flags[via] = True
+        flags["q_ahead"] = self._resting.q_ahead
+        flags["q_level"] = self._resting.q_ahead + self._resting.own_qty_remaining
+        self._resting = None
+        self._resting_price = None
+        self._resting_side = None
+
+    def _apply_arrival(self, o: dict, tick: TickView, flags: dict) -> list[dict]:
+        """Arrival-time half: the order reaches the venue and meets the CURRENT book (tick)."""
+        st = self._latency_stats
+        st["arrived"] += 1
+        opp_p, opp_s = (tick.ask_prices, tick.ask_sizes) if self.side == 1 else (tick.bid_prices, tick.bid_sizes)
+        if o["kind"] == "market":
+            if self._resting is not None:
+                self._teardown_resting(flags, "market")
+            qty = min(o["qty"], self.qty_remaining)
+            if self.target_ceiling_band is not None:
+                qty = min(qty, self._ceiling_cap())
+            if qty <= 0:
+                return []
+            level_fills, unfilled = walk_market_fill(qty, opp_p, opp_s)
+            self.qty_remaining = max(0.0, self.qty_remaining - (qty - unfilled))
+            return [{"price": p, "qty": q, "is_maker": False} for p, q in level_fills]
+        if o["replace"]:
+            if self._resting is None:
+                st["replace_rejected"] += 1     # the order it amends is gone (filled): amend rejected
+                return []
+            self._teardown_resting(flags, "replace")
+        elif self._resting is not None:
+            st["limit_skipped"] += 1            # same rule as latency 0: LIMIT is ignored while resting
+            return []
+        size = min(o["size"], self.qty_remaining)
+        if self.offset_mode == "bps":
+            size = min(size, self._ceiling_cap())
+        elif self.target_ceiling_band is not None:
+            size = min(size, self._ceiling_cap())
+        if size <= 0:
+            return []
+        if o["kind"] == "sweep":
+            level_fills, unfilled = walk_market_fill(size, opp_p, opp_s)
+            self.qty_remaining = max(0.0, self.qty_remaining - (size - unfilled))
+            return [{"price": p, "qty": q, "is_maker": False} for p, q in level_fills]
+        if o["kind"] == "ioc":
+            ok = opp_p <= o["cap"] + TICK_SIZE / 2 if self.side == 1 else opp_p >= o["cap"] - TICK_SIZE / 2
+            level_fills, unfilled = walk_market_fill(size, opp_p[ok], opp_s[ok])
+            self.qty_remaining = max(0.0, self.qty_remaining - (size - unfilled))
+            return [{"price": p, "qty": q, "is_maker": False} for p, q in level_fills]
+        # passive limit priced on the decision book. If the market moved through it meanwhile, it
+        # is marketable on arrival: it takes opposing liquidity up to its own price (at those
+        # levels' prices) and only the remainder rests -- what a real venue does.
+        price, side = o["price"], o["book_side"]
+        fills = []
+        ok = opp_p <= price + TICK_SIZE / 2 if self.side == 1 else opp_p >= price - TICK_SIZE / 2
+        if np.any(ok):
+            level_fills, unfilled = walk_market_fill(size, opp_p[ok], opp_s[ok])
+            taken = size - unfilled
+            self.qty_remaining = max(0.0, self.qty_remaining - taken)
+            st["marketable_on_arrival_qty"] += taken
+            fills = [{"price": p, "qty": q, "is_maker": False} for p, q in level_fills]
+            size = unfilled
+            if size <= 1e-12:
+                return fills
+        q_ahead = tick.qty_at_price(price, side)
+        self._resting_oov_pending = False
+        if self.offset_mode == "bps" and q_ahead == 0.0 and self._beyond_visible(tick, price, side):
+            sizes = tick.bid_sizes if side == "bid" else tick.ask_sizes
+            q_ahead = float(np.median(sizes)) if len(sizes) else 0.0
+            self._oov_seeded_placements += 1
+            self._resting_oov_pending = True
+        self._resting = QueueState(q_ahead=q_ahead, own_qty_remaining=size)
+        self._resting_price = price
+        self._resting_side = side
+        self._resting_placed_tick_idx = self._tick_idx
+        return fills
+
     def _ticks_since_placement_norm(self) -> float:
         """Part A (docs/reports/phase3_l3_baseline_milestone.md): reward-internal
         only, NOT part of the 42-dim observation vector -- feeds only the new
@@ -1346,6 +1495,8 @@ class LOBExecutionEnv(gym.Env):
             "oov_seeded_placements": getattr(self, "_oov_seeded_placements", 0),
             "impact_shift_ticks": (self._impact.shift_ticks(self._ticks[self._tick_idx].ts)
                                    if getattr(self, "_impact", None) is not None else 0),
+            "latency_ticks": getattr(self, "latency_ticks", 0),
+            "latency_stats": dict(getattr(self, "_latency_stats", {}) or {}),
         }
 
     def _estimate_trade_volume(self, prev_idx: int, curr_idx: int, price: float, side: str) -> tuple[float, float]:
@@ -1679,50 +1830,65 @@ class LOBExecutionEnv(gym.Env):
         offset = price_offset_idx - 5
         size_frac = SIZE_FRACTIONS[size_frac_idx]
 
-        # Teardown is identical for both actions (resting state cleared, queue
-        # state captured for the reward). They are split into two handlers
-        # purely so the reward can charge them differently: MARKET pays the
-        # full -beta - gamma*queue_ratio, CANCEL_AND_REPLACE pays only the
-        # queue-weighted part. See step_reward()'s r_queue block.
-        if order_type == ORDER_TYPE_MARKET and self._resting is not None:
-            canceled_via_market = True
-            queue_ahead_at_cancel = self._resting.q_ahead
-            queue_at_level = self._resting.q_ahead + self._resting.own_qty_remaining
-            self._resting = None
-            self._resting_price = None
-            self._resting_side = None
-        elif order_type == ORDER_TYPE_CANCEL_REPLACE and self._resting is not None:
-            canceled_via_replace = True
-            queue_ahead_at_cancel = self._resting.q_ahead
-            queue_at_level = self._resting.q_ahead + self._resting.own_qty_remaining
-            self._resting = None
-            self._resting_price = None
-            self._resting_side = None
+        if self.latency_ticks > 0:
+            # T1: orders sent latency_ticks ago reach the venue now (FIFO), after the resting
+            # order has had this interval to fill; this tick's decision is queued.
+            flags = {"market": False, "replace": False, "q_ahead": None, "q_level": None}
+            due = [o for o in self._pending_orders if o["arrive"] <= self._tick_idx]
+            if due:
+                self._pending_orders = [o for o in self._pending_orders if o["arrive"] > self._tick_idx]
+                for o in due:
+                    step_fills.extend(self._apply_arrival(o, tick_before, flags))
+            if order_type != ORDER_TYPE_HOLD:
+                self._pending_orders.append(self._make_order(order_type, price_offset_idx, offset, size_frac, tick_before))
+                self._latency_stats["sent"] += 1
+            canceled_via_market, canceled_via_replace = flags["market"], flags["replace"]
+            queue_ahead_at_cancel, queue_at_level = flags["q_ahead"], flags["q_level"]
+        else:
+            # Teardown is identical for both actions (resting state cleared, queue
+            # state captured for the reward). They are split into two handlers
+            # purely so the reward can charge them differently: MARKET pays the
+            # full -beta - gamma*queue_ratio, CANCEL_AND_REPLACE pays only the
+            # queue-weighted part. See step_reward()'s r_queue block.
+            if order_type == ORDER_TYPE_MARKET and self._resting is not None:
+                canceled_via_market = True
+                queue_ahead_at_cancel = self._resting.q_ahead
+                queue_at_level = self._resting.q_ahead + self._resting.own_qty_remaining
+                self._resting = None
+                self._resting_price = None
+                self._resting_side = None
+            elif order_type == ORDER_TYPE_CANCEL_REPLACE and self._resting is not None:
+                canceled_via_replace = True
+                queue_ahead_at_cancel = self._resting.q_ahead
+                queue_at_level = self._resting.q_ahead + self._resting.own_qty_remaining
+                self._resting = None
+                self._resting_price = None
+                self._resting_side = None
 
-        if order_type == ORDER_TYPE_MARKET:
-            mkt_qty = min(size_frac * self.qty_remaining, self.qty_remaining)
-            if self.target_ceiling_band is not None:  # D1
-                mkt_qty = min(mkt_qty, self._ceiling_cap())
-            if mkt_qty > 0:
-                book_prices, book_sizes = (
-                    (tick_before.ask_prices, tick_before.ask_sizes) if self.side == 1
-                    else (tick_before.bid_prices, tick_before.bid_sizes)
-                )
-                level_fills, qty_unfilled = walk_market_fill(mkt_qty, book_prices, book_sizes)
-                for level_price, level_qty in level_fills:
-                    step_fills.append({"price": level_price, "qty": level_qty, "is_maker": False})
-                filled_qty = mkt_qty - qty_unfilled
-                self.qty_remaining = max(0.0, self.qty_remaining - filled_qty)
-        elif order_type in (ORDER_TYPE_LIMIT, ORDER_TYPE_CANCEL_REPLACE):
-            if self._resting is None and self.qty_remaining > 0:
-                # Normally [] (a resting order was created); non-empty only when the
-                # requested price crossed the opposing side and _place_limit() routed
-                # it through walk_market_fill() instead -- see _place_limit().
-                if self.offset_mode == "bps":  # D7
-                    step_fills.extend(self._place_limit_bps(tick_before, self.offset_grid_bps[price_offset_idx], size_frac))
-                else:
-                    step_fills.extend(self._place_limit(tick_before, offset, size_frac))
-        # HOLD (order_type == 0): nothing further.
+            if order_type == ORDER_TYPE_MARKET:
+                mkt_qty = min(size_frac * self.qty_remaining, self.qty_remaining)
+                if self.target_ceiling_band is not None:  # D1
+                    mkt_qty = min(mkt_qty, self._ceiling_cap())
+                if mkt_qty > 0:
+                    book_prices, book_sizes = (
+                        (tick_before.ask_prices, tick_before.ask_sizes) if self.side == 1
+                        else (tick_before.bid_prices, tick_before.bid_sizes)
+                    )
+                    level_fills, qty_unfilled = walk_market_fill(mkt_qty, book_prices, book_sizes)
+                    for level_price, level_qty in level_fills:
+                        step_fills.append({"price": level_price, "qty": level_qty, "is_maker": False})
+                    filled_qty = mkt_qty - qty_unfilled
+                    self.qty_remaining = max(0.0, self.qty_remaining - filled_qty)
+            elif order_type in (ORDER_TYPE_LIMIT, ORDER_TYPE_CANCEL_REPLACE):
+                if self._resting is None and self.qty_remaining > 0:
+                    # Normally [] (a resting order was created); non-empty only when the
+                    # requested price crossed the opposing side and _place_limit() routed
+                    # it through walk_market_fill() instead -- see _place_limit().
+                    if self.offset_mode == "bps":  # D7
+                        step_fills.extend(self._place_limit_bps(tick_before, self.offset_grid_bps[price_offset_idx], size_frac))
+                    else:
+                        step_fills.extend(self._place_limit(tick_before, offset, size_frac))
+            # HOLD (order_type == 0): nothing further.
 
         if step_fills:
             self._last_fill_tick_idx = self._tick_idx
@@ -1763,6 +1929,9 @@ class LOBExecutionEnv(gym.Env):
             # terminal IS is marked on), so leftover pays spread and depth, not mid.
             forced, beyond = self._sweep_fills(self._view(self._tick_idx), self.side, self.qty_remaining)
             self._forced_complete_qty = self.qty_remaining
+            if self._pending_orders:   # T1: orders still in flight never arrive; the sweep takes all
+                self._latency_stats["dropped_at_horizon"] += len(self._pending_orders)
+                self._pending_orders = []
             self._forced_beyond_depth_qty = beyond
             self.qty_remaining = 0.0
             self._resting = None

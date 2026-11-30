@@ -54,7 +54,9 @@ class TWAPPolicy:
 
         if slice_idx != self._current_slice:
             self._current_slice = slice_idx
-            self._qty_remaining_at_slice_start = env.qty_remaining
+            # T1: a slice-end MARKET still in flight belongs to the previous slice.
+            inflight = env.inflight_market_qty() if hasattr(env, "inflight_market_qty") else 0.0
+            self._qty_remaining_at_slice_start = env.qty_remaining - inflight
 
         slice_target = env.qty_total / self.n_slices
         filled_this_slice = self._qty_remaining_at_slice_start - env.qty_remaining
@@ -69,8 +71,8 @@ class TWAPPolicy:
 
         if is_last_tick_of_slice:
             return np.array([ORDER_TYPE_MARKET, 5, size_idx])  # force this slice's completion
-        if env._resting is not None:
-            return np.array([ORDER_TYPE_HOLD, 5, 0])  # already resting, let it work
+        if env._resting is not None or (hasattr(env, "orders_in_flight") and env.orders_in_flight()):
+            return np.array([ORDER_TYPE_HOLD, 5, 0])  # already resting (or an order in flight), let it work
         return np.array([ORDER_TYPE_LIMIT, 5, size_idx])  # offset idx 5 -> offset 0, post at touch
 
 
