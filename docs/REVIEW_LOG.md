@@ -774,3 +774,22 @@ choices, the weights it uses, and the upstream fill-simulation signals (`_estima
   (impact off) and from -0.153 to -0.166 (I1). That is about 0.1 SE. Val was not re-run: the
   recorded val numbers (-0.40 off, -0.28 under I1) are slightly conservative for the system.
 - **Date found:** 2026-11-28
+
+## R-021 · The re-peg edge was described backwards: it is stale-quote avoidance, and latency-sensitive
+
+- **Status:** confirmed (2026-11-30, T3 analysis on tune and val, exploratory). Docs corrected; the
+  latency test (T1) is the open consequence.
+- **Where:** the explanation of the edge in `README.md`, the beginner report and REVIEW_PLAN's re-peg
+  entries ("TWAP leaves its order stranded when price moves away and later pays the taker top-up").
+- **What we saw:** splitting the recorded paired B − A by the price drift inside each episode:
+  - price moved our way: −1.42 (tune) / −1.88 (val) bps, the system much cheaper;
+  - flat: ≈ 0;
+  - price moved against us: +0.81 / +0.87, the system *more expensive*.
+  A fill-level replay on tune shows why: in favourable drift TWAP's resting order keeps trading at
+  the old price (a stale quote), while the re-peg order follows the market. In adverse drift the
+  re-peg order chases the price and TWAP's stranded order still fills on dips.
+- **Effect:** the result itself is unchanged; its explanation and its risk profile change. Real stale
+  quotes are picked off within milliseconds, so the winning half of the edge depends on reacting
+  faster than other traders. Our simulator reacts at the next 100 ms snapshot with zero latency.
+- **Fix:** explanation corrected; quantify with T1 (order and cancel latency) before relying on the edge.
+- **Date found:** 2026-11-30

@@ -21,8 +21,10 @@ execution stack beat TWAP once fills, fees and market impact are modelled honest
   **0.40 bps** (95% CI 0.18–0.64) in the replay simulator, and by **0.28 bps** (95% CI 0.07–0.52)
   once our own market impact is modelled. That is about 8% of TWAP's cost before impact.
 - **Where the edge comes from.** Not from prediction. The executor keeps its limit order at the
-  touch (it *re-pegs* when the price moves away), so it fills passively more often and crosses the
-  spread less. TWAP leaves its order stranded and pays to catch up.
+  touch (it *re-pegs* whenever the touch moves). When the price moves in our favour, TWAP's old order
+  is still filled at the stale price and gives the move away; the re-pegged order captures it. When the
+  price moves against us, re-pegging chases and costs a little. The net is positive, but it depends on
+  reacting fast, so order latency is the next thing to test.
 - **What did not work.** Reinforcement learning. The trained RL executors and the trained SAC
   strategist all did worse than this simple rule. The repository documents why, with evidence.
 - **How much to trust it.** Pre-registered pass rules, a val split that each evaluation touches
@@ -85,9 +87,21 @@ The architecture is hierarchical: each layer runs on its own clock. After the ex
 </p>
 
 In this typical episode (a sell, chosen by a fixed rule: the paired difference closest to the
-median), the price rises. TWAP's resting orders stay at the old price and wait. The system moves
-its order to the new touch, so it keeps filling passively at better prices. Near the deadline,
-TWAP has to sweep a larger remainder with market orders.
+median), the price rises, which is good for a seller. TWAP's resting order stays at the old, lower
+price and keeps getting filled there: a stale quote that gives the favourable move away. The system
+moves its order up with the touch and sells at the better prices.
+
+Splitting all episodes by how the price moved during the order shows that this is the whole story:
+
+<p align="center">
+  <img src="docs/figures/edge_by_drift.png" alt="System minus TWAP by price drift during the order" width="760">
+</p>
+
+The system wins big when the price moves our way and loses some when it moves against us (it chases
+the price while TWAP's stranded order still catches the dips). The winning half relies on moving the
+order before anyone trades against the stale price. Our simulator reacts at the next 100 ms snapshot
+with zero delay; real markets pick off stale quotes within milliseconds. **Latency is therefore the
+biggest open risk to the edge** ([R-021](docs/REVIEW_LOG.md)).
 
 ## Results
 
@@ -187,7 +201,8 @@ stay at the touch.
   calibrated but uncertain, and it decides whether the edge is about 0.15 or about 0.8 bps. Only
   live or paper orders can settle that.
 - Re-pegging assumes zero latency and joining the back of the visible queue instantly. That is
-  optimistic against real competition for queue position.
+  optimistic against real competition for queue position, and the edge comes mostly from moving stale
+  orders in time (R-021), which is exactly what latency hurts. Not yet tested.
 - There is one instrument and one venue, and the val period covers 18 days in summer 2025.
 
 ## Reproduce

@@ -985,3 +985,57 @@ Fix design as originally written:
   - **Honest summary:** the system beats TWAP by ~0.15–0.8 bps depending on how impact really works. The main, conservative case is −0.28 ± 0.12.
 - **Files:** `src/envs/market_impact.py`; `src/envs/lob_execution_env.py` (`_view`, `_hist_price`, `_impact_reconcile`); `src/envs/env_config.py`; `src/agents/scripted_l3.py` (stranded check reads the impacted book); `tests/test_market_impact.py` (12 tests); `configs/system_v1_impact.yaml` (I1). Scripts: `/tmp/review_checks/impact/calibrate.py`, `impact_bench.py`; outputs `calib.json`, `tune300.json`, `val500.json`.
 
+**Next-step analyses T4 and T3 (2026-11-30; no new val runs, nothing selected).** From the external
+next-step proposal (T1–T14). Scripts in `benchmarks/` (`t4_moves.py`, `t3_regime.py`,
+`t3_mechanism.py`), outputs in `results/regime_*.json`.
+- **T4, how big are mid moves?** Train days only (121 days, every 3rd, 2024-04-18…2025-05-30), 10 s grid.
+  Fee gap 3.5 bps; median spread 0.014 bps.
+
+  | Horizon | mean abs move | median | p90 | share > 3.5 bps | perfect-oracle value | break-even hit rate p* |
+  |---|---|---|---|---|---|---|
+  | 5 s | 1.13 | 0.56 | 3.01 | 7% | 0.08 | > 1 (impossible) |
+  | 30 s | 3.25 | 2.08 | 7.47 | 32% | 0.60 | 1.04 (impossible) |
+  | 60 s | 4.69 | 3.08 | 10.55 | 45% | 1.14 | 0.87 |
+  | 300 s | 10.50 | 7.04 | 23.21 | 72% | 3.75 | 0.67 |
+
+  - p* = 0.5·(1 + 3.5/E|m|) is the hit rate a "cross early on a direction call" rule needs on an
+    average move (D8's formula). Perfect-oracle value = 0.5·E[(|m| − 3.5)+] per unit moved: crossing only
+    before adverse moves larger than the gap.
+  - **Reading:** the honest signal (corr 0.147 at 30 s, 0.114 at 50 s) implies a hit rate of about
+    0.55 (Gaussian: p = 0.5 + asin(ρ)/π). At 30 s even a perfect direction call loses on an average move;
+    at 300 s it needs p ≈ 0.67, i.e. corr ≈ 0.5. This replaces the illustrative "4 bps" in D8 and
+    sets the bar for T5.
+- **T3, where does the edge come from?** Each benchmark episode re-created with `env.reset(seed)` only
+  (day matches the recorded results on all 800 seeds); the recorded paired B − A split into terciles
+  within each split. Exploratory. Day-clustered SE in brackets.
+
+  | Split, impact | Price moved our way | Flat | Price moved against us | High window volatility | Low window volatility |
+  |---|---|---|---|---|---|
+  | tune I0 (n 300) | −1.42 (0.13) | −0.03 (0.07) | +0.81 (0.08) | −0.57 (0.22) | +0.05 (0.09) |
+  | tune I1 | −1.31 (0.13) | −0.00 (0.08) | +0.85 (0.10) | −0.46 (0.23) | +0.02 (0.09) |
+  | val I0 (n 500) | −1.88 (0.17) | −0.19 (0.08) | +0.87 (0.15) | −0.90 (0.25) | −0.10 (0.07) |
+  | val I1 | −1.71 (0.16) | −0.09 (0.07) | +0.95 (0.13) | −0.69 (0.24) | −0.01 (0.06) |
+
+  Order size and side show no consistent pattern; high-volatility days favour the system on val
+  (−0.86) more than on tune (−0.31).
+- **Mechanism check** (tune, impact off, current code; every fill logged with the mid at its step).
+  Per-unit "maker cost" = side·(fill − mid)/mid over passive fills (> 0 = our resting order traded
+  through a moved market). The TWAP arm differs from the recorded tune run on 50 seeds only because
+  that run predates the R-020 fix (mean +0.015 bps); the system arm matches exactly.
+
+  | Drift tercile | TWAP IS | System IS | maker share A / B | taker share A / B | maker cost A / B |
+  |---|---|---|---|---|---|
+  | our way | 1.39 | −0.02 | 0.56 / 0.62 | 0.44 / 0.38 | 1.11 / 0.88 |
+  | flat | 5.37 | 5.34 | 0.30 / 0.33 | 0.68 / 0.67 | 0.81 / 0.69 |
+  | against us | 7.99 | 8.75 | 0.38 / 0.51 | 0.61 / 0.49 | 1.00 / 0.88 |
+
+- **Reading (R-021):** the edge is not "TWAP's order is stranded and pays to catch up". It is
+  **stale-quote avoidance**. When the price moves our way, TWAP's resting order stays at the old
+  price and is filled there, giving the favourable move away; the re-peg order moves with the market
+  and captures it (≈ −1.4 to −1.9 bps). When the price moves against us, re-pegging chases it and costs
+  ≈ +0.8 to +0.9 bps against TWAP, whose stranded order still catches the dips. Net: −0.2 (tune) to
+  −0.4 (val).
+  - **Consequence for T1:** in a real market a stale order is picked off within milliseconds, faster
+    than our 100 ms reaction, so latency attacks exactly the part of the edge that wins. T1 stays first,
+    and its design must model the old order staying live (and fillable) until a cancel arrives.
+  - README, report and REVIEW_LOG updated (R-021).

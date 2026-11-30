@@ -271,6 +271,35 @@ def fig_episode(sys_rows):
     save(fig, "example_episode.png")
 
 
+def fig_drift():
+    """System - TWAP by the price drift inside each episode (T3, results/regime_t3.json)."""
+    t3 = json.load(open("results/regime_t3.json"))
+    names = ["Price moved our way", "Flat", "Price moved against us"]
+    fig, ax = plt.subplots(figsize=(8.5, 3.2))
+    x = np.arange(3)
+    for k, (split, col, lab) in enumerate([("tune", "#9dc0ea", "Tune days (n = 300)"), ("val", BLUE, "Val days (n = 500)")]):
+        g = t3[split]["groups"]["I0"]["drift_adv"]
+        vals = [r["mean"] for r in g]
+        err = [1.96 * r["se"] for r in g]
+        xs = x + (k - 0.5) * 0.36
+        ax.bar(xs, vals, width=0.34, color=col, label=lab, zorder=2)
+        ax.errorbar(xs, vals, yerr=err, fmt="none", ecolor=INK, elinewidth=1.1, capsize=3, zorder=3)
+        for xi, v, e in zip(xs, vals, err):
+            ax.text(xi + 0.03, v + (e + 0.06 if v >= 0 else -e - 0.06), f"{v:+.2f}".replace("-", "\u2212"), ha="center",
+                    va="bottom" if v >= 0 else "top", fontsize=9.5)
+    ax.axhline(0, color=INK2, lw=1)
+    ax.set_xticks(x, names)
+    ax.tick_params(axis="x", length=0)
+    ax.set_ylim(-2.6, 1.6)
+    ax.yaxis.grid(True, zorder=0)
+    ax.set_ylabel("bps")
+    ax.legend(loc="upper left", fontsize=9.5)
+    ax.set_title("Our system \u2212 TWAP, split by how the price moved during the order")
+    ax.text(0.0, -0.2, "Terciles of side \u00d7 price change over the 5 minutes; no market impact; 95% day-clustered CI. "
+            "Below 0 = system cheaper.", transform=ax.transAxes, color=INK2, fontsize=9)
+    save(fig, "edge_by_drift.png")
+
+
 def main():
     sys_rows = json.load(open(SYS))["rows"]
     imp_rows = json.load(open(IMP))["rows"]
@@ -279,6 +308,7 @@ def main():
     fig_impact(imp_rows)
     fig_costs(imp_rows)
     fig_days(sys_rows)
+    fig_drift()
     if "--episode" in sys.argv:
         fig_episode(sys_rows)
 
