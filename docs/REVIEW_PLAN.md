@@ -1149,3 +1149,38 @@ and fixed before running (selection and evaluation on disjoint seeds; decision r
     waits for such a signal.
   - **Next:** T14 (1-hour orders with a VWAP baseline), where the strategist has a schedule to follow, not a
     price to predict.
+
+**Signal horizon and market regime (2026-11-30; train-split days only; `benchmarks/signal_horizon_regime.py`,
+`results/signal_horizon_regime.json`).** Question from the T5 discussion: should the prediction horizon adapt to
+market conditions (e.g. 5 min in one market, 30 s in another)? That only helps if the honest signal is much
+better at some horizon in some condition. Checked directly, with the rule fixed and committed (e7f6326) before
+the run.
+- **Design:** the same 14 leak-free features as the honest-signal lab, whole days, a sample every 5 s.
+  FIT = train days Feb–May 2025 (100), CHECK = train days Jun 1–Jul 15 (43); val/test never read. Horizons
+  5 s … 5 min. Causal conditions: realised vol, traded volume, touch depth, |5-min trend| (terciles, edges
+  from FIT) and UTC hour (4 buckets): 96 cells. Signals: one global linear model per horizon, a per-cell refit
+  (the "adaptive" version, judged out of sample), and queue imbalance alone.
+- **Pass rule (all five):** CHECK corr ≥ 0.30; day-clustered 95% lower bound ≥ 0.20; FIT corr ≥ 0.25; positive
+  on ≥ 80% of CHECK days; ≥ 20 days and ≥ 10% of samples in the cell. Two placebos (targets rolled by half a
+  day and by 30 min) must not pass anything. Rule 5 was added after a one-day smoke run on FIT days showed a
+  placebo reaching 0.59 on 57 samples; an independent review found no leakage and the same small-cell gap.
+- **Results (CHECK days, corr with the future move):**
+
+  | Horizon | All conditions | Calm (low vol) | Mid vol | Volatile (high vol) | Best of 16 cells |
+  |---|---|---|---|---|---|
+  | 5 s | 0.255 | 0.322 | 0.307 | 0.195 | 0.329 (vol low, refit) |
+  | 10 s | 0.220 | 0.311 | 0.248 | 0.140 | 0.315 (vol low, refit) |
+  | 30 s | 0.152 | 0.235 | 0.149 | 0.088 | 0.236 (vol low, refit) |
+  | 60 s | 0.111 | 0.179 | 0.102 | 0.058 | 0.179 (vol low) |
+  | 2 min | 0.077 | 0.124 | 0.071 | 0.036 | 0.124 (vol low) |
+  | 5 min | 0.048 | 0.078 | 0.040 | 0.022 | 0.078 (vol low) |
+
+  (High-vol tercile holds 13% of CHECK samples, since the tune days are calmer than FIT. Full per-cell table
+  in the JSON.) The signal fades fast (about half its strength by 30 s) and is strongest
+  in calm, quiet markets, i.e. in high volatility it is drowned by noise. A per-regime refit adds nothing over
+  the global model (0.236 vs 0.235 at 30 s): a regime-specific model would only fit noise. Placebos: best 0.012
+  (half day) and 0.064 (30 min), nothing passes.
+- **Decision (pre-registered): close the adaptive-horizon idea.** No cell at 30 s or longer passes (best 0.24 at
+  30 s in calm markets, vs 0.30 for the rule and ≈ 0.45 that T5 says tactics need). Only 5–10 s cells pass,
+  report-only: those moves (≈ 1–2 bps) are smaller than the fee gap, and short-horizon passive placement is
+  what the re-peg executor already exploits. The "flexible time" idea moves to T14 as a volume clock.

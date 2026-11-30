@@ -224,6 +224,17 @@ honest features reach at 30 s. Slowing down or speeding up the whole order (the 
 lower correlations, but only meaningfully (≈ 0.25 bps) at about 0.45 over 5 minutes. That is why the
 learned strategist could not help: there is no signal of that quality in the data it sees.
 
+Could the horizon adapt to the market instead (say, 5 minutes in one regime, 30 s in another)? We measured our
+honest signal at every horizon from 5 s to 5 min, split by volatility, volume, depth, trend and time of day,
+with the pass rule fixed before the run:
+
+<p align="center">
+  <img src="docs/figures/signal_decay.png" alt="Honest signal correlation by horizon and market regime" width="720">
+</p>
+
+The signal fades within seconds and is best in calm markets, but no regime lifts it anywhere near the level
+execution needs at 30 s or longer, and a separate model per regime adds nothing. So the horizon stays simple.
+
 ## What did not work, and why
 
 | Attempt | Outcome |

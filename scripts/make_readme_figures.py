@@ -392,6 +392,43 @@ def fig_signal():
     save(fig, "edge_vs_signal.png")
 
 
+def fig_decay():
+    """Honest signal correlation vs horizon, overall and by volatility regime (results/signal_horizon_regime.json)."""
+    r = json.load(open("results/signal_horizon_regime.json"))["real"]
+    hz = [("5s", 5), ("10s", 10), ("30s", 30), ("60s", 60), ("2min", 120), ("5min", 300)]
+    x = np.array([s for _, s in hz])
+    fig, ax = plt.subplots(figsize=(8.5, 3.6))
+    ax.axvspan(4, 20, color=GRID, alpha=0.6, linewidth=0)
+    ax.text(5.2, 0.42, "moves smaller than\nthe fee gap", fontsize=9, color=INK2, va="top")
+    for key, col, lab in (("all", INK, "All conditions"), ("vol:low", BLUE, "Calm market (low volatility)"),
+                          ("vol:high", ORANGE, "Volatile market (high volatility)")):
+        if key == "all":
+            st = [r["all"][h]["global"] for h, _ in hz]
+        else:
+            st = [r["cells"][f"{h}|{key}"]["global"] for h, _ in hz]
+        y = np.array([s["corr"] for s in st])
+        lo, hi = np.array([s["lo"] for s in st]), np.array([s["hi"] for s in st])
+        ax.fill_between(x, lo, hi, color=col, alpha=0.15, linewidth=0)
+        ax.plot(x, y, color=col, lw=2, marker="o", ms=5, label=lab)
+    ax.axhline(0.30, color=INK2, lw=1, ls="--")
+    ax.text(330, 0.305, "pass bar 0.30", fontsize=9, color=INK2, va="bottom")
+    ax.axhline(0.45, color=INK2, lw=1, ls=":")
+    ax.text(330, 0.455, "tactics need ~0.45", fontsize=9, color=INK2, va="bottom")
+    ax.set_xscale("log")
+    ax.set_xticks(x)
+    ax.set_xticklabels(["5 s", "10 s", "30 s", "60 s", "2 min", "5 min"])
+    ax.set_xlim(4, 900)
+    ax.set_ylim(0, 0.5)
+    ax.set_xlabel("Prediction horizon")
+    ax.set_ylabel("Correlation with real move")
+    ax.yaxis.grid(True, zorder=0)
+    ax.legend(loc="upper right", fontsize=9.5, bbox_to_anchor=(0.80, 1.0))
+    ax.set_title("Our honest order-book signal fades within seconds, in every market regime")
+    ax.text(0.0, -0.3, "Check days Jun 1 - Jul 15 2025 (model fit on Feb-May); 95% day-clustered CI. "
+            "Leak-free features only.", transform=ax.transAxes, color=INK2, fontsize=9)
+    save(fig, "signal_decay.png")
+
+
 def main():
     sys_rows = json.load(open(SYS))["rows"]
     imp_rows = json.load(open(IMP))["rows"]
@@ -404,6 +441,7 @@ def main():
     fig_latency()
     fig_fees()
     fig_signal()
+    fig_decay()
     if "--episode" in sys.argv:
         fig_episode(sys_rows)
 
