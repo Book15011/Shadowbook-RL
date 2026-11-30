@@ -359,6 +359,39 @@ def fig_fees():
     save(fig, "edge_vs_fee_gap.png")
 
 
+def fig_signal():
+    """Gain over the plain system vs measured signal correlation (T5, results/t5_eval.json)."""
+    ev = json.load(open("results/t5_eval.json"))["stats_off"]
+    corr = json.load(open("results/t5_corr.json"))
+    fig, ax = plt.subplots(figsize=(8.5, 3.4))
+    for fam, h, col, lab in (("L3", 30, BLUE, "Execution tactics (30 s signal)"),
+                             ("L2", 300, ORANGE, "Pacing the whole order (5 min signal)")):
+        pts = []
+        for name, v in ev.items():
+            if not name.startswith(fam + "_"):
+                continue
+            rho = float(name.split("_")[2 if fam == "L3" else 1][1:])
+            if rho == 0.0:
+                continue
+            pts.append((corr[f"{h}|{rho}"], v["mean"], 1.96 * v["se"]))
+        pts.sort()
+        x, y, e = (np.array(a) for a in zip(*pts))
+        ax.fill_between(x, y - e, y + e, color=col, alpha=0.15, linewidth=0)
+        ax.plot(x, y, color=col, lw=2, marker="o", ms=6, label=lab)
+    ax.axhline(0, color=INK2, lw=1)
+    ax.axvline(0.15, color=INK2, lw=1, ls=":")
+    ax.text(0.16, -1.55, "our honest signal\n(corr 0.15 at 30 s)", fontsize=9, color=INK2, va="bottom")
+    ax.set_xlabel("Correlation of the signal with the real future move")
+    ax.set_ylabel("bps vs plain system")
+    ax.set_xlim(0, 1.0)
+    ax.yaxis.grid(True, zorder=0)
+    ax.legend(loc="lower left", fontsize=9.5)
+    ax.set_title("What a price signal of a given quality would be worth (below 0 = cheaper)")
+    ax.text(0.0, -0.3, "Tune days, n = 300 fresh episodes, no impact; synthetic signal from the real future move; "
+            "95% day-clustered CI.", transform=ax.transAxes, color=INK2, fontsize=9)
+    save(fig, "edge_vs_signal.png")
+
+
 def main():
     sys_rows = json.load(open(SYS))["rows"]
     imp_rows = json.load(open(IMP))["rows"]
@@ -370,6 +403,7 @@ def main():
     fig_drift()
     fig_latency()
     fig_fees()
+    fig_signal()
     if "--episode" in sys.argv:
         fig_episode(sys_rows)
 

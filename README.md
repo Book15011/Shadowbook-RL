@@ -209,6 +209,21 @@ fills move the price less than market orders do, or if impact fades.
   - **Look-ahead leak (R-019).** A feature normaliser leaked future information. It was caught
     and fixed, and it erased an apparent edge.
 
+### How good would a price signal need to be?
+
+We gave the system a synthetic signal built from the *real* future price move plus noise, at a chosen
+correlation, and asked how much simple rules gain over the plain system (tune days only; the test reads the
+future on purpose):
+
+<p align="center">
+  <img src="docs/figures/edge_vs_signal.png" alt="Gain over the plain system as a function of signal correlation" width="720">
+</p>
+
+Execution tactics gain almost nothing until the correlation reaches about 0.45, far above the 0.15 our
+honest features reach at 30 s. Slowing down or speeding up the whole order (the strategist's lever) pays at
+lower correlations, but only meaningfully (≈ 0.25 bps) at about 0.45 over 5 minutes. That is why the
+learned strategist could not help: there is no signal of that quality in the data it sees.
+
 ## What did not work, and why
 
 | Attempt | Outcome |

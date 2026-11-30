@@ -1108,3 +1108,44 @@ shares sum to 1, B − A depends only on the fee gap (taker − maker): B − A 
   - **Consequence:** the edge needs a meaningful maker/taker fee gap. It survives at a 3 bps gap; with
     impact on it disappears below a gap of about 1–1.7 bps. Traders with a small fee gap (high VIP tiers,
     maker rebates with low taker fees) would see little or no benefit.
+
+**T5, oracle-signal test (2026-11-30; tune days only; `benchmarks/t5_oracle.py`, `results/t5_*.json`).** How
+good would a price signal have to be for signal-driven rules to beat the plain system B? THE SCRIPT READS THE
+FUTURE ON PURPOSE: the signal is the real future mid move plus noise, tuned to correlation ρ. Plan agreed
+and fixed before running (selection and evaluation on disjoint seeds; decision rule below).
+- **Signal:** m = side·(mid(t+h) − mid(t)) (bps, > 0 = adverse), horizon capped at the time left in the episode;
+  s = ρ·m/σ + √(1−ρ²)·ε; forecast m̂ = ρσs. σ = the day's own std of h-moves (a train-day constant gave far
+  too low correlations on the calmer tune days; caught by the smoke check). Measured pooled correlation is
+  ≈ 0.91·ρ (ρ = 0.15 / 0.3 / 0.5 → 0.14 / 0.27 / 0.45; `results/t5_corr.json`), measured the same pooled way
+  as our honest signal's 0.15 at 30 s.
+- **Rules on top of B:** L3 tactics (h = 30 / 60 s, once per 5 s window): *take* (cross early for what the
+  schedule would trade over the next h; the env's target ceiling caps this at target + 5% of the order),
+  *wait* (skip a checkpoint top-up), *both*; θ ∈ {1.75, 3.5, 5.25} bps. L2 pacing (h = 300 s): multiplier
+  clip(1 + k·m̂/σ, 0.5, 2) each window, k ∈ {0.25, 0.5, 1}. ρ = 0 is a noise-only placebo of the size of a
+  ρ = 0.5 forecast.
+- **Independent review before the selection run:** no future leak outside the signal, pairing correct. Fixed:
+  an eval crash (0/0), the placebo (it was exactly 0 and could not act), the take rule (a top-up materiality
+  test stopped it firing) and horizons running past the episode end.
+- **Results** (evaluation seeds 8,400,000+, n = 300, selected variant per ρ minus B, bps, day-clustered SE):
+
+  | Nominal ρ (measured) | L3 tactics, no impact | L2 pacing, no impact | L2 pacing, I1 |
+  |---|---|---|---|
+  | 0 (placebo) | −0.004 (0.009) | **+0.092 (0.024)**, noise hurts | +0.065 (0.025) |
+  | 0.15 (0.14) | −0.003 (0.003) | −0.005 (0.022) | −0.005 (0.022) |
+  | 0.3 (0.27) | −0.006 (0.003) | −0.046 (0.023), 2.0 SE | −0.051 (0.023) |
+  | 0.5 (0.45) | −0.050 (0.010) | −0.246 (0.067) | −0.369 (0.063) |
+  | 0.7 (0.64) | −0.091 (0.037) | −0.633 (0.082) | −0.746 (0.078) |
+  | 1.0 (0.95) | −0.429 (0.033) | −1.721 (0.116) | −1.754 (0.117) |
+
+  B's mean IS on these seeds: 4.14 (no impact), 7.13 (I1). At low ρ the selected L3 variants are "wait" rules
+  that almost never fire; the "take" rules only pay with near-perfect foresight.
+- **Decision (pre-registered):**
+  - **L3 tactics: ρ* = 0.5 (measured 0.45) → stop signal hunting for execution tactics.** The honest 30 s
+    signal (0.15) is worth essentially nothing (−0.003 bps); even ρ = 0.5 is worth only 0.05 bps.
+  - **L2 pacing: ρ* = 0.3 (measured 0.27), only just (exactly 2.0 SE, −0.05 bps).** Meaningful gains need
+    ρ ≈ 0.5 at a 5-minute horizon (−0.25 bps). By the rule this keeps T10 alive for the strategist, but only
+    if new data could predict 5-minute moves with corr ≈ 0.3–0.5. Our honest features reach 0.11 at 50 s and
+    were never measured at 5 min; cross-venue lead-lag (T10) is a seconds-scale effect. T9 (a new L2 lever)
+    waits for such a signal.
+  - **Next:** T14 (1-hour orders with a VWAP baseline), where the strategist has a schedule to follow, not a
+    price to predict.
