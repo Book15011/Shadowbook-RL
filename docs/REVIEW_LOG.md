@@ -794,4 +794,8 @@ choices, the weights it uses, and the upstream fill-simulation signals (`_estima
 - **Fix:** explanation corrected; quantified with T1 (2026-11-30, REVIEW_PLAN "T1, order latency"): with
   100 / 200 ms order latency the val edge is −0.40 / −0.36 bps (3.3 / 3.1 day-clustered SE, impact off),
   so the pre-registered rule passes. With impact it holds at 100 ms (2.2 SE) but not at 200 ms (1.8 SE).
+- **Refined by T2 (2026-11-30):** on price alone the drift gains and losses roughly cancel (val price part
+  −0.07 ± 0.09 bps without impact, +0.12 with impact); the net edge is the fee saving from a 7–12 point
+  higher maker share. It therefore needs a maker/taker fee gap of more than about 1–1.7 bps once impact
+  is modelled.
 - **Date found:** 2026-11-30

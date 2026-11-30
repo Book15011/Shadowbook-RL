@@ -23,8 +23,9 @@ execution stack beat TWAP once fills, fees and market impact are modelled honest
 - **Where the edge comes from.** Not from prediction. The executor keeps its limit order at the
   touch (it *re-pegs* whenever the touch moves). When the price moves in our favour, TWAP's old order
   is still filled at the stale price and gives the move away; the re-pegged order captures it. When the
-  price moves against us, re-pegging chases and costs a little. The net is positive and survives 100–200 ms
-  of order latency (−0.40 / −0.36 bps on val), though less robustly once market impact is added.
+  price moves against us, re-pegging chases and costs a little. On price alone these roughly cancel; the
+  net gain is that more of the order fills passively, which saves fees (maker 2 bps vs taker 5.5 bps). It
+  survives 100–200 ms of order latency, but it needs a real maker/taker fee gap (see "Fees").
 - **What did not work.** Reinforcement learning. The trained RL executors and the trained SAC
   strategist all did worse than this simple rule. The repository documents why, with evidence.
 - **How much to trust it.** Pre-registered pass rules, a val split that each evaluation touches
@@ -115,6 +116,19 @@ The edge shrinks by only about 0.02–0.03 bps per 100 ms, because TWAP's stale 
 too. It passes the pre-registered rule (more than 2 standard errors at both 100 and 200 ms, no impact). With
 market impact added, it stays significant at 100 ms but not at 200 ms. Delay here applies to sending orders;
 fills and market data arrive instantly, so the test is slightly generous to the faster-reacting system.
+
+### Fees
+
+Neither strategy looks at fees, so the fills are identical under any fee schedule and the edge can be
+recomputed exactly for other fee levels. Only the gap between taker and maker fees matters:
+
+<p align="center">
+  <img src="docs/figures/edge_vs_fee_gap.png" alt="System minus TWAP as a function of the taker-maker fee gap" width="720">
+</p>
+
+On price alone the system ties TWAP; **the whole net edge is the fee saving** from filling about 10 points
+more of the order passively. It holds at a 3 bps gap, but with market impact modelled it disappears below a
+gap of about 1–1.7 bps, so it matters most for traders who pay the standard (non-VIP) fees.
 
 ## Results
 

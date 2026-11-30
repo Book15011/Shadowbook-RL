@@ -334,6 +334,31 @@ def fig_latency():
     save(fig, "edge_vs_latency.png")
 
 
+def fig_fees():
+    """System - TWAP as a function of the taker-maker fee gap (T2, results/fees_t2.json)."""
+    t2 = json.load(open("results/fees_t2.json"))["val"]
+    fig, ax = plt.subplots(figsize=(8.5, 3.3))
+    for key, col, lab in (("L0", BLUE, "No market impact"), ("L0i", ORANGE, "With calibrated market impact")):
+        c = t2[key]["curve"]
+        g = np.array([p["gap"] for p in c])
+        m = np.array([p["mean"] for p in c])
+        e = 1.96 * np.array([p["se"] for p in c])
+        ax.fill_between(g, m - e, m + e, color=col, alpha=0.15, linewidth=0)
+        ax.plot(g, m, color=col, lw=2, label=lab)
+    ax.axhline(0, color=INK2, lw=1)
+    ax.axvline(3.5, color=INK2, lw=1, ls=":")
+    ax.text(3.45, 0.35, "our setting\n(maker 2, taker 5.5)", ha="right", va="top", fontsize=9, color=INK2)
+    ax.set_xlabel("Fee gap: taker fee \u2212 maker fee (bps)")
+    ax.set_ylabel("bps")
+    ax.set_xlim(0, 4)
+    ax.yaxis.grid(True, zorder=0)
+    ax.legend(loc="lower left", fontsize=9.5)
+    ax.set_title("Our system \u2212 TWAP as the fee gap changes (below 0 = system cheaper)")
+    ax.text(0.0, -0.3, "Val, n = 500, same fills recomputed under each fee schedule; shaded: 95% day-clustered CI.",
+            transform=ax.transAxes, color=INK2, fontsize=9)
+    save(fig, "edge_vs_fee_gap.png")
+
+
 def main():
     sys_rows = json.load(open(SYS))["rows"]
     imp_rows = json.load(open(IMP))["rows"]
@@ -344,6 +369,7 @@ def main():
     fig_days(sys_rows)
     fig_drift()
     fig_latency()
+    fig_fees()
     if "--episode" in sys.argv:
         fig_episode(sys_rows)
 

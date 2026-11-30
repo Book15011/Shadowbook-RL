@@ -1085,3 +1085,26 @@ avoidance, which is what latency attacks.
   - TWAP is hurt by latency too (its stale slice orders live longer), which is why the gap shrinks slowly.
   - The system's marketable-on-arrival share rises with d (3% at 100 ms, 10% at 500 ms): re-pegged orders
     increasingly land on a book that has moved through them.
+
+**T2, fee sensitivity (2026-11-30; exact recomputation, no new simulation; `benchmarks/t2_fees.py`,
+`results/fees_t2.json`).** Neither TWAP nor the re-peg L3 reads fees, so every fill is identical under any
+fee schedule. Each episode's IS is recomputed from its recorded maker / taker / forced shares. Because the
+shares sum to 1, B − A depends only on the fee gap (taker − maker): B − A = price part − Δmaker · gap.
+
+| Data (current code) | Δ maker share | price part of B − A | gap 3.5 (ours) | gap 3.0 | gap 0 | break-even gap |
+|---|---|---|---|---|---|---|
+| tune, no impact | +0.07 | +0.02 (0.09) | −0.23 (2.9 SE) | −0.19 (2.4 SE) | +0.02 | 0.3 |
+| tune, I1 | +0.09 | +0.17 (0.10) | −0.17 (2.0 SE) | −0.12 (1.4 SE) | +0.17 | 1.7 |
+| val, no impact | +0.10 | −0.07 (0.09) | −0.42 (3.5 SE) | −0.37 (3.2 SE) | −0.07 (0.8 SE) | none |
+| val, I1 | +0.12 | +0.12 (0.09) | −0.30 (2.6 SE) | −0.24 (2.1 SE) | +0.12 | 1.0 |
+| val, 100 ms latency | +0.09 | −0.08 (0.09) | −0.40 (3.3 SE) | −0.35 (3.1 SE) | −0.08 | none |
+
+- **Reading:** the net edge is a **fee saving**. Re-pegging fills about 7–12 points more of the order
+  passively, worth about Δmaker × 3.5 ≈ 0.3–0.4 bps. On price alone (fees removed) the system ties TWAP
+  without impact and is slightly worse with impact (+0.12 to +0.17: it fills more, earlier, and pays more
+  of its own impact).
+  - This refines R-021: the favourable-drift gain (stale quotes avoided) and the adverse-drift loss
+    (chasing) roughly cancel on price; what is left is the extra passive share.
+  - **Consequence:** the edge needs a meaningful maker/taker fee gap. It survives at a 3 bps gap; with
+    impact on it disappears below a gap of about 1–1.7 bps. Traders with a small fee gap (high VIP tiers,
+    maker rebates with low taker fees) would see little or no benefit.
