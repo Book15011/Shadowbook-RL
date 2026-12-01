@@ -1184,3 +1184,39 @@ the run.
   30 s in calm markets, vs 0.30 for the rule and ≈ 0.45 that T5 says tactics need). Only 5–10 s cells pass,
   report-only: those moves (≈ 1–2 bps) are smaller than the fee gap, and short-horizon passive placement is
   what the re-peg executor already exploits. The "flexible time" idea moves to T14 as a volume clock.
+
+**T6: cross now or wait at a top-up? (2026-12-01; `benchmarks/t6_topup.py`; `results/t6_stage1.json`,
+`results/t6_w20_tune.json`, `results/t6_w20_val.json`).** At 5 minutes the system still pays the taker fee on
+about half the order, through about 6 market top-ups per episode when it falls behind schedule. Question from
+the external proposal: can a classifier tell, at each top-up, whether to cross now or keep resting k seconds
+and cross only what is still missing? Rules committed before each stage (f739f88, ee23610).
+- **Stage 1 (FIT days only, n = 600, 3.7 top-ups per episode):** each top-up was replayed with only that one
+  deferred by 5 / 10 / 20 s. A day-grouped cross-fit of the planned classifier saved −0.108 bps (SE 0.020),
+  which met the pre-registered futility bar. **But the same classifier trained on shuffled labels saved
+  −0.114 (SE 0.021).** It learned nothing beyond "defer most top-ups" (it deferred 84%), and the plain
+  "always defer" arms did as well: 5 s −0.060, 10 s −0.087, 20 s −0.144 (SE 0.024). The planned classifier
+  would also have failed its own random-deferral placebo.
+- **Amendment (agreed with the user, committed before tune):** the classifier is dropped, never trained. One
+  fixed rule is tested instead: **W20 = at every top-up, wait 20 s, then cross what is still missing of the
+  target at that moment.** 20 s was the largest wait tried and the gain was still growing, so it is the edge
+  of the grid, not a tuned optimum. An independent review found no blockers (one crash-safety fix applied).
+- **Tune, once (n = 300, 43 days):** W20 − B = **−0.19 bps (−5.1 SE)** without impact, −0.20 (−5.8 SE) with I1.
+  Pass.
+- **Val, once (fresh seeds 5,600,000+, n = 500, 18 days):**
+
+  | Arm (val) | IS, no impact | vs B | IS, I1 | vs B | Maker | Taker | Forced | Top-ups | p95 IS |
+  |---|---|---|---|---|---|---|---|---|---|
+  | TWAPPolicy(10), report only | 4.76 | | 8.05 | | 44% | 54% | 1.5% | | 13.6 |
+  | A: same-schedule TWAP | 4.86 | +0.36 (7.9 SE) | 8.22 | +0.34 | 36% | 63% | 0.3% | 7.7 | 15.4 |
+  | B: system | 4.50 | | 7.88 | | 53% | 47% | 0.3% | 6.0 | 14.2 |
+  | **W20** | **4.36** | **−0.14 (4.4 SE)** | **7.74** | **−0.14 (4.4 SE)** | 64% | 34% | 1.8% | 3.0 | 14.6 |
+
+  95% CI of W20 − B: −0.21 to −0.08 (no impact). W20 is cheaper on 14 of 18 days (15 with I1) and in 64% of
+  episodes. Against the README's TWAP (report only, day-clustered): B −0.26 (CI −0.43 to −0.10), W20 −0.41
+  (−0.60 to −0.21); with I1, B −0.17, W20 −0.31.
+- **Decision (pre-registered): W20 improves the system.** Waiting lets the resting order fill about half of
+  each catch-up as maker, so top-ups halve. **The cost is a slightly wider tail:** more of the order is left
+  to the forced end-of-horizon sweep (1.8% vs 0.3%), and SD (6.27 vs 6.07) and the 95th percentile
+  (14.6 vs 14.2) are a little worse. Mean cost falls, but the bad cases get slightly worse.
+- **Not done:** W20 is not yet the default executor (no `src/` change), and the README headline stays the
+  plain system. W20 was not tested with order latency (T1); that check would come before adopting it.

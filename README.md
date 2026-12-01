@@ -153,6 +153,17 @@ The edge is consistent across days, not driven by one or two outliers:
   <img src="docs/figures/edge_by_day.png" alt="System minus TWAP by day" width="820">
 </p>
 
+### Waiting before catching up
+
+When the executor falls behind schedule it crosses the spread at once (a "top-up", about 6 per 5-minute order).
+A learned "cross now or wait?" classifier added nothing: trained on shuffled labels it saved just as much, so it
+had only learned to wait. The plain rule does the work. **Wait 20 s, then cross only what is still missing**
+saves a further **0.14 bps** (95% CI 0.08–0.21) on fresh val episodes, with or without impact, and wins on 14
+of 18 days. Top-ups halve and the maker share rises from 53% to 64%. The price: slightly more of the order is
+left to the forced final sweep (1.8% vs 0.3%), so the worst cases get a little worse (95th percentile 14.6 vs
+14.2 bps). Pass rules were fixed before each run; the details are in
+[`docs/REVIEW_PLAN.md`](docs/REVIEW_PLAN.md) ("T6"). The headline above is still the plain system.
+
 ### Market impact
 
 A replay simulator lets you trade without moving the market, which flatters every strategy. We
@@ -242,6 +253,7 @@ execution needs at 30 s or longer, and a separate model per regime adds nothing.
 | RL executor (RecurrentPPO), several reward and decision-interval sweeps | Every arm lost to TWAP on tune days. The policies collapsed to pure taker behaviour, or waited and paid the forced sweep at the deadline. |
 | Signal-aware TWAP (short-horizon mid-move predictor) | The apparent edge came from the R-019 look-ahead leak. With causal features it is gone. |
 | RL strategist (SAC L2) on top of the re-peg executor, with and without learning aids | Trades too aggressively. +0.13 bps vs TWAP; +0.53 vs the neutral strategist. |
+| Learned "cross now or wait" classifier at top-ups (T6) | Learned nothing: with shuffled labels it saved the same. Replaced by the fixed "wait 20 s" rule above, which passed tune and val. |
 
 Our reading: the information that predicts passive fills is real (AUC ≈ 0.84), but at the
 30–300 s horizons the strategist works on, there is no reliable price signal to time the pace
