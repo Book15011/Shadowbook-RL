@@ -20,6 +20,16 @@ order to the new touch keeps it passive (val n=500: -0.28 +- 0.06 bps vs TWAP, m
                  "how long to wait for passive fills before taking";
   * the final tick takes whatever is left (the env's forced sweep would anyway).
 
+Optional waiting before a top-up (T6, docs/REVIEW_PLAN.md "T6"; `topup_wait_ticks`, 0 = the rule above):
+  * at a checkpoint with a material shortfall, do not cross; keep resting and re-pegging for
+    `topup_wait_ticks`, with further checkpoint top-ups suppressed meanwhile;
+  * at the deadline, cross what is still missing of the target AT THE EVENT (if material).
+  200 ticks (20 s) = "W20", which beat the plain rule on tune and val (configs/system_v2.yaml).
+Three decision hooks (T7 learning) default to the rules above: _wait_before_topup (ticks to wait at a
+material checkpoint), _extend_wait (extra ticks at a deadline that is still short; at most once per
+wait) and _hold_before_repeg (ticks to leave a stranded order before re-pegging; the hold ends early
+if the order is back at the touch). With the defaults the executor is bit-identical to before.
+
 It exposes RecurrentPPO's predict() signature so FrozenL3Wrapper can drive it as a frozen L3
 (pass l3_vecnormalize_path=None). It reads the env it is bound to, not the observation.
 """
@@ -48,14 +58,34 @@ def _size_idx(frac: float) -> int:
 
 
 class RepegExecutor:
-    def __init__(self, env, fixed_checkpoint_ticks: int | None = None, window: int = WINDOW) -> None:
+    def __init__(self, env, fixed_checkpoint_ticks: int | None = None, window: int = WINDOW,
+                 topup_wait_ticks: int = 0) -> None:
         self.env = env
         self.fixed = fixed_checkpoint_ticks
         self.window = window
+        self.topup_wait = int(topup_wait_ticks)
+        if self.topup_wait < 0:
+            raise ValueError("topup_wait_ticks must be >= 0")
         self.reset()
 
     def reset(self) -> None:
         self.n_repeg = self.n_topup = 0
+        self.n_deferred = self.n_extended = self.n_held = 0
+        self.deadline = self.tgt_ev = self.hold_until = None
+        self._extended = False
+
+    # --- decision hooks (T7 overrides these; the defaults are the scripted rules) -------------
+    def _wait_before_topup(self, t: int, short: float, rem: float) -> int:
+        """Ticks to wait at a checkpoint with a material shortfall (0 = cross now)."""
+        return self.topup_wait
+
+    def _extend_wait(self, t: int, short: float, rem: float) -> int:
+        """Extra ticks to wait at a deadline that is still materially short (0 = cross now)."""
+        return 0
+
+    def _hold_before_repeg(self, t: int, short: float, rem: float) -> int:
+        """Ticks to leave a stranded order in place before re-pegging (0 = re-peg now)."""
+        return 0
 
     # --- schedule ------------------------------------------------------------------------
     def _window_end(self, t: int) -> int:
@@ -89,20 +119,45 @@ class RepegExecutor:
         last = (t + 1) >= e.horizon_ticks
         if last:
             return np.array([ORDER_TYPE_MARKET, TOUCH_IDX, len(SIZE_FRACTIONS) - 1])
+        thr = max(MIN_TOPUP_FRAC_OF_ORDER * q, MIN_TOPUP_FRAC_OF_REMAINING * rem)
+        if self.deadline is not None and t >= self.deadline:     # a wait is over: cross what is missing
+            short = self.tgt_ev * q - filled                     # of the target at the event
+            if (t + 1) % c == 0:
+                short = max(short, self._target_now(t) * q - filled)
+            if short >= thr and not self._extended:
+                extra = int(self._extend_wait(t, short, rem))
+                if extra > 0:
+                    self._extended = True
+                    self.n_extended += 1
+                    self.deadline = t + extra
+                    return np.array([ORDER_TYPE_HOLD, TOUCH_IDX, 0])
+            self.deadline, self._extended = None, False
+            if short >= thr:
+                self.n_topup += 1
+                return np.array([ORDER_TYPE_MARKET, TOUCH_IDX, _size_idx(min(1.0, short / rem))])
         if (t + 1) % c == 0:                                     # checkpoint: catch up to L2
             short = self._target_now(t) * q - filled
-            if short >= max(MIN_TOPUP_FRAC_OF_ORDER * q, MIN_TOPUP_FRAC_OF_REMAINING * rem):
+            if short >= thr:
+                if self.deadline is not None:                    # a wait is running: no top-up
+                    return np.array([ORDER_TYPE_HOLD, TOUCH_IDX, 0])
+                wait = int(self._wait_before_topup(t, short, rem))
+                if wait > 0:
+                    self.n_deferred += 1
+                    self.deadline, self.tgt_ev = t + wait, self._target_now(t)
+                    return np.array([ORDER_TYPE_HOLD, TOUCH_IDX, 0])
                 self.n_topup += 1
                 return np.array([ORDER_TYPE_MARKET, TOUCH_IDX, _size_idx(min(1.0, short / rem))])
             return np.array([ORDER_TYPE_HOLD, TOUCH_IDX, 0])
         next_cp = (t // c + 1) * c
         short = self._projected(t, next_cp) * q - filled
         if short <= 1e-9:
+            self.hold_until = None
             return np.array([ORDER_TYPE_HOLD, TOUCH_IDX, 0])
         size = _size_idx(min(1.0, short / rem))
         if getattr(e, "orders_in_flight", None) is not None and e.orders_in_flight():
             return np.array([ORDER_TYPE_HOLD, TOUCH_IDX, 0])   # T1: wait for the last order to land
         if e._resting is None:
+            self.hold_until = None
             return np.array([ORDER_TYPE_LIMIT, TOUCH_IDX, size])
         tick = e._current_tick()     # the impacted book when R-013 impact is on
         if e.side == 1:
@@ -110,8 +165,18 @@ class RepegExecutor:
         else:
             stranded = len(tick.ask_prices) > 0 and e._resting_price > float(tick.ask_prices[0]) + 1e-9
         if stranded:
+            if self.hold_until is None:                          # newly stranded: re-peg now or hold?
+                hold = int(self._hold_before_repeg(t, short, rem))
+                if hold > 0:
+                    self.n_held += 1
+                    self.hold_until = t + hold
+                    return np.array([ORDER_TYPE_HOLD, TOUCH_IDX, 0])
+            elif t < self.hold_until:                            # holding: leave the order where it is
+                return np.array([ORDER_TYPE_HOLD, TOUCH_IDX, 0])
+            self.hold_until = None
             self.n_repeg += 1
             return np.array([ORDER_TYPE_CANCEL_REPLACE, TOUCH_IDX, size])
+        self.hold_until = None                                   # back at the touch: a hold ends
         return np.array([ORDER_TYPE_HOLD, TOUCH_IDX, 0])
 
     # --- RecurrentPPO-compatible surface (FrozenL3Wrapper) ----------------------------------

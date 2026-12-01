@@ -32,7 +32,7 @@ def load_env_config(path: str | Path | None) -> dict[str, Any]:
     with open(path) as f:
         cfg = yaml.safe_load(f) or {}
     unknown = set(cfg) - {"env", "reward", "synthetic_l2", "l2_target_end_of_window", "l3_decision_ticks",
-                          "description"}
+                          "l3_topup_wait_ticks", "description"}
     if unknown:
         raise ValueError(f"unknown top-level keys in {path}: {sorted(unknown)}")
     bad_env = set(cfg.get("env", {})) - _ENV_KEYS
@@ -45,6 +45,9 @@ def load_env_config(path: str | Path | None) -> dict[str, Any]:
     bad_syn = set(cfg.get("synthetic_l2", {})) - _SYNTH_KEYS
     if bad_syn:
         raise ValueError(f"unknown synthetic_l2 keys in {path}: {sorted(bad_syn)}")
+    w = cfg.get("l3_topup_wait_ticks", 0)
+    if not isinstance(w, int) or isinstance(w, bool) or w < 0:
+        raise ValueError(f"l3_topup_wait_ticks must be an int >= 0 in {path}, got {w!r}")
     _validate_types(cfg, path)
     return cfg
 

@@ -55,7 +55,8 @@ def make_system_env(cfg: dict, date_range: tuple[str, str], horizon: int, lookba
     from src.envs.wrappers import FrozenL3Wrapper
     env = build_env(cfg, date_range=date_range, horizon_ticks=horizon, lookback_ticks=lookback)
     env._MAX_CACHED_DAYS = cache_days
-    ex = RepegExecutor(env, fixed_checkpoint_ticks=fixed_checkpoint_ticks, window=window_ticks(cfg))
+    ex = RepegExecutor(env, fixed_checkpoint_ticks=fixed_checkpoint_ticks, window=window_ticks(cfg),
+                       topup_wait_ticks=int(cfg.get("l3_topup_wait_ticks", 0)))   # T6: W20 = 200
     return FrozenL3Wrapper(env, ex, None, ticks_per_l2_decision=window_ticks(cfg), l2_include_prev_action=False,
                            l3_deterministic=True, l2_reward_mode="l3_passthrough",
                            target_end_of_window=bool(cfg.get("l2_target_end_of_window", False)))

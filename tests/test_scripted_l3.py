@@ -133,6 +133,81 @@ def test_system_env_l2_reward_telescopes_to_minus_is(tmp_path):
         assert total == pytest.approx(-info["implementation_shortfall"].is_total_bps - phi0, abs=1e-9)
 
 
+def _markets(acts):
+    return [t for t, a in acts if a == ORDER_TYPE_MARKET]
+
+
+def test_topup_wait_defers_each_material_checkpoint_then_crosses(tmp_path):
+    """W20-style wait (T6): no MARKET on a checkpoint tick; each top-up comes `wait` ticks later."""
+    env = _env(tmp_path, _books(n=700), horizon=600, lookback=2, force_complete_at_horizon=True)
+    plain, acts = [], []
+    _run(env, RepegExecutor(env, fixed_checkpoint_ticks=100), record=plain)
+    ex = RepegExecutor(env, fixed_checkpoint_ticks=100, topup_wait_ticks=30)
+    _run(env, ex, record=acts)
+    mk = [t for t in _markets(acts) if t + 1 < 600]
+    assert _markets(plain)[0] == 99 and mk and mk[0] == 129           # plain crosses at the checkpoint
+    assert all((t - 99) % 100 == 30 for t in mk) and ex.n_deferred == len(mk)
+
+
+def test_extend_wait_applies_at_most_once_per_wait(tmp_path):
+    class _Ext(RepegExecutor):
+        def _extend_wait(self, t, short, rem):
+            return 10
+    env = _env(tmp_path, _books(n=700), horizon=600, lookback=2, force_complete_at_horizon=True)
+    acts = []
+    ex = _Ext(env, fixed_checkpoint_ticks=100, topup_wait_ticks=30)
+    _run(env, ex, record=acts)
+    mk = [t for t in _markets(acts) if t + 1 < 600]
+    assert mk[0] == 139 and all((t - 99) % 100 == 40 for t in mk) and ex.n_extended == len(mk)
+
+
+def test_hold_before_repeg_delays_the_repeg(tmp_path):
+    class _Hold(RepegExecutor):
+        def _hold_before_repeg(self, t, short, rem):
+            return 3
+    rising = _env(tmp_path / "r", _rising_books(140), horizon=100, lookback=2, force_complete_at_horizon=True)
+    base, held = [], []
+    _run(rising, RepegExecutor(rising, fixed_checkpoint_ticks=100), record=base)
+    ex = _Hold(rising, fixed_checkpoint_ticks=100)
+    _run(rising, ex, record=held)
+    first = lambda acts: min(t for t, a in acts if a == ORDER_TYPE_CANCEL_REPLACE)   # noqa: E731
+    assert first(held) == first(base) + 3 and ex.n_held >= 1
+    assert [a for t, a in held if t < first(base)] == [a for t, a in base if t < first(base)]
+
+
+def test_default_hooks_are_bit_identical_to_the_plain_rule(tmp_path):
+    class _Explicit(RepegExecutor):
+        def _wait_before_topup(self, t, short, rem):
+            return 0
+    rising = _env(tmp_path / "r", _rising_books(700), horizon=600, lookback=2, force_complete_at_horizon=True)
+    a, b = [], []
+    ia = _run(rising, RepegExecutor(rising), record=a)
+    ib = _run(rising, _Explicit(rising, topup_wait_ticks=50), record=b)
+    assert a == b and ia["implementation_shortfall"].is_total_bps == ib["implementation_shortfall"].is_total_bps
+
+
+def test_config_topup_wait_reaches_the_executor(tmp_path):
+    from src.envs.env_config import load_env_config
+    from src.train.train_l2_system import make_system_env
+    from tests.test_lob_execution_env_tape import DATE, _write_day, _write_tape
+    assert load_env_config("configs/system_v2.yaml")["l3_topup_wait_ticks"] == 200
+    assert "l3_topup_wait_ticks" not in load_env_config("configs/system_v1.yaml")
+    bad = tmp_path / "bad.yaml"
+    bad.write_text("l3_topup_wait_ticks: -1\n")
+    with pytest.raises(ValueError):
+        load_env_config(bad)
+    d, t = tmp_path / "l2", tmp_path / "tape"
+    d.mkdir(parents=True)
+    t.mkdir(parents=True)
+    _write_day(d / f"l2-BTCUSDT-{DATE}.parquet", _books(n=160))
+    _write_tape(t / f"trades-{DATE}.npz", FLOW)
+    cfg = {"env": {"data_dir": str(d), "trade_tape_dir": str(t), "offset_mode": "bps", "force_complete_at_horizon": True,
+                   "schedule_window_ticks": 50}, "l3_topup_wait_ticks": 200}
+    assert make_system_env(cfg, (DATE, DATE), 100, 2, None, cache_days=1).l3_model.topup_wait == 200
+    del cfg["l3_topup_wait_ticks"]
+    assert make_system_env(cfg, (DATE, DATE), 100, 2, None, cache_days=1).l3_model.topup_wait == 0
+
+
 def test_immaterial_shortfall_never_triggers_a_taker_top_up():
     from types import SimpleNamespace
     from src.envs.lob_execution_env import ORDER_TYPE_HOLD
