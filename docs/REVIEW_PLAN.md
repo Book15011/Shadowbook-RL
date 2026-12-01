@@ -1185,6 +1185,48 @@ the run.
   report-only: those moves (≈ 1–2 bps) are smaller than the fee gap, and short-horizon passive placement is
   what the re-peg executor already exploits. The "flexible time" idea moves to T14 as a volume clock.
 
+**T14: 1-hour orders, and does a volume-shaped schedule help? (2026-12-01; `benchmarks/t14_hour.py`;
+`results/t14_profile.json`, `results/t14_tune.json`, `results/t14_val.json`).** Two questions: does the re-peg
+edge survive a 12× longer order (Q1), and does pacing the order with the market's volume beat an even pace
+(Q2, the "flexible time" idea from the signal-horizon check)? Rules committed before tune (31fc6bd).
+- **Design:** H = 36,000 ticks (1 h), `configs/system_v1.yaml`. Two order sizes: the default draw (median
+  0.8% of the hour's expected volume) and 3% of it. Impact off, I1 and I5 (I1 with a 2-minute decay).
+  Arms, all using the same executor family:
+  - **A, same-schedule TWAP:** the naive executor (never re-pegs) on the even schedule.
+  - **B, the system:** the re-peg executor on the even schedule.
+  - **V:** B on the average intraday volume profile (built from FIT days only).
+  - **C:** B on a volume clock that also scales the profile by the last 10 minutes of traded volume.
+  - **P, placebo:** V with the profile shifted by about 12 hours.
+  - **Aold, report only:** the old TWAPPolicy(60). It front-loads (R-022): at 1 h it finishes about 99% of the
+    order in the first quarter. So it was replaced as the benchmark by A, agreed with the user before tune.
+- **Pass rules:** Q1: B − A < −2 day-clustered SE on tune (impact off). Q2: V or C − B < −2 SE with I5 the
+  same sign, while the placebo does not pass. Val runs once if Q1 or Q2 passes, with A, B and any winner.
+- **Tune (n = 300, 43 days, default size):**
+
+  | Arm | IS, no impact | vs B | vs B, I1 | vs B, I5 | Maker |
+  |---|---|---|---|---|---|
+  | A, same-schedule TWAP | 4.20 | +0.72 (11.7 SE) | +0.69 | +0.59 | 66% |
+  | **B, system** | **3.48** | | | | 94% |
+  | V, volume profile | 3.54 | +0.06 (1.0 SE) | +0.10 | +0.10 | 94% |
+  | C, volume clock | 3.63 | +0.16 (1.2 SE) | +0.18 | +0.19 | 88% |
+  | P, placebo | 3.50 | +0.02 (0.3 SE) | +0.03 | +0.02 | 94% |
+
+  Q1 passes. Q2 fails: both volume schedules are slightly *worse* than an even pace, at every size and impact
+  setting. No winner, so val runs A and B only.
+- **Val, once (n = 300, 18 days), B − A:**
+
+  | Size | No impact | I1 | I5 | Days B cheaper |
+  |---|---|---|---|---|
+  | Default (median 0.8%) | **−0.56** (CI −0.69 to −0.44, 8.8 SE) | −0.50 (−0.63 to −0.37) | −0.64 (−0.74 to −0.54) | 18 / 16 / 17 of 18 |
+  | 3% of hour volume | −0.43 (−0.52 to −0.34, 9.0 SE) | −0.38 (−0.49 to −0.27) | −0.64 (−0.77 to −0.51) | 17 / 16 / 17 of 18 |
+
+  B's IS 2.88 bps (no impact), 96% maker, 3.3 top-ups per hour. Against the hour's market VWAP, B pays
+  +3.45 bps (A +4.01); the 2 bps maker fee is most of that. Aold (report only): 4.08, +1.20 vs B (1.6 SE);
+  its spread is large because it trades almost entirely in the first 15 minutes.
+- **Decision (pre-registered): the edge holds at 1 hour,** a little larger than at 5 minutes, and it does not
+  depend on order size or the impact model. **Volume-shaped pacing does not help:** the even pace is best among
+  the schedules tried, so the strategist stays neutral at 1 h as well.
+
 **T6: cross now or wait at a top-up? (2026-12-01; `benchmarks/t6_topup.py`; `results/t6_stage1.json`,
 `results/t6_w20_tune.json`, `results/t6_w20_val.json`).** At 5 minutes the system still pays the taker fee on
 about half the order, through about 6 market top-ups per episode when it falls behind schedule. Question from

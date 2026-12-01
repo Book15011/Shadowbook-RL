@@ -429,6 +429,42 @@ def fig_decay():
     save(fig, "signal_decay.png")
 
 
+def fig_hour():
+    """1-hour orders (T14, results/t14_val.json): system - same-schedule TWAP by impact model and order size."""
+    rows = json.load(open("results/t14_val.json"))["rows"]
+    days = np.array([r["day"] for r in rows])
+    imps = [("off", "No market impact"), ("I1", "Impact, permanent"), ("I5", "Impact, 2-min decay")]
+    fig, ax = plt.subplots(figsize=(8.5, 3.4))
+    for size, col, lab, dx in (("def", BLUE, "Typical order (median 0.8% of the hour's volume)", -0.11),
+                               ("p3", ORANGE, "Large order (3% of the hour's volume)", 0.11)):
+        vals, lo, hi = [], [], []
+        for imp, _ in imps:
+            x = np.array([r[size][imp]["B"]["is"] - r[size][imp]["A"]["is"] for r in rows])
+            c = boot_ci(x, days)
+            vals.append(x.mean())
+            lo.append(x.mean() - c[0])
+            hi.append(c[1] - x.mean())
+        xs = [i + dx for i in range(len(imps))]
+        ax.errorbar(xs, vals, yerr=[lo, hi], color=col, lw=0, elinewidth=2, marker="o", ms=8, capsize=3,
+                    label=lab, zorder=3)
+        for xi, v in zip(xs, vals):
+            ax.text(xi + (0.05 if dx > 0 else -0.05), v, f"{v:+.2f}".replace("-", "\u2212"), va="center",
+                    ha="left" if dx > 0 else "right", fontsize=9.5, color=INK,
+                    bbox=dict(facecolor=SURF, edgecolor="none", pad=0.5), zorder=4)
+    ax.axhline(0, color=INK2, lw=1)
+    ax.set_xticks(range(len(imps)), [n for _, n in imps])
+    ax.tick_params(axis="x", length=0)
+    ax.set_xlim(-0.6, len(imps) - 0.4)
+    ax.set_ylim(-0.85, 0.3)
+    ax.set_ylabel("bps")
+    ax.yaxis.grid(True, zorder=0)
+    ax.legend(loc="upper center", ncol=2, fontsize=9)
+    ax.set_title("1-hour orders: our system \u2212 TWAP on the same schedule (below 0 = system cheaper)")
+    ax.text(0.0, -0.22, "Val, n = 300 paired episodes on 18 days; 95% day-clustered CI. "
+            "The only difference between the two is re-pegging.", transform=ax.transAxes, color=INK2, fontsize=9)
+    save(fig, "hour_orders.png")
+
+
 def main():
     sys_rows = json.load(open(SYS))["rows"]
     imp_rows = json.load(open(IMP))["rows"]
@@ -442,6 +478,7 @@ def main():
     fig_fees()
     fig_signal()
     fig_decay()
+    fig_hour()
     if "--episode" in sys.argv:
         fig_episode(sys_rows)
 

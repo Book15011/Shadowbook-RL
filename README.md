@@ -20,6 +20,8 @@ execution stack beat TWAP once fills, fees and market impact are modelled honest
 - **Result.** On 18 held-out days (500 paired episodes), the final system beats TWAP by
   **0.40 bps** (95% CI 0.18–0.64) in the replay simulator, and by **0.28 bps** (95% CI 0.07–0.52)
   once our own market impact is modelled. That is about 8% of TWAP's cost before impact.
+- **Longer orders.** On 1-hour orders the edge holds: **0.56 bps** cheaper than a TWAP on the same schedule
+  (95% CI 0.44–0.69), on all 18 val days. Pacing with the market's volume did not help.
 - **Where the edge comes from.** Not from prediction. The executor keeps its limit order at the
   touch (it *re-pegs* whenever the touch moves). When the price moves in our favour, TWAP's old order
   is still filled at the stale price and gives the move away; the re-pegged order captures it. When the
@@ -38,7 +40,7 @@ execution stack beat TWAP once fills, fees and market impact are modelled honest
 An execution algorithm receives a parent order (side, quantity) and must complete it by a
 deadline. It can post passive limit orders (cheaper, 2 bps maker fee, but they may not fill) or
 cross the spread (certain, 5.5 bps taker fee plus the spread). The standard benchmark is **TWAP**:
-split the order into equal slices over the horizon.
+split the order into equal slices over the horizon (ours only approximately; see R-022 under Results).
 
 **Implementation shortfall** (bps) = side × (average fill price − arrival mid) / arrival mid × 10⁴,
 including fees. Lower is better.
@@ -143,6 +145,12 @@ days, because episodes on the same day are correlated.
 | Trained SAC L2 + re-peg L3 (best checkpoint) | 4.85 | +0.13 | −0.02 to +0.29 | 33% |
 | Final system, pessimistic fill model | — | −0.44 | — | — |
 
+**Note on the TWAP baseline (R-022).** Our TWAP sizes each slice from the executor's size grid (20% … 100% of
+what is left), so it runs ahead of an even schedule. At 5 minutes it has filled about 38 / 73 / 97% of the order
+a quarter / half / three-quarters of the way through (even pace: 25 / 50 / 75%). Against a TWAP on exactly the
+system's schedule (the same executor with re-pegging switched off), the edge is larger, not smaller: −0.36 bps
+(7.9 SE) vs −0.26 against our TWAP, on 500 fresh val episodes. The headline above keeps the original baseline.
+
 <p align="center">
   <img src="docs/figures/learned_vs_scripted.png" alt="Learned vs scripted strategist, difference vs TWAP" width="720">
 </p>
@@ -152,6 +160,21 @@ The edge is consistent across days, not driven by one or two outliers:
 <p align="center">
   <img src="docs/figures/edge_by_day.png" alt="System minus TWAP by day" width="820">
 </p>
+
+### 1-hour orders
+
+The same system on 1-hour orders (12× longer), against a TWAP that follows exactly the same even schedule, so the
+only difference is re-pegging:
+
+<p align="center">
+  <img src="docs/figures/hour_orders.png" alt="1-hour orders: system minus same-schedule TWAP" width="720">
+</p>
+
+The edge holds and is a little larger than at 5 minutes: **−0.56 bps** (95% CI −0.69 to −0.44) on 18 of 18 val
+days, 96% of the order filled as maker. It survives a 3% participation rate and both impact models. Pacing the
+order with the market's volume (the usual intraday profile, or a clock driven by recent volume) did *not* help on
+tune days. Both were slightly worse than an even pace, so the strategist stays neutral here too. Details:
+[`docs/REVIEW_PLAN.md`](docs/REVIEW_PLAN.md) ("T14").
 
 ### Waiting before catching up
 

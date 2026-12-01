@@ -799,3 +799,23 @@ choices, the weights it uses, and the upstream fill-simulation signals (`_estima
   higher maker share. It therefore needs a maker/taker fee gap of more than about 1–1.7 bps once impact
   is modelled.
 - **Date found:** 2026-11-30
+
+## R-022 · The TWAP baseline front-loads: it is not an even schedule
+
+- **Status:** confirmed (2026-12-01, T14 design checks on FIT days). The headline is kept and footnoted; a
+  same-schedule TWAP is now reported as the stricter benchmark (T14, T6).
+- **Where:** `scripts/phase2a_sanity_suite.py` (`TWAPPolicy`); every "vs TWAP" number in the README and
+  REVIEW_PLAN.
+- **What we saw:** `TWAPPolicy` picks each slice from the executor's size grid (`SIZE_FRACTIONS` = 20 / 40 / 60
+  / 80 / 100% of what is left). The smallest choice, 20% of the remainder, is larger than an even slice for most
+  of the horizon, so it runs ahead of schedule. Filled share at 25 / 50 / 75% of the horizon:
+  - 5 min, `n_slices = 10`: 0.38 / 0.73 / 0.97 (system B: 0.23 / 0.51 / 0.76);
+  - 1 h, `n_slices = 60`: 0.99 / 1.00 / 1.00 (B: 0.26 / 0.52 / 0.77).
+- **Effect:** at 5 minutes "system vs TWAP" mixes timing with execution. Separated with a same-schedule TWAP
+  (the naive executor that never re-pegs, on exactly B's schedule): B − same-schedule TWAP = −0.36 bps
+  (7.9 SE) vs B − TWAPPolicy = −0.26 (CI −0.43 to −0.10) on the same 500 fresh val episodes (T6 val run). So the
+  defect does not inflate the headline; it slightly understates it. At 1 hour `TWAPPolicy` is effectively
+  "finish in the first 15 minutes", a different strategy, so T14 benchmarks against the same-schedule TWAP.
+- **Fix:** README footnote under the results table; T14 and T6 report both baselines. The baseline code is
+  unchanged, so older results stay reproducible.
+- **Date found:** 2026-12-01
