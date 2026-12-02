@@ -1,0 +1,117 @@
+{
+ "report": {
+  "n_episodes": 200,
+  "n_decisions": 59090,
+  "RL_minus_TWAP": 0.7001378000767932,
+  "maker": 0.08721828064791168,
+  "forced": 0.059318495475544936,
+  "action_mix": {
+   "HOLD": 0.4220849551531562,
+   "LIMIT": 0.16127940429852766,
+   "MARKET": 0.16422406498561518,
+   "CANCEL_REPLACE": 0.25241157556270094
+  },
+  "offset_mix_when_resting": {
+   "0": 0.03076293720597259,
+   "1": 0.160155451012477,
+   "2": 0.016854162405399876,
+   "3": 0.04728983432194723,
+   "4": 0.06181223154019227,
+   "5": 0.1466557578236858,
+   "6": 0.031622008590713846,
+   "7": 0.14420126815299653,
+   "8": 0.03477193700143179,
+   "9": 0.061157700961341786,
+   "10": 0.26471671098384125
+  },
+  "h50": {
+   "auc_market_choice": 0.5016258627773265,
+   "auc_market_choice_gt_fee": 0.4994412429716037,
+   "adv_after_market": 0.026542339992894952,
+   "adv_after_other": 0.004953586276260306,
+   "share_market_followed_by_adverse_gt_fee": 0.010810810810810811,
+   "auc_qi1": 0.7256269239364422,
+   "auc_ofi_10": 0.6104200775535477,
+   "auc_flow5": 0.5774556247376905,
+   "auc_ret_50": 0.5972995328320314
+  },
+  "h100": {
+   "auc_market_choice": 0.5030376454375604,
+   "auc_market_choice_gt_fee": 0.4920343268788689,
+   "adv_after_market": 0.05056909511603395,
+   "adv_after_other": 0.009826079947511602,
+   "share_market_followed_by_adverse_gt_fee": 0.024418482265024733,
+   "auc_qi1": 0.6938271565030998,
+   "auc_ofi_10": 0.5840244553274716,
+   "auc_flow5": 0.5627638415563472,
+   "auc_ret_50": 0.5749835979920598
+  },
+  "h300": {
+   "auc_market_choice": 0.5011605358300009,
+   "auc_market_choice_gt_fee": 0.5088670815567543,
+   "adv_after_market": 0.07903996746429566,
+   "adv_after_other": 0.03732559057137648,
+   "share_market_followed_by_adverse_gt_fee": 0.0864170175049856,
+   "auc_qi1": 0.6295647155231525,
+   "auc_ofi_10": 0.5461537267562675,
+   "auc_flow5": 0.538984679651947,
+   "auc_ret_50": 0.533785959447574
+  },
+  "h600": {
+   "auc_market_choice": 0.4947393882673356,
+   "auc_market_choice_gt_fee": 0.5004590863457562,
+   "adv_after_market": -0.056678134254697005,
+   "adv_after_other": 0.09124265759991812,
+   "share_market_followed_by_adverse_gt_fee": 0.1365830115830116,
+   "auc_qi1": 0.5753035170845374,
+   "auc_ofi_10": 0.5256166085367688,
+   "auc_flow5": 0.5195092771193781,
+   "auc_ret_50": 0.5092062604789345
+  },
+  "features_when_market_minus_other_in_sd": {
+   "qi1": -0.002,
+   "qi5": 0.003,
+   "micro_dev": 0.024,
+   "ofi_10": 0.0,
+   "ofi_50": 0.032,
+   "spread_ticks": 0.038,
+   "rv60": -0.032,
+   "flow5": -0.062,
+   "flow60": -0.179,
+   "ret_10": 0.003,
+   "ret_50": 0.038,
+   "ret_300": -0.053,
+   "q_ahead_rel": -0.021,
+   "own_rel": -0.058,
+   "since_place_s": -0.431,
+   "short_rem": 0.006,
+   "short_q": -0.495,
+   "time_left": 0.155,
+   "cover": -0.272
+  }
+ },
+ "cases": [
+  {
+   "label": "rl_best",
+   "seed": 8950083,
+   "png": "results/t7_audit/old_l3_rl_best_8950083.png",
+   "rl_is": -12.637367991430608,
+   "twap_is": -10.356885442389514
+  },
+  {
+   "label": "rl_median",
+   "seed": 8950100,
+   "png": "results/t7_audit/old_l3_rl_median_8950100.png",
+   "rl_is": 3.1865285176639997,
+   "twap_is": 2.6743977977598243
+  },
+  {
+   "label": "rl_worst",
+   "seed": 8950176,
+   "png": "results/t7_audit/old_l3_rl_worst_8950176.png",
+   "rl_is": 16.3419745238022,
+   "twap_is": 7.687186645320526
+  }
+ ],
+ "seconds": 218.32013869285583
+}
