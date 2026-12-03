@@ -668,7 +668,7 @@ def val(workers):
     s = _summary(rows, names)
     off = s["off"][win]
     dec = {"winner": win, "claim_A": bool(off["d_B"] < -2 * off["se_B"])}
-    if "CONST" in names:
+    if win in ("ESC", "PPO"):                                   # claim B exists only for a context winner
         dec["claim_B"] = bool(off["d_CONST"] < -2 * off["se_CONST"])
     _save("val", {"names": names, "rows": rows, "summary": s, "decision": dec})
     print("  DECISION:", json.dumps(dec), flush=True)
