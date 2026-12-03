@@ -359,6 +359,7 @@ class LOBExecutionEnv(gym.Env):
         causal_obs_norm: bool = False,
         impact: dict | None = None,
         latency_ticks: int = 0,
+        cross_fill: str = "off",
     ) -> None:
         super().__init__()
         self.data_dir = Path(data_dir)
@@ -507,6 +508,22 @@ class LOBExecutionEnv(gym.Env):
         self.latency_ticks = int(latency_ticks)
         self._pending_orders: list[dict] = []
         self._latency_stats: dict[str, float] = {}
+        # R-023 (T8): a resting order that the historical market crosses (the opposite side reaches
+        # or passes its price without a printed trade reaching it) is otherwise left resting until a
+        # later trade fills it, and escapes when the price comes back. In a real market the
+        # crossing quote trades with it. "depth": the opposite liquidity at or through our price
+        # trades with the orders at our price (queue ahead first, then us), each unit counted once
+        # per resting order; "full": a crossed order fills its whole remainder at once (the
+        # pessimistic bound). "off" = the original model, unchanged.
+        if cross_fill not in ("off", "depth", "full"):
+            raise ValueError(f"cross_fill must be 'off', 'depth' or 'full', got {cross_fill!r}")
+        if cross_fill != "off" and trade_tape_dir is None:
+            raise ValueError("cross_fill needs trade_tape_dir (it extends the tape fill model)")
+        if cross_fill != "off" and self.reward_weights.subtract_twap_baseline:
+            raise ValueError("cross_fill cannot be combined with subtract_twap_baseline "
+                             "(its crossing counter is keyed on the real resting order)")
+        self.cross_fill = cross_fill
+        self._cross_seen: tuple = (None, 0.0)
 
         self._funding_df = self._load_funding_history(Path(funding_rate_dir))
 
@@ -938,6 +955,7 @@ class LOBExecutionEnv(gym.Env):
                                "marketable_on_arrival_qty": 0.0, "dropped_at_horizon": 0}
         self._impact_cross_seen = (None, 0.0)
         self._impact_place_shift = (None, 0)
+        self._cross_seen = (None, 0.0)
         if self.impact_params is not None:   # no RNG use: seed -> episode is unchanged
             date = _extract_date(day_path)
             if date not in self._impact_day_stats:
@@ -1563,13 +1581,65 @@ class LOBExecutionEnv(gym.Env):
         call exactly (v_trade = full depth decrease, v_cancel = 0)."""
         price = self._hist_price(price, curr_idx)   # R-013; identity when impact is off
         extra = 0.0
-        if self._impact is not None:
+        if self._impact is not None and self.cross_fill == "off":
+            # with cross_fill on, the single crossing counter below covers impact-caused crossing too
             state, extra = self._impact_reconcile(state, price, side, prev_idx, curr_idx)
         if self.trade_tape_dir is None:
             v_trade, q_p_before = self._estimate_trade_volume(prev_idx, curr_idx, price, side)
             return update_queue(state, v_trade=v_trade + extra, v_cancel=0.0, q_p_before=q_p_before)
         v_trade, v_cancel, q_p_before = self._tape_fill_inputs(prev_idx, curr_idx, price, side)
-        return update_queue(state, v_trade=v_trade + extra, v_cancel=v_cancel, q_p_before=q_p_before)
+        crossed = 0.0
+        if self.cross_fill != "off":
+            crossed = self._cross_increment(price, side, curr_idx) + self._cross_trades(prev_idx, curr_idx, price, side)
+            extra += crossed
+        out = update_queue(state, v_trade=v_trade + extra, v_cancel=v_cancel, q_p_before=q_p_before)
+        if self.cross_fill == "full" and crossed > 0.0 and out.own_qty_remaining > 0.0:
+            out = QueueState(q_ahead=0.0, own_qty_remaining=0.0, filled_qty=out.filled_qty + out.own_qty_remaining)
+        return out
+
+    def _cross_depth(self, hist_price: float, side: str, idx: int) -> float:
+        """R-023: opposite visible size at or through our (historical) price at ticks[idx]; > 0 means
+        the resting order is crossed (a locked level counts)."""
+        t = self._ticks[idx]
+        if side == "bid":
+            return float(np.sum(t.ask_sizes[t.ask_prices <= hist_price + TICK_SIZE / 2]))
+        return float(np.sum(t.bid_sizes[t.bid_prices >= hist_price - TICK_SIZE / 2]))
+
+    def _cross_increment(self, hist_price: float, side: str, idx: int) -> float:
+        """R-023 "depth": crossing liquidity not counted before for this resting order (keyed on its
+        placement tick, like _impact_cross_seen): standing liquidity is counted once. A new order starts
+        from the depth standing at its placement tick (liquidity it may already have taken when it arrived
+        marketable is not counted again; the replay never removes it). The counter resets when the book
+        uncrosses, so a later re-crossing trades again."""
+        key = self._resting_placed_tick_idx
+        depth = self._cross_depth(hist_price, side, idx)
+        if self._cross_seen[0] != key:
+            seen = self._cross_depth(hist_price, side, key) if key is not None and 0 <= key < len(self._ticks) else 0.0
+        else:
+            seen = self._cross_seen[1]
+        if depth <= 0.0:
+            self._cross_seen = (key, 0.0)
+            return 0.0
+        self._cross_seen = (key, max(seen, depth))
+        return max(0.0, depth - seen)
+
+    def _cross_trades(self, prev_idx: int, curr_idx: int, hist_price: float, side: str) -> float:
+        """R-023 "depth": taker trades on the OTHER side that printed at or through our price in
+        (prev, curr] -- e.g. a taker buy at or below our resting bid proves a seller sat there between
+        snapshots, and that seller would have traded with us first. Not counted by _tape_fill_inputs
+        (it reads taker trades on our side only)."""
+        lo, hi = int(self._tape_bounds[prev_idx]), int(self._tape_bounds[curr_idx])
+        if hi <= lo:
+            return 0.0
+        key = int(round(hist_price / TICK_SIZE))
+        t_side = self._tape["side"][lo:hi]
+        t_pkey = self._tape["pkey"][lo:hi]
+        t_size = self._tape["size"][lo:hi]
+        if side == "bid":                                   # taker buys at or below our bid
+            m = (t_side == 1) & (t_pkey <= key)
+        else:                                               # taker sells at or above our ask
+            m = (t_side == -1) & (t_pkey >= key)
+        return float(t_size[m].sum())
 
     def _impact_reconcile(self, state: QueueState, hist_price: float, side: str, prev_idx: int,
                           curr_idx: int) -> tuple[QueueState, float]:

@@ -1,0 +1,42 @@
+{
+ "off|B": {
+  "is": 3.585309288125756,
+  "share_of_ticks_crossed": 0.19430589248529728,
+  "spells_per_order": 12.31,
+  "escaped_share_of_spells": 0.15475223395613322,
+  "spell_ticks_median_p90": [
+   20.0,
+   133.0
+  ]
+ },
+ "off|W20": {
+  "is": 3.383512790980385,
+  "share_of_ticks_crossed": 0.24194732363225682,
+  "spells_per_order": 12.35,
+  "escaped_share_of_spells": 0.17611336032388664,
+  "spell_ticks_median_p90": [
+   22.0,
+   168.0
+  ]
+ },
+ "depth|B": {
+  "is": 3.2189065814879054,
+  "share_of_ticks_crossed": 0.004339790935113144,
+  "spells_per_order": 12.385,
+  "escaped_share_of_spells": 0.0004037141703673799,
+  "spell_ticks_median_p90": [
+   1.0,
+   1.0
+  ]
+ },
+ "depth|W20": {
+  "is": 2.941951968009739,
+  "share_of_ticks_crossed": 0.004608762258315275,
+  "spells_per_order": 13.14,
+  "escaped_share_of_spells": 0.000380517503805175,
+  "spell_ticks_median_p90": [
+   1.0,
+   1.0
+  ]
+ }
+}

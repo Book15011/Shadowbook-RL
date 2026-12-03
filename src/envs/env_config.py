@@ -22,6 +22,7 @@ _ENV_KEYS = {
     "force_complete_at_horizon", "target_ceiling_band", "schedule_window_ticks",
     "tape_flow_features", "fee_bps_per_fill", "min_size_mult", "max_size_mult",
     "maker_fee_bps", "taker_fee_bps", "mtm_completion_mark", "causal_obs_norm", "impact", "latency_ticks",
+    "cross_fill",
 }
 _SYNTH_KEYS = {"enabled", "ticks_per_window", "neutral_episode_prob", "resample_prob"}
 
@@ -95,6 +96,12 @@ def _validate_types(cfg: dict[str, Any], path: Any) -> None:
             errs.append(f"env.latency_ticks must be an int >= 0, got {lt!r}")
         elif lt > 0 and cfg.get("reward", {}).get("subtract_twap_baseline"):
             errs.append("env.latency_ticks cannot be combined with reward.subtract_twap_baseline")
+    if "cross_fill" in env:
+        cf = env["cross_fill"]
+        if cf not in ("off", "depth", "full"):
+            errs.append(f"env.cross_fill must be 'off', 'depth' or 'full', got {cf!r}")
+        elif cf != "off" and not env.get("trade_tape_dir"):
+            errs.append("env.cross_fill needs env.trade_tape_dir")
     if env.get("impact"):
         from src.envs.market_impact import parse_impact
         try:
