@@ -17,11 +17,15 @@ execution stack beat TWAP once fills, fees and market impact are modelled honest
 
 - **Task.** Sell or buy a block of BTCUSDT perpetual within 5 minutes at the lowest
   implementation shortfall (IS), measured against the arrival mid price.
-- **Result.** On 18 held-out days (500 paired episodes), the final system beats TWAP by
-  **0.40 bps** (95% CI 0.18–0.64) in the replay simulator, and by **0.28 bps** (95% CI 0.07–0.52)
-  once our own market impact is modelled. That is about 8% of TWAP's cost before impact.
+- **Result (corrected 2026-12-03, R-023).** The first version of this README reported 0.40 bps vs TWAP on
+  18 held-out days. A later-found fill-model flaw (resting orders the market crossed could escape their fill)
+  flattered that. With realistic fills, on 1,000 fresh tune episodes, the re-peg system beats TWAP by only
+  **0.12 bps** (2.7 SE), and not at all once market impact is modelled. The robust gain is **waiting before
+  catching up**: the W20 rule beats TWAP by **0.36 bps** (6.8 SE; 0.22 with impact), and a learned PPO policy
+  adds a further **0.09 bps** (4.6 SE, report only). Final numbers will come from the untouched test split.
 - **Longer orders.** On 1-hour orders the edge holds: **0.56 bps** cheaper than a TWAP on the same schedule
-  (95% CI 0.44–0.69), on all 18 val days. Pacing with the market's volume did not help.
+  (95% CI 0.44–0.69), on all 18 val days (old fill model, not yet re-checked). Pacing with the market's
+  volume did not help.
 - **Where the edge comes from.** Not from prediction. The executor keeps its limit order at the
   touch (it *re-pegs* whenever the touch moves). When the price moves in our favour, TWAP's old order
   is still filled at the stale price and gives the move away; the re-pegged order captures it. When the
@@ -138,6 +142,8 @@ All numbers are on the **val split**: 18 days (2025-07-16 to 2025-08-02) that no
 was fitted on, 500 episodes, with the same seeds for every arm. Confidence intervals resample whole
 days, because episodes on the same day are correlated.
 
+(Old fill model; superseded in size by the correction below.)
+
 | Arm (val, n = 500) | IS, bps | vs TWAP, bps | 95% CI | Maker share |
 |---|---|---|---|---|
 | TWAP | 4.72 | — | — | 45% |
@@ -150,6 +156,21 @@ what is left), so it runs ahead of an even schedule. At 5 minutes it has filled 
 a quarter / half / three-quarters of the way through (even pace: 25 / 50 / 75%). Against a TWAP on exactly the
 system's schedule (the same executor with re-pegging switched off), the edge is larger, not smaller: −0.36 bps
 (7.9 SE) vs −0.26 against our TWAP, on 500 fresh val episodes. The headline above keeps the original baseline.
+
+**Correction (R-023): realistic fills for crossed orders.** The table above was measured with a fill model in
+which a resting order that the market crossed (without a printed trade reaching it) kept resting and could
+escape its fill; in a real market the crossing quote would have traded with it. With that fixed
+(`cross_fill: depth`), on 1,000 fresh tune episodes (bps, SE in brackets):
+
+| | Old fill model | **Realistic fills** | + market impact | + 100 ms latency |
+|---|---|---|---|---|
+| Re-peg system − TWAP | −0.30 (6.1) | **−0.12 (2.7)** | +0.03 (0.6) | −0.10 (1.9) |
+| Wait-20s rule (W20) − TWAP | −0.42 (7.5) | **−0.36 (6.8)** | −0.22 (4.4) | −0.30 (5.1) |
+| Learned PPO − W20 (report only) | −0.05 (5.6) | **−0.09 (4.6)** | −0.10 (5.4) | −0.08 (3.8) |
+
+Most of the original re-peg edge came from TWAP's crossed orders escaping. Waiting before catching up survives,
+and the learned policy adds to it, with a much smaller worst case than W20. Numbers elsewhere in this README
+were measured under the old fill model unless they say otherwise.
 
 <p align="center">
   <img src="docs/figures/learned_vs_scripted.png" alt="Learned vs scripted strategist, difference vs TWAP" width="720">
@@ -191,6 +212,19 @@ left to the forced final sweep (1.8% vs 0.3%), so the worst cases get a little w
 pre-registered rule because of one thin-market order in 300 where waiting cost an extra 35–40 bps.
 Without that order the gain is the same (about 0.16 bps at 100 ms latency), so waiting usually helps
 but can occasionally go badly wrong. Knowing *when* waiting is safe is the job of T7.
+
+### Learning on top of the rule (T7)
+
+A learned policy was given only the few decisions that matter, at the moments they happen: hold or chase a
+stranded order, how long to wait before catching up, and whether to wait again. It used a small linear model
+on 19 causal features, trained by evolution strategies and by PPO, starting from the best fixed rule. It
+learned trader-like patience: it waits less when volatility is high, when our order is large against the
+queue, or when the shortfall is big. On the original fill model that added only about 0.02 bps over the best
+fixed rule (not significant). On the corrected fill model it adds about 0.09 bps (report only, to be
+confirmed on the test split). A behaviour audit (expectations written before training) found that the old
+RL policies ignored the order book completely: their implied forecasts were coin flips. The new learners use
+the book in the expected direction, but their gain comes from the order's own state, not from predicting
+prices. Details: [`docs/REVIEW_PLAN.md`](docs/REVIEW_PLAN.md) ("T7", "T8").
 
 ### Market impact
 

@@ -1273,3 +1273,96 @@ and cross only what is still missing? Rules committed before each stage (f739f88
     (their worst W20 − B was +3.5 / +4.2 bps).
   - `RepegExecutor(topup_wait_ticks=200)` / `configs/system_v2.yaml` stay available as an option. The official
     system remains B. T7 (learning when to wait) uses B as its baseline.
+
+**T7: a last, fair attempt at learning on top of the scripted rule (2026-12-01 .. 12-03; branch
+`feat/t7-learn`; `benchmarks/t7_learn.py`, `t7_audit*.py`; `results/t7_*.json`, `results/t7_audit/`).**
+Rules committed before each run (c37536f, 9208aea, 3b5b28b).
+- **Step 0:** W20 became an executor option (`RepegExecutor(topup_wait_ticks=200)`, `configs/system_v2.yaml`).
+  Its pre-registered latency check on fresh tune seeds failed: W20 − B = −0.04 bps at 100 ms (0.4 SE), because
+  one thin-market order in 300 cost +35..+40 bps. Without that order: −0.16 (5.7 SE). The user chose B as the
+  baseline.
+- **Design:** the re-peg executor stays the skeleton; a policy takes three event decisions:
+  - chase: re-peg now / hold 1, 3, 10 s;
+  - catch-up: cross now / wait 10, 20, 40, 60 s;
+  - deadline: cross / wait 10 s more, once.
+
+  The policy is a linear softmax on 19 causal features (`src/agents/event_executor.py`, `exec_features.py`),
+  about 44 decisions per order. Learners:
+  - an exhaustive grid over 36 constant rules (CONST);
+  - an evolution strategy (ES-ctx) started at CONST;
+  - a numpy PPO (gradient-checked) started at CONST.
+
+  All train on FIT-a (Feb–Apr) with a paired reward against the same seed's CONST run, and are selected on
+  FIT-b (May).
+- **Training:** CONST = W20 exactly (FIT-b vs B −0.18, 9 SE). ES gen 40: −0.012 vs CONST (SE 0.015). PPO
+  update 100: −0.027 (SE 0.009; best of 10 checkpoints).
+- **Tune, once** (n 500, vs B):
+  - CONST −0.115 (3.9 SE), ES −0.099 (2.3 SE), PPO −0.136 (4.6 SE): claim A passes for all three;
+  - claim B (context beats CONST) fails: PPO −0.021 (1.2 SE), ES +0.016;
+  - the market-only placebo equals PPO (−0.004 ± 0.020).
+
+  Winner: CONST.
+- **Val, once** (fresh seeds 5,700,000+, n 500): CONST − B = −0.132 (3.5 SE), with I1 −0.151 (4.4 SE). The
+  first val run crashed after computing (claim B evaluated for a non-context winner). The one-line fix and a
+  deterministic re-run reproduced every number.
+- **Behaviour audit** (expectations committed before any learner existed; `docs/t7_audit_expectations.md`).
+  Old learned policies, on tune days:
+  - the SAC strategist's pace had no implied-forecast skill (AUC 0.49–0.50 at 5–60 s; queue imbalance alone
+    0.71). It followed time left and shortfall only;
+  - the old RL executor's market orders were untimed (AUC 0.50) and came from its own order state.
+
+  New learners, on FIT-b:
+  - PPO learned trader-like patience: it waits less with high volatility, large size against depth, large
+    shortfall or a long queue ahead (10 of 13 expected signs). Its waits pay in replays (+0.050, 3 SE);
+  - ES's rare crosses reproduce queue imbalance (AUC 0.80 vs 0.80);
+  - neither times the chase.
+
+  An independent reviewer found the same: the gain comes from the order's own state, not market reading. They
+  also found the crossed-order flaw (R-023, T8).
+
+**T8 stage 1: realistic fills for crossed resting orders (2026-12-03; R-023; `cross_fill` in
+`src/envs/lob_execution_env.py`, `configs/system_v3.yaml`, `benchmarks/t8_crossfill.py`,
+`results/t8_crossfill_*.json`).** Plan agreed with the user (T8 = T7 stage 2: fix the simulator, then
+market-aware execution with gates).
+- **Fix:** opt-in `cross_fill`, default off and bit-identical. **depth** (main): when the historical market
+  crosses a resting order, these trade with the orders at our price, queue ahead first, then us, at our limit
+  price:
+  - the opposite visible size at or through our price, counted once per crossing, excluding liquidity standing
+    at placement, restarting when the book uncrosses;
+  - opposite-side taker trades that printed at or through our price.
+
+  **full:** any new crossing fills the remainder (a stress setting).
+- **Checks:** 15 new tests; full suite unchanged (the 4 known failures); identity with `off` against
+  latency_tune300 and t7_tune. Independent review: no blockers; fixes applied.
+- **FIT-b diagnostic (n 200):**
+  - crossed ticks 19–24% → 0.4%;
+  - escaped crossing spells 15–18% → 0.04%;
+  - IS of B 3.59 → 3.22 and W20 3.38 → 2.94 (realistic crossing fills are cheaper than escaping and paying
+    later).
+- **Re-test, once** (tune days, fresh seeds 8,970,000+, n 1000; bps, day-clustered SE):
+
+  | Comparison | old model | **depth** | depth + I1 | depth + 100 ms | depth + I1 + 100 ms |
+  |---|---|---|---|---|---|
+  | B − TWAP | −0.297 (6.1) | **−0.125 (2.7)** | +0.028 (0.6) | −0.095 (1.9) | +0.063 (1.2) |
+  | W20 − TWAP | −0.416 (7.5) | **−0.364 (6.8)** | −0.224 (4.4) | −0.302 (5.1) | −0.170 (2.9) |
+  | W20 − B | −0.119 (4.4) | **−0.239 (7.3)** | −0.252 (7.7) | −0.207 (6.3) | −0.232 (7.3) |
+  | PPO-ctx − W20 (report only) | −0.054 (5.6) | **−0.093 (4.6)** | −0.097 (5.4) | −0.083 (3.8) | −0.091 (4.4) |
+  | Same-schedule TWAP − TWAP | +0.027 (0.5) | +0.250 (4.5) | +0.413 (7.1) | | |
+
+  Further numbers:
+  - **maker share:** TWAP 41% → 59%, B 48% → 60%;
+  - **worst episode vs B:** W20 +25 bps, PPO +7 bps;
+  - **`full` agrees with `depth`** to within 0.02 bps.
+- **Gate 1 (pre-registered): passes narrowly** (B − TWAP −0.125, 2.7 SE). W20 survives (−0.239, 7.3 SE).
+- **Reading:**
+  - Most of the old headline (B vs TWAP) came from TWAP's crossed orders escaping in the old model. Under
+    realistic fills the re-peg edge over TWAP is small, and it disappears once impact is modelled. Re-pegging
+    still beats a same-schedule TWAP by 0.37 bps; our front-loading TWAP is a tougher baseline under realistic
+    fills.
+  - The robust edge is **waiting before catching up** (W20: −0.36 vs TWAP; −0.22 with impact).
+  - **PPO's learned patience now beats W20 clearly,** with a far smaller tail. This is report-only: it was
+    trained on the old model and this run was not its pre-registered test.
+  - The user chose: correct the README with these tune numbers now; the final numbers come from the one-shot
+    test split at the end (B, the best constant, the best learner). Val is not used again.
+- **Next (T8 stage 2):** re-run the 36-rule grid under `system_v3`, then decision-relevant predictors with a
+  headroom gate; a PPO + predictor hybrid only if that gate passes; finalists on the test split once.

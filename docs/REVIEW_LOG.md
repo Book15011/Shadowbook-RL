@@ -819,3 +819,30 @@ choices, the weights it uses, and the upstream fill-simulation signals (`_estima
 - **Fix:** README footnote under the results table; T14 and T6 report both baselines. The baseline code is
   unchanged, so older results stay reproducible.
 - **Date found:** 2026-12-01
+
+## R-023 · Crossed resting orders escaped their fills
+
+- **Status:** confirmed and fixed (opt-in `cross_fill`, 2026-12-03, T8). Found by the independent behaviour
+  reviewer of the T7 audit. Case-study timelines showed resting orders sitting on the wrong side of the
+  market.
+- **Where:** `src/envs/lob_execution_env.py`, `_tape_fill_inputs` / `_evolve_resting`. A resting order filled
+  only from printed taker trades on its own side at or through its price.
+- **What we saw** (FIT-b, n 200, the re-peg system and W20):
+  - when the historical book moved through our resting price without a printed trade reaching it, the order
+    stayed resting, crossed;
+  - this was the case in 19–24% of ticks, about 12 times per order, for 2 s typically (p90 13–17 s);
+  - in 15–18% of these spells the price came back and the order escaped unfilled, although in a real market
+    the crossing quote would have traded with it;
+  - taker trades on the other side that printed at or through our price, proving a crossing between
+    snapshots, were also ignored.
+- **Effect** (tune re-test, n 1000, REVIEW_PLAN "T8 stage 1"):
+  - it hit TWAP more than the re-peg system, so it inflated the headline: B − TWAP is −0.297 under the old
+    model and −0.125 (2.7 SE) under realistic fills, and +0.03 with impact;
+  - the waiting rule W20 keeps a robust edge (−0.36 vs TWAP), and PPO adds −0.09 (report only);
+  - every earlier number measured under the old model (headline, T1–T6, T14) is affected in size. The val
+    headline in the README is now marked as superseded.
+- **Fix:** `cross_fill: depth` (`configs/system_v3.yaml`). The crossing liquidity (opposite visible size at or
+  through our price, counted once per crossing, plus opposite taker trades through our price) trades with the
+  orders at our price, queue ahead first, then us. `full` is a stress setting. Default `off`, so old results
+  stay reproducible.
+- **Date found:** 2026-12-03
