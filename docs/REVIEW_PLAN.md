@@ -1262,3 +1262,14 @@ and cross only what is still missing? Rules committed before each stage (f739f88
   (14.6 vs 14.2) are a little worse. Mean cost falls, but the bad cases get slightly worse.
 - **Not done:** W20 is not yet the default executor (no `src/` change), and the README headline stays the
   plain system. W20 was not tested with order latency (T1); that check would come before adopting it.
+- **Follow-up (2026-12-01, T7 step 0; `benchmarks/t7_step0.py` on branch `feat/t7-learn`,
+  `results/t7_w20_latency_tune.json`): W20 is NOT adopted as the default.** Pre-registered check on fresh tune
+  seeds (8,700,000+, n = 300): keep W20 only if W20 − B < −2 SE at 100 ms latency. Result: −0.06 (0 ms),
+  −0.04 (100 ms, 0.4 SE), −0.01 (200 ms). Fail.
+  - The cause is one episode in 300: a thin market where B already paid 50 bps with 45% of the order in the
+    forced sweep. Waiting pushed W20 to 62% forced and +35 to +40 bps more, at every latency. Without it, W20 −
+    B = −0.18 / −0.16 / −0.14 bps (6.6 / 5.7 / 4.9 SE) at 0 / 100 / 200 ms: the typical gain is real and
+    survives latency, but waiting has a rare, large tail that the T6 tune and val episodes did not contain
+    (their worst W20 − B was +3.5 / +4.2 bps).
+  - `RepegExecutor(topup_wait_ticks=200)` / `configs/system_v2.yaml` stay available as an option. The official
+    system remains B. T7 (learning when to wait) uses B as its baseline.
