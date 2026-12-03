@@ -1,0 +1,1155 @@
+{
+ "const3": {
+  "chase": 0,
+  "catchup": 4,
+  "deadline": 1
+ },
+ "A_oracle": {
+  "fita": {
+   "hindsight_oracle": {
+    "saving": 0.11586246503768423,
+    "se": 0.01770151425042413
+   },
+   "share_alt_better_by": {
+    "0": 0.2654789719626168,
+    "0.5": 0.03650700934579439,
+    "1": 0.008761682242990653,
+    "2": 0.0029205607476635513,
+    "5": 0.0002920560747663551
+   },
+   "share_alt_worse_by": {
+    "0": 0.19976635514018692,
+    "0.5": 0.04147196261682243,
+    "1": 0.005841121495327103,
+    "2": 0.0005841121495327102,
+    "5": 0.0
+   }
+  },
+  "fitb": {
+   "hindsight_oracle": {
+    "saving": 0.15798435948341177,
+    "se": 0.026588505309231274
+   },
+   "share_alt_better_by": {
+    "0": 0.26919602529358627,
+    "0.5": 0.045167118337850046,
+    "1": 0.01038843721770551,
+    "2": 0.0009033423667570009,
+    "5": 0.0
+   },
+   "share_alt_worse_by": {
+    "0": 0.2199638663053297,
+    "0.5": 0.045167118337850046,
+    "1": 0.008581752484191508,
+    "2": 0.0,
+    "5": 0.0
+   }
+  }
+ },
+ "B_override_accuracy_fitb": {
+  "ridge": {
+   "catchup": {
+    "decisions": 1658,
+    "overrides": 683,
+    "override_share": 0.4119420989143546,
+    "right_share": 0.08345534407027819,
+    "mean_saving_when_right": 0.17478209732594205,
+    "mean_loss_when_wrong": 0.02767991425857564,
+    "mean_predicted_saving": 0.02182790794235816,
+    "mean_realised_saving": -0.010783377420629068,
+    "pred_edge_top50%": {
+     "n": 342,
+     "realised_saving": -0.011389827879928255,
+     "right_share": 0.09941520467836257
+    },
+    "pred_edge_top10%": {
+     "n": 69,
+     "realised_saving": -0.02737591439609336,
+     "right_share": 0.14492753623188406
+    }
+   },
+   "deadline": {
+    "decisions": 556,
+    "overrides": 17,
+    "override_share": 0.030575539568345324,
+    "right_share": 0.4117647058823529,
+    "mean_saving_when_right": 0.22292235564049048,
+    "mean_loss_when_wrong": 0.15746043232534063,
+    "mean_predicted_saving": 0.05532904109296267,
+    "mean_realised_saving": -0.0008322255158807632,
+    "pred_edge_top50%": {
+     "n": 9,
+     "realised_saving": 0.041566436351824665,
+     "right_share": 0.5555555555555556
+    },
+    "pred_edge_top10%": {
+     "n": 2,
+     "realised_saving": -0.07573762763024339,
+     "right_share": 0.0
+    }
+   }
+  },
+  "lgbm": {
+   "catchup": {
+    "decisions": 1658,
+    "overrides": 1043,
+    "override_share": 0.6290711700844391,
+    "right_share": 0.11025886864813039,
+    "mean_saving_when_right": 0.21037013378096298,
+    "mean_loss_when_wrong": 0.07331381151131838,
+    "mean_predicted_saving": 0.05616807556929801,
+    "mean_realised_saving": -0.042035140649753326,
+    "pred_edge_top50%": {
+     "n": 522,
+     "realised_saving": -0.06209117470048787,
+     "right_share": 0.15134099616858238
+    },
+    "pred_edge_top10%": {
+     "n": 105,
+     "realised_saving": -0.04396091742074463,
+     "right_share": 0.3047619047619048
+    }
+   },
+   "deadline": {
+    "decisions": 556,
+    "overrides": 83,
+    "override_share": 0.14928057553956833,
+    "right_share": 0.3373493975903614,
+    "mean_saving_when_right": 0.17259442841538727,
+    "mean_loss_when_wrong": 0.2775246326421899,
+    "mean_predicted_saving": 0.08339130947573509,
+    "mean_realised_saving": -0.12567723855047713,
+    "pred_edge_top50%": {
+     "n": 42,
+     "realised_saving": -0.10215888864151361,
+     "right_share": 0.3333333333333333
+    },
+    "pred_edge_top10%": {
+     "n": 9,
+     "realised_saving": 0.11760680537848672,
+     "right_share": 0.5555555555555556
+    }
+   }
+  },
+  "xgb": {
+   "catchup": {
+    "decisions": 1658,
+    "overrides": 915,
+    "override_share": 0.5518697225572979,
+    "right_share": 0.12786885245901639,
+    "mean_saving_when_right": 0.2517839601542638,
+    "mean_loss_when_wrong": 0.0654057263437069,
+    "mean_predicted_saving": 0.05591609343264778,
+    "mean_realised_saving": -0.024847045119376205,
+    "pred_edge_top50%": {
+     "n": 458,
+     "realised_saving": -0.04064209872213826,
+     "right_share": 0.17467248908296942
+    },
+    "pred_edge_top10%": {
+     "n": 92,
+     "realised_saving": -0.0972623411478077,
+     "right_share": 0.32608695652173914
+    }
+   },
+   "deadline": {
+    "decisions": 556,
+    "overrides": 80,
+    "override_share": 0.14388489208633093,
+    "right_share": 0.3125,
+    "mean_saving_when_right": 0.2216585701748712,
+    "mean_loss_when_wrong": 0.2724218299834041,
+    "mean_predicted_saving": 0.10657493763574166,
+    "mean_realised_saving": -0.11802170493394307,
+    "pred_edge_top50%": {
+     "n": 40,
+     "realised_saving": -0.14481220014962598,
+     "right_share": 0.325
+    },
+    "pred_edge_top10%": {
+     "n": 8,
+     "realised_saving": -0.2074592185915013,
+     "right_share": 0.25
+    }
+   }
+  }
+ },
+ "C_conditions": {
+  "rv60": {
+   "edges": [
+    0.0505,
+    0.0854
+   ],
+   "buckets": {
+    "catchup|t0": {
+     "n": [
+      748,
+      522
+     ],
+     "mean_cost_fita": [
+      0.197,
+      0.071,
+      0.102,
+      0.032,
+      0.0
+     ],
+     "mean_cost_fitb": [
+      0.221,
+      0.104,
+      0.099,
+      0.03,
+      0.0
+     ],
+     "best_fita": 4,
+     "confirmed": false,
+     "fitb_saving_if_switch": -0.0
+    },
+    "catchup|t1": {
+     "n": [
+      887,
+      591
+     ],
+     "mean_cost_fita": [
+      0.185,
+      0.04,
+      0.038,
+      0.005,
+      0.0
+     ],
+     "mean_cost_fitb": [
+      0.165,
+      0.067,
+      0.058,
+      0.023,
+      0.0
+     ],
+     "best_fita": 4,
+     "confirmed": false,
+     "fitb_saving_if_switch": -0.0
+    },
+    "catchup|t2": {
+     "n": [
+      980,
+      545
+     ],
+     "mean_cost_fita": [
+      0.139,
+      0.03,
+      0.028,
+      0.005,
+      0.0
+     ],
+     "mean_cost_fitb": [
+      0.147,
+      0.028,
+      0.032,
+      0.002,
+      0.0
+     ],
+     "best_fita": 4,
+     "confirmed": false,
+     "fitb_saving_if_switch": -0.0
+    },
+    "deadline|t0": {
+     "n": [
+      394,
+      275
+     ],
+     "mean_cost_fita": [
+      0.185,
+      0.0
+     ],
+     "mean_cost_fitb": [
+      0.219,
+      0.0
+     ],
+     "best_fita": 1,
+     "confirmed": false,
+     "fitb_saving_if_switch": -0.0
+    },
+    "deadline|t1": {
+     "n": [
+      254,
+      181
+     ],
+     "mean_cost_fita": [
+      0.182,
+      0.0
+     ],
+     "mean_cost_fitb": [
+      0.115,
+      0.0
+     ],
+     "best_fita": 1,
+     "confirmed": false,
+     "fitb_saving_if_switch": -0.0
+    },
+    "deadline|t2": {
+     "n": [
+      161,
+      100
+     ],
+     "mean_cost_fita": [
+      0.121,
+      0.0
+     ],
+     "mean_cost_fitb": [
+      0.122,
+      0.0
+     ],
+     "best_fita": 1,
+     "confirmed": false,
+     "fitb_saving_if_switch": -0.0
+    }
+   }
+  },
+  "own_rel": {
+   "edges": [
+    0.1659,
+    0.5762
+   ],
+   "buckets": {
+    "catchup|t0": {
+     "n": [
+      896,
+      582
+     ],
+     "mean_cost_fita": [
+      0.141,
+      0.047,
+      0.054,
+      0.004,
+      0.0
+     ],
+     "mean_cost_fitb": [
+      0.131,
+      0.065,
+      0.071,
+      0.011,
+      0.0
+     ],
+     "best_fita": 4,
+     "confirmed": false,
+     "fitb_saving_if_switch": -0.0
+    },
+    "catchup|t1": {
+     "n": [
+      902,
+      546
+     ],
+     "mean_cost_fita": [
+      0.175,
+      0.051,
+      0.052,
+      0.012,
+      0.0
+     ],
+     "mean_cost_fitb": [
+      0.182,
+      0.077,
+      0.075,
+      0.03,
+      0.0
+     ],
+     "best_fita": 4,
+     "confirmed": false,
+     "fitb_saving_if_switch": -0.0
+    },
+    "catchup|t2": {
+     "n": [
+      817,
+      530
+     ],
+     "mean_cost_fita": [
+      0.2,
+      0.036,
+      0.051,
+      0.024,
+      0.0
+     ],
+     "mean_cost_fitb": [
+      0.222,
+      0.054,
+      0.041,
+      0.015,
+      0.0
+     ],
+     "best_fita": 4,
+     "confirmed": false,
+     "fitb_saving_if_switch": -0.0
+    },
+    "deadline|t0": {
+     "n": [
+      246,
+      148
+     ],
+     "mean_cost_fita": [
+      0.145,
+      0.0
+     ],
+     "mean_cost_fitb": [
+      0.09,
+      0.0
+     ],
+     "best_fita": 1,
+     "confirmed": false,
+     "fitb_saving_if_switch": -0.0
+    },
+    "deadline|t1": {
+     "n": [
+      239,
+      180
+     ],
+     "mean_cost_fita": [
+      0.143,
+      0.0
+     ],
+     "mean_cost_fitb": [
+      0.183,
+      0.0
+     ],
+     "best_fita": 1,
+     "confirmed": false,
+     "fitb_saving_if_switch": -0.0
+    },
+    "deadline|t2": {
+     "n": [
+      324,
+      228
+     ],
+     "mean_cost_fita": [
+      0.213,
+      0.0
+     ],
+     "mean_cost_fitb": [
+      0.207,
+      0.0
+     ],
+     "best_fita": 1,
+     "confirmed": false,
+     "fitb_saving_if_switch": -0.0
+    }
+   }
+  },
+  "qi1": {
+   "edges": [
+    -0.0696,
+    0.4778
+   ],
+   "buckets": {
+    "catchup|t0": {
+     "n": [
+      864,
+      515
+     ],
+     "mean_cost_fita": [
+      0.221,
+      0.026,
+      0.037,
+      0.007,
+      0.0
+     ],
+     "mean_cost_fitb": [
+      0.243,
+      0.049,
+      0.04,
+      0.017,
+      0.0
+     ],
+     "best_fita": 4,
+     "confirmed": false,
+     "fitb_saving_if_switch": -0.0
+    },
+    "catchup|t1": {
+     "n": [
+      888,
+      539
+     ],
+     "mean_cost_fita": [
+      0.18,
+      0.052,
+      0.058,
+      0.014,
+      0.0
+     ],
+     "mean_cost_fitb": [
+      0.18,
+      0.069,
+      0.062,
+      0.02,
+      0.0
+     ],
+     "best_fita": 4,
+     "confirmed": false,
+     "fitb_saving_if_switch": -0.0
+    },
+    "catchup|t2": {
+     "n": [
+      863,
+      604
+     ],
+     "mean_cost_fita": [
+      0.111,
+      0.058,
+      0.062,
+      0.018,
+      0.0
+     ],
+     "mean_cost_fitb": [
+      0.118,
+      0.077,
+      0.082,
+      0.019,
+      0.0
+     ],
+     "best_fita": 4,
+     "confirmed": false,
+     "fitb_saving_if_switch": -0.0
+    },
+    "deadline|t0": {
+     "n": [
+      278,
+      190
+     ],
+     "mean_cost_fita": [
+      0.263,
+      0.0
+     ],
+     "mean_cost_fitb": [
+      0.275,
+      0.0
+     ],
+     "best_fita": 1,
+     "confirmed": false,
+     "fitb_saving_if_switch": -0.0
+    },
+    "deadline|t1": {
+     "n": [
+      253,
+      174
+     ],
+     "mean_cost_fita": [
+      0.141,
+      0.0
+     ],
+     "mean_cost_fitb": [
+      0.128,
+      0.0
+     ],
+     "best_fita": 1,
+     "confirmed": false,
+     "fitb_saving_if_switch": -0.0
+    },
+    "deadline|t2": {
+     "n": [
+      278,
+      192
+     ],
+     "mean_cost_fita": [
+      0.107,
+      0.0
+     ],
+     "mean_cost_fitb": [
+      0.098,
+      0.0
+     ],
+     "best_fita": 1,
+     "confirmed": false,
+     "fitb_saving_if_switch": -0.0
+    }
+   }
+  },
+  "ofi_10": {
+   "edges": [
+    -0.0361,
+    0.0765
+   ],
+   "buckets": {
+    "catchup|t0": {
+     "n": [
+      897,
+      537
+     ],
+     "mean_cost_fita": [
+      0.191,
+      0.04,
+      0.044,
+      0.014,
+      0.0
+     ],
+     "mean_cost_fitb": [
+      0.222,
+      0.063,
+      0.058,
+      0.016,
+      0.0
+     ],
+     "best_fita": 4,
+     "confirmed": false,
+     "fitb_saving_if_switch": -0.0
+    },
+    "catchup|t1": {
+     "n": [
+      824,
+      601
+     ],
+     "mean_cost_fita": [
+      0.178,
+      0.056,
+      0.076,
+      0.017,
+      0.0
+     ],
+     "mean_cost_fitb": [
+      0.166,
+      0.071,
+      0.075,
+      0.021,
+      0.0
+     ],
+     "best_fita": 4,
+     "confirmed": false,
+     "fitb_saving_if_switch": -0.0
+    },
+    "catchup|t2": {
+     "n": [
+      894,
+      520
+     ],
+     "mean_cost_fita": [
+      0.144,
+      0.041,
+      0.038,
+      0.009,
+      0.0
+     ],
+     "mean_cost_fitb": [
+      0.142,
+      0.063,
+      0.053,
+      0.019,
+      0.0
+     ],
+     "best_fita": 4,
+     "confirmed": false,
+     "fitb_saving_if_switch": -0.0
+    },
+    "deadline|t0": {
+     "n": [
+      245,
+      160
+     ],
+     "mean_cost_fita": [
+      0.188,
+      0.0
+     ],
+     "mean_cost_fitb": [
+      0.206,
+      0.0
+     ],
+     "best_fita": 1,
+     "confirmed": false,
+     "fitb_saving_if_switch": -0.0
+    },
+    "deadline|t1": {
+     "n": [
+      317,
+      233
+     ],
+     "mean_cost_fita": [
+      0.176,
+      0.0
+     ],
+     "mean_cost_fitb": [
+      0.159,
+      0.0
+     ],
+     "best_fita": 1,
+     "confirmed": false,
+     "fitb_saving_if_switch": -0.0
+    },
+    "deadline|t2": {
+     "n": [
+      247,
+      163
+     ],
+     "mean_cost_fita": [
+      0.15,
+      0.0
+     ],
+     "mean_cost_fitb": [
+      0.144,
+      0.0
+     ],
+     "best_fita": 1,
+     "confirmed": false,
+     "fitb_saving_if_switch": -0.0
+    }
+   }
+  },
+  "time_left": {
+   "edges": [
+    0.2003,
+    0.5003
+   ],
+   "buckets": {
+    "catchup|t0": {
+     "n": [
+      885,
+      514
+     ],
+     "mean_cost_fita": [
+      0.083,
+      0.0,
+      0.013,
+      -0.001,
+      0.0
+     ],
+     "mean_cost_fitb": [
+      0.061,
+      0.008,
+      0.013,
+      -0.001,
+      0.0
+     ],
+     "best_fita": 3,
+     "confirmed": true,
+     "fitb_saving_if_switch": 0.0005532101641126146
+    },
+    "catchup|t1": {
+     "n": [
+      876,
+      571
+     ],
+     "mean_cost_fita": [
+      0.172,
+      0.056,
+      0.081,
+      0.014,
+      0.0
+     ],
+     "mean_cost_fitb": [
+      0.19,
+      0.073,
+      0.074,
+      0.013,
+      0.0
+     ],
+     "best_fita": 4,
+     "confirmed": false,
+     "fitb_saving_if_switch": -0.0
+    },
+    "catchup|t2": {
+     "n": [
+      854,
+      573
+     ],
+     "mean_cost_fita": [
+      0.261,
+      0.08,
+      0.064,
+      0.028,
+      0.0
+     ],
+     "mean_cost_fitb": [
+      0.269,
+      0.11,
+      0.095,
+      0.041,
+      0.0
+     ],
+     "best_fita": 4,
+     "confirmed": false,
+     "fitb_saving_if_switch": -0.0
+    },
+    "deadline|t0": {
+     "n": [
+      347,
+      252
+     ],
+     "mean_cost_fita": [
+      0.117,
+      0.0
+     ],
+     "mean_cost_fitb": [
+      0.092,
+      0.0
+     ],
+     "best_fita": 1,
+     "confirmed": false,
+     "fitb_saving_if_switch": -0.0
+    },
+    "deadline|t1": {
+     "n": [
+      299,
+      191
+     ],
+     "mean_cost_fita": [
+      0.21,
+      0.0
+     ],
+     "mean_cost_fitb": [
+      0.236,
+      0.0
+     ],
+     "best_fita": 1,
+     "confirmed": false,
+     "fitb_saving_if_switch": -0.0
+    },
+    "deadline|t2": {
+     "n": [
+      163,
+      113
+     ],
+     "mean_cost_fita": [
+      0.216,
+      0.0
+     ],
+     "mean_cost_fitb": [
+      0.222,
+      0.0
+     ],
+     "best_fita": 1,
+     "confirmed": false,
+     "fitb_saving_if_switch": -0.0
+    }
+   }
+  },
+  "short_rem": {
+   "edges": [
+    0.1429,
+    0.2859
+   ],
+   "buckets": {
+    "catchup|t0": {
+     "n": [
+      1058,
+      666
+     ],
+     "mean_cost_fita": [
+      0.203,
+      0.048,
+      0.035,
+      0.008,
+      0.0
+     ],
+     "mean_cost_fitb": [
+      0.225,
+      0.081,
+      0.072,
+      0.025,
+      0.0
+     ],
+     "best_fita": 4,
+     "confirmed": false,
+     "fitb_saving_if_switch": -0.0
+    },
+    "catchup|t1": {
+     "n": [
+      905,
+      575
+     ],
+     "mean_cost_fita": [
+      0.156,
+      0.056,
+      0.07,
+      0.012,
+      0.0
+     ],
+     "mean_cost_fitb": [
+      0.148,
+      0.054,
+      0.062,
+      0.011,
+      0.0
+     ],
+     "best_fita": 4,
+     "confirmed": false,
+     "fitb_saving_if_switch": -0.0
+    },
+    "catchup|t2": {
+     "n": [
+      652,
+      417
+     ],
+     "mean_cost_fita": [
+      0.139,
+      0.025,
+      0.055,
+      0.023,
+      0.0
+     ],
+     "mean_cost_fitb": [
+      0.141,
+      0.058,
+      0.048,
+      0.02,
+      0.0
+     ],
+     "best_fita": 4,
+     "confirmed": false,
+     "fitb_saving_if_switch": -0.0
+    },
+    "deadline|t0": {
+     "n": [
+      99,
+      63
+     ],
+     "mean_cost_fita": [
+      0.202,
+      0.0
+     ],
+     "mean_cost_fitb": [
+      0.152,
+      0.0
+     ],
+     "best_fita": 1,
+     "confirmed": false,
+     "fitb_saving_if_switch": -0.0
+    },
+    "deadline|t1": {
+     "n": [
+      221,
+      138
+     ],
+     "mean_cost_fita": [
+      0.155,
+      0.0
+     ],
+     "mean_cost_fitb": [
+      0.164,
+      0.0
+     ],
+     "best_fita": 1,
+     "confirmed": false,
+     "fitb_saving_if_switch": -0.0
+    },
+    "deadline|t2": {
+     "n": [
+      489,
+      355
+     ],
+     "mean_cost_fita": [
+      0.172,
+      0.0
+     ],
+     "mean_cost_fitb": [
+      0.172,
+      0.0
+     ],
+     "best_fita": 1,
+     "confirmed": false,
+     "fitb_saving_if_switch": -0.0
+    }
+   }
+  },
+  "log_opp_depth5": {
+   "edges": [
+    -1.4211,
+    -0.1374
+   ],
+   "buckets": {
+    "catchup|t0": {
+     "n": [
+      856,
+      620
+     ],
+     "mean_cost_fita": [
+      0.141,
+      0.049,
+      0.053,
+      0.027,
+      0.0
+     ],
+     "mean_cost_fitb": [
+      0.169,
+      0.085,
+      0.072,
+      0.024,
+      0.0
+     ],
+     "best_fita": 4,
+     "confirmed": false,
+     "fitb_saving_if_switch": -0.0
+    },
+    "catchup|t1": {
+     "n": [
+      888,
+      557
+     ],
+     "mean_cost_fita": [
+      0.207,
+      0.056,
+      0.068,
+      0.009,
+      0.0
+     ],
+     "mean_cost_fitb": [
+      0.193,
+      0.063,
+      0.068,
+      0.018,
+      0.0
+     ],
+     "best_fita": 4,
+     "confirmed": false,
+     "fitb_saving_if_switch": -0.0
+    },
+    "catchup|t2": {
+     "n": [
+      871,
+      481
+     ],
+     "mean_cost_fita": [
+      0.163,
+      0.03,
+      0.035,
+      0.003,
+      0.0
+     ],
+     "mean_cost_fitb": [
+      0.168,
+      0.045,
+      0.044,
+      0.012,
+      0.0
+     ],
+     "best_fita": 4,
+     "confirmed": false,
+     "fitb_saving_if_switch": -0.0
+    },
+    "deadline|t0": {
+     "n": [
+      286,
+      195
+     ],
+     "mean_cost_fita": [
+      0.11,
+      0.0
+     ],
+     "mean_cost_fitb": [
+      0.105,
+      0.0
+     ],
+     "best_fita": 1,
+     "confirmed": false,
+     "fitb_saving_if_switch": -0.0
+    },
+    "deadline|t1": {
+     "n": [
+      253,
+      188
+     ],
+     "mean_cost_fita": [
+      0.233,
+      0.0
+     ],
+     "mean_cost_fitb": [
+      0.237,
+      0.0
+     ],
+     "best_fita": 1,
+     "confirmed": false,
+     "fitb_saving_if_switch": -0.0
+    },
+    "deadline|t2": {
+     "n": [
+      270,
+      173
+     ],
+     "mean_cost_fita": [
+      0.179,
+      0.0
+     ],
+     "mean_cost_fitb": [
+      0.163,
+      0.0
+     ],
+     "best_fita": 1,
+     "confirmed": false,
+     "fitb_saving_if_switch": -0.0
+    }
+   }
+  }
+ },
+ "D1_selective_cost": {
+  "ridge": {
+   "fita_crossfit_by_tau": {
+    "0.0": -0.015101626183939516,
+    "0.05": -0.0016875103945709021,
+    "0.1": -0.0002080344542557722,
+    "0.2": -5.831580046726336e-05,
+    "0.5": -0.00012501903745702268,
+    "1.0": 0.0
+   },
+   "tau": 1.0,
+   "fitb": {
+    "saving": 0.0,
+    "se": 0.0
+   },
+   "fitb_override_share": 0.0
+  },
+  "lgbm": {
+   "fita_crossfit_by_tau": {
+    "0.0": -0.04026643959150984,
+    "0.05": -0.021245676599735426,
+    "0.1": -0.009269700022937933,
+    "0.2": -0.0020281057957075087,
+    "0.5": 8.186802994295667e-05,
+    "1.0": 0.0
+   },
+   "tau": 0.5,
+   "fitb": {
+    "saving": 6.133456683011063e-05,
+    "se": 0.0011143089631089694
+   },
+   "fitb_override_share": 0.0031616982836495033
+  },
+  "xgb": {
+   "fita_crossfit_by_tau": {
+    "0.0": -0.03212701448372128,
+    "0.05": -0.009443482784566661,
+    "0.1": 0.002893094134932437,
+    "0.2": 0.0024225866452596643,
+    "0.5": -0.0010932390004932595,
+    "1.0": 0.00037517528275055496
+   },
+   "tau": 0.1,
+   "fitb": {
+    "saving": -0.01466115052004716,
+    "se": 0.004153707367084971
+   },
+   "fitb_override_share": 0.06594399277326106
+  }
+ },
+ "D2_selective_classifier": {
+  "thresholds_s_cu_f_cu_s_dl": [
+   0.5,
+   0.5,
+   1.01
+  ],
+  "fita_crossfit_saving": 0.0034464176792167135,
+  "fitb": {
+   "saving": -9.44631242901166e-05,
+   "se": 0.0025287180379238083
+  },
+  "fitb_interventions": 32,
+  "fitb_intervention_right_share": 0.59375
+ },
+ "D3_bucket_rule": {
+  "rules_from_fita": [
+   [
+    "time_left",
+    "catchup",
+    0,
+    3,
+    -0.001
+   ]
+  ],
+  "fitb": {
+   "saving": 0.0,
+   "se": 0.0
+  },
+  "fitb_switches": 390
+ }
+}
