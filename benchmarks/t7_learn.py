@@ -96,6 +96,9 @@ PPO = dict(batch=1000, updates=100, epochs=4, minibatch=4096, clip=0.2, lr=0.01,
 POOL_MAX = 3000
 OUT = {k: f"results/t7_{k}.json" for k in ("norm", "grid", "es", "ppo", "tune", "val")}
 SPLIT = {"tune": "tune", "val": "val"}
+if os.environ.get("T8"):                # T8 stage 2a: the same stages under realistic crossing fills (R-023)
+    CFG = "configs/system_v3.yaml"
+    OUT = {k: f"results/t8_{k}.json" for k in OUT}
 if os.environ.get("T7_SMOKE"):          # code-path smoke run: tiny sizes, scratch outputs, FIT days ONLY
     OUT = {k: f"/tmp/review_checks/t7smoke/t7_{k}.json" for k in OUT}
     os.makedirs("/tmp/review_checks/t7smoke", exist_ok=True)
