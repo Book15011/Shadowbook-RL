@@ -1366,3 +1366,92 @@ market-aware execution with gates).
     test split at the end (B, the best constant, the best learner). Val is not used again.
 - **Next (T8 stage 2):** re-run the 36-rule grid under `system_v3`, then decision-relevant predictors with a
   headroom gate; a PPO + predictor hybrid only if that gate passes; finalists on the test split once.
+
+**T8 stage 2: market-aware action selection (2026-12-03 .. 12-05; `benchmarks/t8_predict.py`,
+`t8_grid_wide.py`, `t8_diagnose.py`, `t8_ablation.py`; `results/t8_grid.json`, `t8_predict.json`,
+`t8_grid_wide.json`, `t8_diagnose.json`, `t8_ablation.json`). Closed.** FIT days only; val and test untouched.
+- **Grid under `system_v3`:** **CONST3** (re-peg now, wait 60 s at a catch-up, then 10 s more, once) is the
+  best constant rule: CONST3 − B = −0.385 bps on FIT-b (SE 0.027).
+- **Gate 2 (pre-registered): fails.** Per-decision cost models choosing the action at each event lost to
+  CONST3 on FIT-b: LightGBM −0.054 (SE 0.009), XGBoost −0.032 (0.008), ridge −0.007 (0.005). The gate picked
+  "never override" (saving 0.0).
+- **Diagnosis (report only, asked for by the user):**
+  - the hindsight oracle over the existing actions is only 0.12–0.16 bps per order, and the shares of
+    decisions where an alternative is better or worse by 0.5 / 1 / 2 bps are about equal (noise-like);
+  - ML overrides were right only 8–13% of the time;
+  - selective "override only when the predicted saving exceeds τ" rules converge to never intervening;
+  - **the wider grid** (catch-up wait up to the end of the order, extension up to 60 s, 30 rules) found no
+    rule better than CONST3 (best FIT-b −0.333 vs B; CONST3 −0.385).
+- **Analysis A (report only):** the predictive information is real and mostly comes from market features,
+  not our order's state (FIT-a fit, FIT-b score):
+
+  | Target | Market | Order state | All |
+  |---|---|---|---|
+  | Passive fill within 10 s (AUC) | 0.71 | 0.66 | 0.72 |
+  | Forced sweep at a catch-up / deadline (AUC) | 0.76 / 0.78 | 0.65 / 0.69 | 0.78 / 0.79 |
+  | Cost of crossing now (rank correlation) | 0.25 | 0.36 | 0.40 |
+
+- **Reading:** good predictions did not turn into better decisions at the existing decision points and
+  actions. The user asked whether the framework, not the predictions, was the bottleneck (few decision
+  points, no way to reconsider a running wait, no choice of size). T9 tests that before any new training.
+
+**T9: headroom study for a reassessing, volume-aware agent (2026-12-05 .. 12-06; `benchmarks/t9_headroom.py`;
+`results/t9_construles.json`, `results/t9_headroom.json`; pre-registered in d69e362, amended after two
+independent reviews in e67d5c1 before any result was read). Both gates fail.** FIT days only; val and test
+untouched.
+- **Design:** CONST3 as the base policy. Every 5 s, while the order is "in play" (a wait is running or the
+  shortfall is material) plus up to 2 on-schedule points, one of five alternatives is applied at that point
+  only, then CONST3 resumes: (1) cross the shortfall, aborting a running wait; (2) cross a 20% slice;
+  (3 / 4) rest 10% / 20% of the order ahead of schedule for 30 s (ceiling band lifted); (5) rest 2 bps behind
+  the touch for 10 s. Each label is a paired replay (path asserted identical up to the point).
+- **Data:** 3000 orders (FIT-a 2000, FIT-b 1000), 15,044 sampled points; on average 18 in-play and 40
+  on-schedule eligible points per order; 512 orders (17%) never in play.
+- **Gate 3b (fixed rules, each applied at every point; fresh seeds FIT-a n 300, FIT-b n 500; saving vs CONST3
+  in bps, positive = better, day-clustered SE):**
+
+  | Rule | FIT-a | FIT-b | Maker share (FIT-b) | Worst order vs CONST3 (FIT-b) |
+  |---|---|---|---|---|
+  | R1 always cross the shortfall | −0.398 (0.048) | −0.497 (0.051) | 68% | +4.9 |
+  | R2 always cross a slice | −0.543 (0.060) | −0.658 (0.062) | 61% | +4.3 |
+  | R3 always rest 10% ahead | −0.072 (0.102) | +0.037 (0.045) | 97% | +4.8 |
+  | R4 always rest 20% ahead | −0.107 (0.184) | +0.030 (0.082) | 98% | +9.5 |
+  | R5 always rest 2 bps back | −0.950 (0.218) | −1.498 (0.156) | 38% | +49.7 |
+
+  No rule passes. Crossing earlier swaps maker fills for taker fills and costs more; stepping back raises the
+  forced-sweep share to 9%; resting ahead lifts the maker share to 97–98%, yet the net is zero within noise
+  (not measured here, but consistent with the extra passive fills being adversely selected), with a larger
+  tail.
+- **Per-point mean cost of each alternative** (bps, positive = worse than continuing; FIT-b in-play):
+  cross shortfall +0.120, cross slice +0.100, rest 10% ahead −0.002, rest 20% ahead +0.001, step back +0.021.
+- **Symmetry:** for resting ahead, the shares of points where it is better or worse by 0.5 / 1 / 2 bps are
+  nearly equal (20% ahead: 14.1 / 6.2 / 1.6% better vs 13.5 / 5.7 / 1.4% worse): noise. The crosses and the
+  step back are worse more often than better. The per-order hindsight oracle (about 20 bps) is the sum of the
+  best of five noisy alternatives over ~58 points, so it measures noise, not reachable headroom.
+- **Gate 3 (selective policy; day-grouped 5-fold over all FIT points, τ chosen inside the training folds):**
+
+  | Family | Saving per point | SE | Intervenes | Optimistic per-order size |
+  |---|---|---|---|---|
+  | Ridge | −0.0015 | 0.0027 | 29% | −0.33 |
+  | **LightGBM (selected)** | **+0.0014** | 0.0018 | 4% | +0.16 |
+  | Feature-shuffled control | +0.0001 | | | |
+
+  Real − shuffled +0.0013 (SE 0.0018). **Fails** the > 2 SE conditions. Override accuracy (LightGBM): right
+  45–47% of the time for crossing and resting ahead, 20% for stepping back, with losses when wrong about the
+  size of gains when right.
+- **Report only:**
+  - **Feature-group ablation (ridge):** market features alone −0.0031 (SE 0.0023); order-state features alone
+    **+0.011 (SE 0.0049, 2.3 SE)**, intervening on 67% of points, almost all "rest ahead". This is one of
+    several report-only comparisons and not a test. It also points the same way as R3 / R4, which a direct
+    simulation (fixed rules on fresh seeds) found to be zero within noise; the per-point estimate ignores
+    overlapping 30 s windows, so it is not evidence of an end-to-end gain.
+  - **Condition buckets:** every bucket "confirmed" on both halves (thin opposite depth, little time left,
+    mid volatility, no running wait, small resting order) favours resting ahead by 0.00–0.06 bps per point:
+    the same small, noisy effect as above.
+- **Expectation check:** expected a small asymmetric gain from aborting a wait in high sweep-risk states. Not
+  found: crossing early is worse on average and in every bucket. "Rest ahead" had an uncertain sign; it is
+  zero. "Cross a slice" and "step back" were expected near zero; both are clearly worse.
+- **Conclusion (pre-registered branch "fail"):** with these actions and this fee structure, there is no
+  measurable headroom over CONST3 for a market-aware agent, even with reassessment every 5 s and control of
+  size and price. Predictions of fills, sweeps and adverse moves are real (analysis A), but the decisions
+  they could change are worth less than the noise. **Learning experiments stop here.** The remaining step is
+  the one-shot test split, when the user decides (finalists so far: B, CONST3, TWAP; W20 and PPO report only).

@@ -226,6 +226,24 @@ RL policies ignored the order book completely: their implied forecasts were coin
 the book in the expected direction, but their gain comes from the order's own state, not from predicting
 prices. Details: [`docs/REVIEW_PLAN.md`](docs/REVIEW_PLAN.md) ("T7", "T8").
 
+### Can market prediction improve the decisions? (T8, T9)
+
+Short-term predictions from the order book are real: on held-out practice days a simple model predicts
+whether a passive order fills within 10 s (AUC 0.72) and whether the order will need a costly forced sweep
+(AUC 0.78), mostly from market features rather than our own order's state. They did not translate into
+cheaper execution. Per-decision models choosing actions lost to the best fixed rule (wait 60 s at a
+catch-up, then 10 s more). A follow-up study then gave a market-aware agent much more freedom:
+- reassess every 5 s;
+- cross all or part of the shortfall, aborting a wait;
+- rest more ahead of schedule;
+- step back from the touch.
+
+Replaying every alternative at about 15,000 decision points found no headroom. Each action, used as a fixed
+rule, was worse or no better. The best selective policy was indistinguishable from one trained on shuffled
+features (+0.001 bps per point, SE 0.002), and for every alternative the points where it helped by a given
+margin were matched or outnumbered by points where it hurt by as much (noise). With these fees, the best fixed rule is hard to improve on. Learning experiments stopped
+there; pre-registered and reported in [`docs/REVIEW_PLAN.md`](docs/REVIEW_PLAN.md) ("T8 stage 2", "T9").
+
 ### Market impact
 
 A replay simulator lets you trade without moving the market, which flatters every strategy. We
