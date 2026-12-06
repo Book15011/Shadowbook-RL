@@ -1501,3 +1501,95 @@ unchanged. FIT days only; val and test untouched.
     - fills were not stored;
   - also fixed from that review: censoring in the markouts, pooled runs in F, weighting, a criterion for
     whether adverse selection "explains" the result, and the self-check coverage.
+
+**T9 diagnostics: results (2026-12-06; `results/t9_diag.json`, `results/t9_diag/`, `results/t9_diag_cases/`; commit
+683fd37).** All identity checks held: every T9 cost reproduced, the Gate 3 choices reproduced 100%, and the
+Gate 3b savings reproduced.
+
+**D1: the oracle.**
+- The 20 bps is a sum of about 58 overlapping hindsight gains per order (80% of it from on-schedule points
+  weighted ×20). It is not reachable.
+- The best single real deviation is 0.73 bps per order, still in hindsight.
+- Per point, the hindsight gain (0.26) is below an independent-actions null (0.35).
+- The outcomes carrying most of the oracle cannot be predicted: held-out R² ≤ 0 for resting ahead and stepping
+  back. Crossing is predictable (R² 0.13–0.19) but predictably bad.
+
+**D2: adverse selection, measured.**
+- CONST3's own passive fills mark out at −1.14 bps after 30 s: after a passive fill the price usually keeps
+  moving against us (65% of fills). With a 3.5 bps fee saving per passive unit, passive still wins by ~2.4 bps
+  per unit, which is why CONST3 is 94% maker.
+- **The extra passive fills from resting 20% ahead are worse:** −2.88 bps at 30 s (SE 0.54), 1.74 bps (SE 0.54)
+  below CONST3's own, and −3.60 at 60 s. Per extra unit, the net value (markout plus the fee saved) is
+  +0.62 bps (SE 0.54).
+- Pre-registered verdict: adverse selection **exists and explains** the null result of resting ahead.
+- At the T9 points, the extra fills of resting 10% / 20% ahead are worse still: −3.75 / −4.30 bps at 30 s.
+- **Stepping back 2 bps** does not buy better fill quality (−1.18 vs −1.14). It halves the maker share and adds
+  8% forced sweeps: +1.48 bps.
+
+**D3: behaviour.**
+- The selective policy mostly rests 20% ahead (502 of 618 interventions). It does so in high-volatility moments
+  (rv60 SMD +1.1).
+- Its rest-ahead models run on market features (73–86% of contributions: rv60, OFI, recent returns). Its crossing
+  models run on order state (shortfall, time left, resting size).
+- For resting ahead (566 of the 618 interventions), right and wrong interventions are barely distinguishable:
+  all SMDs at or below 0.68.
+- The case figures show why. Resting ahead is a bet on the next 30–90 s price direction. The same action at
+  similar-looking moments saved 7.8 bps (a sell before a 50 bps drop) or lost 6.5 bps (a buy filled
+  immediately as the market fell 40 bps).
+
+**D4: tails** (800 Gate 3b orders; bps; day-bootstrap SE):
+
+| Policy | Mean (vs CONST3) | p95 (diff) | p99 (diff) | CVaR95 (diff) | Worst |
+|---|---|---|---|---|---|
+| CONST3 | 3.08 | 14.19 | 26.58 | 21.32 | 43.8 |
+| R1 always cross | +0.46 (0.04) | −0.36 (0.36) | −0.66 (0.20) | −0.02 (0.13) | 43.8 |
+| R3 rest 10% ahead | +0.00 (0.05) | −1.63 (0.39) | −2.48 (1.07) | −2.34 (0.33) | 40.0 |
+| **R4 rest 20% ahead** | **+0.02 (0.09)** | **−2.52 (0.57)** | **−5.71 (1.53)** | **−4.41 (0.62)** | 35.8 |
+| R5 2 bps back | +1.29 (0.13) | +5.12 (0.67) | +9.97 (2.31) | +7.51 (1.14) | 60.6 |
+| SEL (Gate 3 policy, end to end) | +0.02 (0.05) | −0.70 (0.60) | −2.65 (1.90) | −1.04 (0.60) | 45.7 |
+
+- **The tail is price drift, not execution failure.** CONST3's forced-sweep cost is 0.05 bps on average and
+  1.5 at p99, against an IS p99 of 26.6.
+- Resting ahead finishes the order sooner, so it carries less drift. R4 cuts CVaR95 by 4.4 bps at an unchanged
+  mean: lower risk at no average cost. This holds also on R4's own worst 5% (−3.9), so it is not regression to
+  the mean.
+- **Caveats:** impact is off in these runs; this is report only, on FIT days; the result was not
+  pre-registered as a hypothesis.
+- **Tail guard:** forced sweeps are very predictable (AUC 0.84; the top decile has a 27% sweep rate vs 6%).
+  Acting on that does not pay: crossing at those points costs +0.13 bps (SE 0.01) and cuts the sweep rate only
+  from 27% to 23%.
+
+**D5: fees** (taker fee 5.5; selective LightGBM saving per point, SE, real − shuffled):
+- **Gap 0** (maker = taker): +0.053 (0.005). Real − shuffled +0.023 (0.004). The policy crosses almost
+  everywhere; R1 "always cross" saves +0.34.
+- **Gap 1:** +0.007 (0.005).
+- **Gaps 2 and 3.5 (current):** about 0.
+- **Gap 5:** +0.011 (0.005). Real − shuffled +0.011 (0.005), a marginal pass with 12 looks.
+- **Gap 7** (rebate): +0.020 (0.006), but not above shuffled. Resting ahead wins as a constant rule
+  (R4 +0.13, 1.4 SE).
+- **Reading:** the current fees sit near the break-even point where crossing, waiting and resting ahead cost
+  about the same. Away from it, a different constant rule wins, and ML adds a measurable but small amount only
+  where one choice is clearly cheaper. The T9 null is mainly economic and structural. Market prediction is not
+  the missing piece.
+
+**F: "Can ML predict whether we want this fill?" Pre-registered verdict: no.**
+- On CONST3's fills (FIT-a → FIT-b, 1 s lead), AUC for "this fill loses more than the fee gap within 30 s" is
+  0.590 (SE 0.015), against 0.465 shuffled. That is below the 0.60 bar.
+- The realised markout is flat across predicted deciles (−1.21 in the worst decile, −1.21 in the best).
+- With a 5 s lead: AUC 0.59, Spearman 0.01–0.02. The run's own replacement-cost label: AUC 0.50–0.51.
+- **Control:** the same models predict the 30 s price move at no-fill resting moments better (AUC 0.64–0.65)
+  than at fills. Once a fill happens, the information that predicts price moves is largely already in it. That
+  is adverse selection itself, and there is no fill-specific signal left to use.
+- **Price and quantity:**
+  - larger resting size → worse fills (CONST3 terciles −1.03 / −1.15 / −1.28 bps);
+  - resting 2 bps back → no better fills (R5 −1.10 vs CONST3 −1.15).
+
+**Overall:**
+- The learning experiments failed for a structural reason, not for lack of model capacity. At these fees the
+  passive edge (fee saving minus adverse selection, ~2.4 bps per unit) is already captured by CONST3. The levers
+  left (when to cross, how much to rest, where to price) are either break-even or directional bets on the next
+  30–90 s, which the book does not predict well enough after the fill-selection effect.
+- **The one practical lever found is risk, not mean:** resting ahead cuts tail cost substantially at no
+  average cost (impact off).
+- **Possible follow-ups, not started:** a pre-registered tune test of R4 as a risk reducer, with the
+  I1 impact model and latency, scored on CVaR95 and the mean; and the final test split, when the user decides.

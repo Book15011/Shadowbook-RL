@@ -244,6 +244,24 @@ features (+0.001 bps per point, SE 0.002), and for every alternative the points 
 margin were matched or outnumbered by points where it hurt by as much (noise). With these fees, the best fixed rule is hard to improve on. Learning experiments stopped
 there; pre-registered and reported in [`docs/REVIEW_PLAN.md`](docs/REVIEW_PLAN.md) ("T8 stage 2", "T9").
 
+**Why it fails** (follow-up diagnostics, report only):
+- **Adverse selection, measured.** After one of our passive fills, the price on average keeps moving against us
+  (−1.1 bps over 30 s). The extra fills gained by resting more ahead are worse (−2.9 bps), which cancels about
+  80% of the 3.5 bps fee saving.
+- **Can a model tell, a second before a fill, whether we will regret it? No.**
+  - AUC 0.59.
+  - The realised quality is flat across the model's deciles.
+  - The same features predict price moves better at moments when nothing fills: the information is already
+    "in" the fill.
+- **Fees.** At the current fees, crossing, waiting and resting ahead cost about the same. With very different
+  fees a different fixed rule wins, and only then does a model add a little.
+- **Risk, not mean.** The one practical lever is risk. The worst outcomes come from price drift during the order,
+  not from forced sweeps. Resting 20% ahead of schedule cuts the average of the worst 5% of orders by 4.4 bps
+  (21.3 → 16.9) at an unchanged mean. This is on practice days with impact off, not yet tested.
+
+Details and figures: [`docs/REVIEW_PLAN.md`](docs/REVIEW_PLAN.md) ("T9 diagnostics"),
+[`results/t9_diag/`](results/t9_diag/), [`results/t9_diag_cases/`](results/t9_diag_cases/).
+
 ### Market impact
 
 A replay simulator lets you trade without moving the market, which flatters every strategy. We
