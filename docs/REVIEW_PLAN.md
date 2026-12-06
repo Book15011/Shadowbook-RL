@@ -1455,3 +1455,49 @@ untouched.
   size and price. Predictions of fills, sweeps and adverse moves are real (analysis A), but the decisions
   they could change are worth less than the noise. **Learning experiments stop here.** The remaining step is
   the one-shot test split, when the user decides (finalists so far: B, CONST3, TWAP; W20 and PPO report only).
+
+**T9 diagnostics (pre-registered 2026-12-06; `benchmarks/t9_diag.py`; report only).** Asked for by the user
+after both T9 gates failed: understand *why* before closing the learning experiments. The T9 gate results stand
+unchanged. FIT days only; val and test untouched.
+- **Questions:**
+  - D1: how the 20 bps oracle was built, and what is left after hindsight and noise;
+  - D2: did adverse selection cause "rest ahead" to fail?
+  - D3: a behaviour audit of the Gate 3 selective policy, with tick-by-tick case figures;
+  - D4: tails (p95 / p99 / worst / CVaR95, forced-sweep losses), with the selective policy simulated end to
+    end on whole orders for the first time;
+  - D5: fee sensitivity (maker − taker gap 0–7 bps, re-priced exactly from recorded fills);
+  - **F:** "Can ML predict whether we actually want our order to fill at this moment, at this price and
+    quantity?"
+- **Read before this note was written:** the D1 oracle breakdown on the existing T9 data (sum of weighted
+  point gains 20.0 bps per order; best single real deviation 0.73 bps; per-point gain 0.26 vs a noise null of
+  0.35; held-out R² ≤ 0 for rest-ahead and step-back, 0.11–0.19 for crossing). Nothing else.
+- **Runs:**
+  - `record`: the T9 dataset orders again, with every stored T9 cost and feature asserted to reproduce;
+  - `tails`: the Gate 3b orders again, with R1–R5 asserted to reproduce;
+  - `fitpolicy`: asserted to reproduce the Gate 3 choices;
+  - `cases`: the case figures.
+- **Pre-registered readings** (full definitions in the script docstring):
+  - **D2:**
+    - adverse selection **exists** if the extra passive fills of R4 have a 30 s markout < 0 by > 2 SE and below
+      CONST3's own passive fills by > 2 SE;
+    - it **explains** the null result if, in addition, the net value per extra passive unit (markout plus the
+      fee saved) is within 2 SE of 0.
+  - **D5:** the failure is called economic if, at some fee gap, the selective policy saves > 2 SE per point
+    and beats its shuffled control by > 2 SE.
+  - **F (lead 1 s, LightGBM, FIT-a → FIT-b):**
+    - "yes, usefully": AUC(30 s markout < −3.5 bps) ≥ 0.60 and ≥ shuffled + 0.05, **and** the worst
+      predicted decile's mean markout is < −3.5 bps and < 0 by > 2 SE;
+    - "predictable but not worth acting on": the AUC conditions hold, the decile condition does not;
+    - "no": otherwise.
+- **F is judged on CONST3's own fills only.** R4 / R5 fills are reported separately. A control (the same
+  models predicting the 30 s price move at resting moments when no fill followed) tests whether any signal is
+  specific to fills.
+- **Checks:**
+  - a self-check: the recorder reproduces T9 exactly, the policy path equals T9's forced replays, and 4 real
+    orders reproduce their stored costs;
+  - a smoke run of every mode;
+  - a blind independent review (code and plan only; no results or data), which found 2 blockers, both fixed:
+    - fills of orders that finish early were tagged at the end of the order;
+    - fills were not stored;
+  - also fixed from that review: censoring in the markouts, pooled runs in F, weighting, a criterion for
+    whether adverse selection "explains" the result, and the self-check coverage.
