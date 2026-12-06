@@ -1593,3 +1593,104 @@ Gate 3b savings reproduced.
   average cost (impact off).
 - **Possible follow-ups, not started:** a pre-registered tune test of R4 as a risk reducer, with the
   I1 impact model and latency, scored on CVaR95 and the mean; and the final test split, when the user decides.
+
+**T15: risk-aware execution (pre-registered 2026-12-06; `benchmarks/t15_risk.py`).** A new research hypothesis
+after the T9 diagnostics, asked for by the user: the learning experiments failed on the mean, but resting ahead
+looked like a risk lever. The T9 gates stand unchanged. Val and test are untouched. Full definitions are in the
+script docstring.
+
+**Settings.**
+- S0 = impact off, latency 0 (continuity: CONST3, R3, R4 and SEL must reproduce the D4 run exactly).
+- S1 = impact I1 + 100 ms order latency (realistic).
+- Every arm and setting runs the same orders.
+
+**Stage A (report only; FIT days).** The D4 orders (FIT-a 9,760,000+ n 300, FIT-b 9,560,000+ n 500).
+- **A1, benchmark ladder.**
+  - Arms: TWAP, same-schedule TWAP (A), B, CONST3, R3, R4, SEL (the Gate 3 policy end to end), and 5 matched
+    random placebos of SEL.
+  - **The placebo** acts at its own consultation points (same rule as SEL). In each stratum (in play / on
+    schedule) it uses SEL's per-order intervention rate and action mix, and it uses no information. It tests
+    timing within an order, not which orders to act on.
+  - Measures:
+    - mean, SD, p95, p99, CVaR90/95/99, worst;
+    - the fees / capture / timing decomposition (in S1 our own impact lands in "capture": approximate);
+    - a taker replica (the arm's own fill times, crossed): separates *when* from *how*;
+    - an Almgren–Chriss exposure check: realised variance faced by the unfilled inventory, Σ R² dm², vs the
+      realised SD of the timing cost;
+    - S1 latency side effects per arm.
+  - **Readings (S0 primary):**
+    - "SEL shows timing skill" iff SEL beats the mean of its placebos by > 2 SE.
+    - Risk: if SEL's CVaR95 differs from CONST3's by > 2 SE, its risk change is "mechanical" iff it is not
+      distinguishable from the placebos' (< 2 SE; CI reported).
+    - Also the share of SEL's change that the placebos reproduce.
+- **A2, fee re-optimisation.**
+  - Grid of 31 fixed rules: wait W ∈ {0…120 s} × extension E ∈ {0, 10, 30 s}, plus rest-ahead x ∈ {0.1, 0.2,
+    0.3}. Simulated once, re-priced exactly at fee gaps 0–7.
+  - Per gap: the FIT-a-best rule's FIT-b saving vs CONST3, compared with the T9 selective policy re-fitted at
+    that gap (optimistic per-order estimate).
+  - **Readings** (absence-of-difference readings, reported with their CIs; 6 gaps = multiple looks):
+    - "ML's gain is absorbed by a re-optimised fixed rule" iff ML − fixed < 2 SE;
+    - "CONST3 is near-optimal at the current fees" iff the re-optimised rule saves < max(0.03, 2 SE) on FIT-b.
+  - **Disclosed: not apples-to-apples.** The ML number is the optimistic T9 per-order estimate (biased up) on
+    the T9 orders. The fixed number is a whole-order saving on the FIT-b ladder orders.
+- **A3, effective passive edge by state.**
+  - Every 5 s while CONST3 rests: the value of resting R units vs crossing them now, over the next 30 s.
+    - Fills in the interval ending at the decision tick are removed from R: the env applies them before the
+      decision, so they cannot be avoided.
+    - Filled units count their price and the maker fee.
+    - Unfilled units count the far touch 30 s later and the taker fee (no depth walk).
+  - Also: the fill share and the break-even fee gap.
+  - Buckets: terciles cut on FIT-a, right-closed, so a 1-tick spread forms its own bucket. The "level not
+    visible" sentinel of own_rel / q_ahead_rel gets its own reported cell. 8 variables in all.
+  - **Readings:**
+    - "the state changes the edge" iff the top − bottom difference is > 2 SE on FIT-a and the same sign
+      > 2 SE on FIT-b;
+    - a FIT-a → FIT-b LightGBM model of the edge: "identifiable states where crossing beats resting" iff the
+      FIT-b states predicted negative have a realised edge < 0 by > 2 SE.
+- **A4, coherent sequential oracle** (FIT-b, n 200).
+  - Method: greedy with hindsight along ONE realised path. At each point, try the 5 T9 actions on top of the
+    committed plan, keep the best, and continue on that path.
+  - This avoids D1's overlapping replays (no double counting). It is still anticipative.
+  - Compared with: SEL; the same models at τ = 0 (the "predicted greedy"); and the placebos.
+
+**Stage B (pre-registered, decisive): R4 as a risk reducer.**
+- **Setup:** tune days, fresh seeds 8,980,000+, n 2000, S1 decisive (S0 reported). Arms: CONST3 vs R4; R3, B,
+  A and TWAP reported. Day-clustered bootstrap SE (2000 resamples).
+- **R4 passes only if all three hold:**
+  - (a) ΔCVaR95 ≤ −1.0 bps and < 0 by > 2 SE;
+  - (b) ΔU = Δmean + 0.1 × ΔCVaR95 < 0 by > 2 SE (λ = 0.1, agreed with the user: pay at most 0.1 bps of
+    mean cost per 1 bps of CVaR95);
+  - (c) Δmean + 2 SE ≤ +0.20 bps.
+- **Pass:** R4 joins the finalists of the final test-split run as a risk reducer.
+- **Fail:** reported; no re-tuning on tune days.
+- R3 under the same rule is reported, not decisive.
+
+**Checks before the runs:**
+- **A self-check:**
+  - D4 reproduced, including the ladder's own S0 arms on an order where SEL intervenes;
+  - B equals the env's L3, and fill tagging is passive;
+  - the generalised rest-ahead path equals R3 / R4;
+  - the policy, placebo and plan paths equal T9's forced replays;
+  - TWAP / A / B equal T8's own code path in both settings;
+  - hand-computed edge labels, including a fill at the decision tick;
+  - one Stage-B order on FIT days.
+- **A smoke run of every mode.**
+- **A blind independent review** (code and plan only; it confirmed it read no results or data and ran
+  nothing).
+  - It found 1 blocker, now fixed: the SE behind the A3 model reading was computed on the wrong rows.
+  - Should-fixes applied: the fill-tick label; spread / sentinel buckets; per-stratum placebo matching; CIs
+    for absence-of-difference readings and the A2 disclosure; S1 latency side effects; duplicate grid rules;
+    smoke seeds moved off the Stage A orders.
+  - The earlier smoke run had printed aggregate readings on 6 of the 800 Stage A orders. That is meaningless at
+    that size, and disclosed here.
+  - The review confirmed that Stage B's rule, the seed guard, the fold choice, the oracle's single path and the
+    exposure identity are correct.
+- **A second blind review of the fixes** found no blocker. Its two should-fixes were checked against the env
+  code and needed no change: the env fills a resting order over (t−1, t] before it applies the decision at t,
+  and latency stats reset each episode. Two wording nits were fixed.
+
+**Expectations (stated before the run):**
+- Stage B: R4 passes, with a smaller tail benefit once impact is on;
+- A2 absorbs ML's gains at other fee gaps;
+- the placebo explains most of SEL's risk change;
+- the greedy oracle shows a few bps with hindsight and about 0 with predictions.
