@@ -43,14 +43,17 @@ ANALYSIS (pre-registered):
     information"; same procedure.
   GATE 3 (selective policy), tested PER POINT (no extrapolation in the significance test): passes only if
     (a) the mean realised saving per point > 2 day-clustered SE, (b) (real - shuffled) per point > 2 SE
-    (paired), and (c) the optimistic size check: per-point mean saving in each stratum x that stratum's points
-    per order, summed, >= 0.03 bps. (Summing per-point gains ignores interactions and overlapping windows, so
-    (c) is an upper bound used only as a size threshold.)
+    (paired), and (c) the optimistic size check: the mean over orders of sum_k w_k x saving_k (each sampled
+    point weighted by its stratum's points / sampled) >= 0.03 bps. (Summing per-point gains ignores
+    interactions and overlapping windows, so (c) is optimistic and used only as a size threshold.)
   GATE 3b (constant reassessment rules, no model), simulated DIRECTLY as whole policies (mode 'construles'),
     paired with CONST3 on whole orders: R1 cross the shortfall at every in-play point (never wait); R2 cross a
     20% slice at every in-play point; R3 / R4 rest 10% / 20% ahead for the whole order (band 0.15 / 0.25);
-    R5 rest 2 bps behind the touch for the whole order. FIT-a seeds 9,400,000+ (n 300), FIT-b 9,500,000+
-    (n 500). A rule passes if FIT-a saving >= 0.03 bps and > 2 SE AND FIT-b saving > 2 SE.
+    R5 rest 2 bps behind the touch for the whole order and never re-peg. FRESH seeds (CONST3 was selected on
+    the T7/T8 grid seeds, so reusing them would bake its selection luck into the baseline): FIT-a 9,760,000+
+    (n 300), FIT-b 9,560,000+ (n 500). A rule passes if FIT-a saving >= 0.03 bps and > 2 SE AND FIT-b saving
+    > 2 SE. (Amendment before any rule result was read: a first run on the reused grid seeds was stopped
+    unfinished after the second review and its output set aside unread.)
   Either gate passing -> plan T10 / a tune test of the rule. Both failing -> stop learning experiments.
   Reported, no gate: feature-group ablation of the selective policy (market / order / all, Ridge); condition
   buckets found on FIT-a and checked on FIT-b (incl. tail states); override accuracy; tails of the per-order
@@ -167,8 +170,10 @@ class T9Exec(RepegExecutor):
         if self.const is not None:                                # GATE 3b: a constant reassessment rule
             if self.const in (3, 4, 5) and self.ahead is None and self.back_until is None and t == 0:
                 a = self.const                                    # whole-order windows, set on the first tick
+                self.applied = t
             elif self.const in (1, 2) and pt is not None and pt[1] and int(out[0]) != ORDER_TYPE_MARKET:
                 a = self.const
+                self.applied = t
             if self.const in (3, 4) and self.ahead is not None:
                 self.ahead = (self.ahead[0], 10 ** 9)
             if self.const == 5 and self.back_until is not None:
@@ -293,7 +298,7 @@ def identity():
             got, _, ex = _run(w, seed, record=True)
             mism += abs(got - ref) > 0
             if seed == 9_739_990:
-                print(f"  seed {seed} impact {imp is not None}: CONST3 {ref:.6f} T9 {got:.6f} eligible points {len(ex.points)}")
+                print(f"  seed {seed} impact {imp is not None}: CONST3 {ref:.6f} T9 {got:.6f} 5 s points {len(ex.points)}")
     env.impact_params = None
     print(f"identity: {mism} mismatches (10 seeds x 2 impacts)")
     assert mism == 0
@@ -354,7 +359,9 @@ def rule_seed(task):
             is_r, _ = L._episode(w, ex, seed)
         finally:
             env.target_ceiling_band = band
-        out[name] = {"d": is_r - base, "forced": _forced_share(env),
+        if a in (3, 4, 5):
+            assert ex.applied == 0, f"constant rule {name} did not fire on the first tick"
+        out[name] = {"d": is_r - base, "fired": ex.applied is not None, "forced": _forced_share(env),
                      "maker": float(sum(x["qty"] for x in env._episode_fills if x.get("is_maker")) / env.qty_total)}
     return out
 
@@ -362,8 +369,8 @@ def rule_seed(task):
 def construles(workers):
     if os.path.exists(OUT_RULES):
         raise SystemExit(f"{OUT_RULES} exists")
-    n = {"fita": L.N["grid"], "fitb": L.N["fitb"]}
-    s0 = {"fita": L.SEED["grid"], "fitb": L.SEED["fitb"]}
+    n = {"fita": 300, "fitb": 500} if not os.environ.get("T7_SMOKE") else {"fita": 6, "fitb": 6}
+    s0 = {"fita": 9_760_000, "fitb": 9_560_000}                  # fresh: not the grid seeds CONST3 was chosen on
     res = {}
     with L._pool(workers) as pool:
         for split in ("fita", "fitb"):
@@ -507,19 +514,16 @@ def analyse():
     ov = np.array([o[e["seed"]] for e in eps])
     rep["hindsight_oracle_per_order"] = {"mean": float(ov.mean()), "se": L._cluster_se(ov, [e["day"] for e in eps])}
     # GATE 3b: constant rules simulated directly (mode construles)
-    if os.path.exists(OUT_RULES):
-        cr = json.load(open(OUT_RULES))
-        rep["gate3b_constant_rules"] = {k: {"fita": cr["fita"][k], "fitb": cr["fitb"][k], "pass": cr["pass"][k]}
-                                        for k in RULES}
-    else:
-        rep["gate3b_constant_rules"] = None
+    if not os.path.exists(OUT_RULES):
+        raise SystemExit(f"{OUT_RULES} is missing: run 'construles' first (Gate 3b)")
+    cr = json.load(open(OUT_RULES))
+    rep["gate3b_constant_rules"] = {k: {"fita": cr["fita"][k], "fitb": cr["fitb"][k], "pass": cr["pass"][k]}
+                                    for k in RULES}
     inplay = np.array([r["in_play"] for r in rows])
-    n_in = float(np.mean([e["n_in"] for e in eps]))
-    n_on = float(np.mean([e["n_on"] for e in eps]))
     sel = {}
     for fam in ("ridge", "lgbm"):
         v, days, choice, taus, _ = selective(eps, rows, fam, FEATS9)
-        size = float(v[inplay].mean() * n_in + (v[~inplay].mean() if (~inplay).any() else 0.0) * n_on)
+        size = float(_per_order(eps, rows, choice)[0].mean())    # mean over orders of sum_k w_k x saving_k
         sel[fam] = {"saving_per_point": float(v.mean()), "se": L._cluster_se(v, days), "taus": taus,
                     "per_point_in_play": float(v[inplay].mean()),
                     "per_point_on_schedule": float(v[~inplay].mean()) if (~inplay).any() else None,
