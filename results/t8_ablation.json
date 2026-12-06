@@ -1,0 +1,184 @@
+{
+ "groups": {
+  "market": [
+   "qi1",
+   "qi5",
+   "micro_dev",
+   "ofi_10",
+   "ofi_50",
+   "spread_ticks",
+   "rv60",
+   "flow5",
+   "flow60",
+   "ret_10",
+   "ret_50",
+   "ret_300",
+   "ofi_300",
+   "log_opp_depth5",
+   "log_own_depth5",
+   "taker_ours_5s",
+   "taker_opp_5s",
+   "secs_since_trade",
+   "qi2",
+   "qi3"
+  ],
+  "order": [
+   "q_ahead_rel",
+   "own_rel",
+   "since_place_s",
+   "short_rem",
+   "short_q",
+   "time_left",
+   "cover"
+  ],
+  "all": [
+   "qi1",
+   "qi5",
+   "micro_dev",
+   "ofi_10",
+   "ofi_50",
+   "spread_ticks",
+   "rv60",
+   "flow5",
+   "flow60",
+   "ret_10",
+   "ret_50",
+   "ret_300",
+   "q_ahead_rel",
+   "own_rel",
+   "since_place_s",
+   "short_rem",
+   "short_q",
+   "time_left",
+   "cover",
+   "ofi_300",
+   "log_opp_depth5",
+   "log_own_depth5",
+   "taker_ours_5s",
+   "taker_opp_5s",
+   "secs_since_trade",
+   "qi2",
+   "qi3"
+  ]
+ },
+ "const3": {
+  "chase": 0,
+  "catchup": 4,
+  "deadline": 1
+ },
+ "fill": {
+  "10s": {
+   "positives_fitb": 458,
+   "n_fitb": 1658,
+   "market|linear": 0.7058951965065502,
+   "market|lgbm": 0.6854002911208152,
+   "order|linear": 0.6579366812227074,
+   "order|lgbm": 0.6451801310043668,
+   "all|linear": 0.7174072052401748,
+   "all|lgbm": 0.7163591703056769
+  },
+  "20s": {
+   "positives_fitb": 774,
+   "n_fitb": 1658,
+   "market|linear": 0.6749725232967366,
+   "market|lgbm": 0.6710059396447906,
+   "order|linear": 0.6749915231447381,
+   "order|lgbm": 0.6650677563810259,
+   "all|linear": 0.7088740982379833,
+   "all|lgbm": 0.7104496240953149
+  },
+  "40s": {
+   "positives_fitb": 1108,
+   "n_fitb": 1658,
+   "market|linear": 0.6686511322612405,
+   "market|lgbm": 0.65596160157532,
+   "order|linear": 0.7241368559238596,
+   "order|lgbm": 0.7126222513948146,
+   "all|linear": 0.7435231375123073,
+   "all|lgbm": 0.7524368231046932
+  }
+ },
+ "sweep": {
+  "catchup": {
+   "positives_fitb": 166,
+   "n_fitb": 1658,
+   "market|linear": 0.764414225265674,
+   "market|lgbm": 0.7389692819535514,
+   "order|linear": 0.6536144578313253,
+   "order|lgbm": 0.7298443102167383,
+   "all|linear": 0.7770842081462581,
+   "all|lgbm": 0.7723238799702833
+  },
+  "deadline": {
+   "positives_fitb": 78,
+   "n_fitb": 556,
+   "market|linear": 0.779261881772342,
+   "market|lgbm": 0.7278457247076493,
+   "order|linear": 0.6890623323677716,
+   "order|lgbm": 0.6906716017594678,
+   "all|linear": 0.7918946464971569,
+   "all|lgbm": 0.7384400815363159
+  }
+ },
+ "adv": {
+  "5s": {
+   "positives_fitb": 16,
+   "n_fitb": 2214,
+   "market|linear": 0.8566025932666059,
+   "market|lgbm": 0.7596963148316652,
+   "order|linear": 0.6733962693357598,
+   "order|lgbm": 0.6381653776160146,
+   "all|linear": 0.8447736578707916,
+   "all|lgbm": 0.7492606915377615
+  },
+  "10s": {
+   "positives_fitb": 39,
+   "n_fitb": 2214,
+   "market|linear": 0.7452873563218391,
+   "market|lgbm": 0.6350132625994696,
+   "order|linear": 0.6695549661066902,
+   "order|lgbm": 0.5778013557323902,
+   "all|linear": 0.7396875921013852,
+   "all|lgbm": 0.6594518125552609
+  },
+  "30s": {
+   "positives_fitb": 143,
+   "n_fitb": 1993,
+   "market|linear": 0.6825741825741826,
+   "market|lgbm": 0.6177584577584578,
+   "order|linear": 0.5946531846531847,
+   "order|lgbm": 0.5750841050841051,
+   "all|linear": 0.6758193158193158,
+   "all|lgbm": 0.6151124551124552
+  }
+ },
+ "cost_cross_now": {
+  "market|linear": 0.2517953364839756,
+  "market|lgbm": 0.2159058204473884,
+  "order|linear": 0.3611462123544004,
+  "order|lgbm": 0.29999129424880977,
+  "all|linear": 0.3993880305094757,
+  "all|lgbm": 0.3728036377013903
+ },
+ "sweep_by_time_left": {
+  "late (little time left)": {
+   "n": 514,
+   "base_rate": 0.09727626459143969,
+   "auc_all_linear": 0.7802155172413793
+  },
+  "middle": {
+   "n": 571,
+   "base_rate": 0.09632224168126094,
+   "auc_all_linear": 0.8023960535588442
+  },
+  "early (much time left)": {
+   "n": 573,
+   "base_rate": 0.10645724258289703,
+   "auc_all_linear": 0.7646644467213113
+  },
+  "edges_time_left": [
+   0.2,
+   0.5
+  ]
+ }
+}
