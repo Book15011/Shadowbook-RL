@@ -257,10 +257,39 @@ there; pre-registered and reported in [`docs/REVIEW_PLAN.md`](docs/REVIEW_PLAN.m
   fees a different fixed rule wins, and only then does a model add a little.
 - **Risk, not mean.** The one practical lever is risk. The worst outcomes come from price drift during the order,
   not from forced sweeps. Resting 20% ahead of schedule cuts the average of the worst 5% of orders by 4.4 bps
-  (21.3 → 16.9) at an unchanged mean. This is on practice days with impact off, not yet tested.
+  (21.3 → 16.9) at an unchanged mean (practice days, impact off). A pre-registered test confirmed it (next section).
 
 Details and figures: [`docs/REVIEW_PLAN.md`](docs/REVIEW_PLAN.md) ("T9 diagnostics"),
 [`results/t9_diag/`](results/t9_diag/), [`results/t9_diag_cases/`](results/t9_diag_cases/).
+
+### Cutting tail risk: rest ahead of schedule (T15)
+
+A pre-registered test on 2,000 fresh tune-day orders, with market impact and 100 ms order latency on. It compared
+the best fixed rule (CONST3) with the same rule resting 20% ahead of schedule (R4).
+
+| | Mean IS | Mean of worst 5% (CVaR95) | Worst |
+|---|---|---|---|
+| TWAP | 7.27 | 19.86 | 87.8 |
+| CONST3 | 6.83 | 21.47 | 84.5 |
+| **R4** | **6.40** (−0.43, SE 0.04) | **18.16** (−3.31, SE 0.31) | **71.0** |
+
+R4 passed all three pre-registered conditions:
+- a real tail cut;
+- a better cost + 0.1 × tail score;
+- no material mean cost.
+
+It is better than TWAP on both mean and tail. The mechanism is exposure, not prediction: by finishing sooner with
+passive orders, R4 leaves less inventory exposed to price drift (Almgren–Chriss). It also avoids some costly
+end-of-order sweeps when there is latency.
+
+Companion diagnostics on practice days (report only):
+- **No timing skill.** Random interventions at the ML policy's rate and action mix do as well as the ML policy.
+- **CONST3 is near-optimal at these fees.** At a lower fee gap, never waiting wins. Resting beats crossing by
+  1.35 bps per unit at these fees, and the break-even fee gap is about 1.5 bps.
+- **About 2 bps per order of hindsight headroom exists** when actions are chosen sequentially along one path.
+  The models capture about 0 of it.
+
+Details: [`docs/REVIEW_PLAN.md`](docs/REVIEW_PLAN.md) ("T15"), [`results/t15/`](results/t15/).
 
 ### Market impact
 

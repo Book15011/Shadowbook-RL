@@ -1694,3 +1694,118 @@ script docstring.
 - A2 absorbs ML's gains at other fee gaps;
 - the placebo explains most of SEL's risk change;
 - the greedy oracle shows a few bps with hindsight and about 0 with predictions.
+
+**T15: results (2026-12-07; `results/t15_risk.json`, `results/t15/`; pre-registration committed first as 50fe1ab).**
+Units are bps; SEs are day-clustered bootstrap.
+- **Identity checks held:**
+  - The ladder's S0 CONST3 / R3 / R4 / SEL reproduce D4 exactly (R4 vs CONST3 +0.021 mean, −4.41 CVaR95).
+  - TWAP / A / B match T8's code path.
+  - The oracle's committed plans replay exactly.
+
+**Stage B (decisive): R4 PASSES as a risk reducer.** Tune days, fresh seeds 8,980,000+, 2,000 orders on 43 days,
+S1 = impact I1 + 100 ms latency.
+
+| Arm | Mean | SD | p99 | CVaR95 | Worst | Δmean vs CONST3 (SE) | ΔCVaR95 (SE) |
+|---|---|---|---|---|---|---|---|
+| TWAP | 7.27 | 5.24 | 22.0 | 19.86 | 87.8 | +0.44 (0.05) | −1.61 (0.33) |
+| A (same-schedule TWAP) | 7.72 | 6.28 | 24.6 | 22.45 | 87.6 | +0.89 (0.03) | +0.98 (0.17) |
+| B | 7.35 | 6.08 | 23.6 | 21.35 | 84.5 | +0.52 (0.03) | −0.11 (0.11) |
+| CONST3 | 6.83 | 6.19 | 23.5 | 21.47 | 84.5 | — | — |
+| R3 rest 10% ahead | 6.60 | 5.48 | 21.8 | 19.71 | 78.0 | −0.23 (0.02) | −1.75 (0.16) |
+| **R4 rest 20% ahead** | **6.40** | **4.83** | **20.2** | **18.16** | **71.0** | **−0.43 (0.04)** | **−3.31 (0.31)** |
+
+- **The rule:**
+  - (a) ΔCVaR95 −3.31 ≤ −1.0, and < 0 by 10.6 SE;
+  - (b) ΔU = −0.76 (SE 0.06) < 0;
+  - (c) Δmean + 2 SE = −0.34 ≤ +0.20.
+  - All three hold. R3 also passes (report only).
+  - S0 on the same orders: R4 Δmean −0.19 (0.05), ΔCVaR95 −3.01 (0.32).
+- **R4 is better than TWAP on both mean and tail** (6.40 vs 7.27; CVaR95 18.16 vs 19.86). CONST3 has a lower mean
+  than TWAP but a worse tail.
+- **Mechanism:** less inventory exposure, not information.
+  - The Almgren–Chriss exposure Σ R² dm² falls from 16.9 (CONST3) to 9.4 (R4). TWAP's is 10.5.
+  - The unfilled share averaged over the order falls from 0.56 to 0.41.
+  - On the worst 5% of orders, the timing cost falls from 14.8 to 11.8.
+  - The SD of timing cost tracks √(exposure) in every arm.
+- **Not pre-registered: R4 also lowered the mean.**
+  - The size of the gain depends on the setting:
+
+    | | S0 | S1 |
+    |---|---|---|
+    | Tune days | −0.19 | −0.43 |
+    | FIT days | +0.02 | −0.22 (0.09) |
+
+  - In S1 most of it is fewer late forced sweeps: forced-sweep cost 0.39 vs 0.94, since latency makes CONST3's
+    end-of-order sweeps dearer. R4 also pays lower fees (2.39 vs 2.64).
+  - The pre-registered claim is only "risk reducer at no material mean cost". The mean gain is a secondary
+    observation for the test split to confirm.
+- **Latency side effects** (FIT, S1): R4 sends fewer orders than CONST3 (43 vs 52 per order). There were no
+  limit skips, and replace rejections were about 0.19 per order in every arm.
+- **Expectation check:** the tail benefit did *not* shrink once impact was on (−3.31 in S1 vs −3.01 in S0 on tune
+  days). I had expected it to shrink.
+
+**Stage A (report only; FIT days, 800 orders).**
+- **A1, skill vs luck.** SEL, the Gate 3 policy, shows **no timing skill**.
+  - In S0, SEL − its matched random placebos = −0.03 mean (SE 0.03; 2-SE CI −0.08 to +0.02).
+  - The placebos match SEL's intervention rate: 1.19 vs 1.20 per order, with the same in-play / on-schedule split.
+  - **Risk.**
+    - S0: SEL's CVaR95 change vs CONST3 (−1.04, SE 0.60) is not detectable.
+    - S1: the change is −1.20 (SE 0.58), and it is "mechanical". The placebos cut the tail as much or more
+      (SEL − placebo +0.39, SE 0.32), so random timing reproduces 124% (S0) and 132% (S1) of it.
+  - SEL's small tail gain comes from resting ahead (its main action) at all, not from choosing when.
+  - In S1, R4 is the lowest-mean and lowest-tail arm on the ladder (figure `ladder_frontier.png`).
+- **A2, fees.** At the current fees (gap 3.5), **CONST3 is near-optimal**.
+  - The FIT-a-best rule (wait 120 s, extend 10 s) saves 0.017 on FIT-b (SE 0.005; CI 0.008 to 0.026). That is
+    detectable, but below the pre-registered 0.03 bar.
+  - Re-optimised per gap:
+    - at gaps 0 and 1, never waiting (= B) wins: it saves 0.31 (0.03) and 0.11 (0.03) vs CONST3;
+    - at gaps 5 and 7, longer waits win slightly (0.03 and 0.05).
+  - **ML vs the re-optimised fixed rule:**
+    - At gap 0 the optimistic ML re-fit beats the fixed rule by 2.1 (CI 1.2 to 3.0): there ML is not absorbed.
+    - At gaps 1–7 the difference is not distinguishable from 0. The CIs are ±0.5–1.0, so this is mostly absence
+      of evidence, and the ML number is optimistic and not apples-to-apples (see the pre-registration).
+- **A2, risk frontier** (FIT, S0, post hoc, no SEs). Across the 31 fixed rules, the tail is set almost entirely by how
+  far ahead the order rests. Wait times barely matter.
+
+  | Rest ahead | CVaR95 | Mean |
+  |---|---|---|
+  | none | ≈21.3 | 3.07–3.44 |
+  | 10% | ≈19.0 | 3.07–3.24 |
+  | 20% | ≈16.9 | 3.09–3.21 |
+  | 30% | ≈15.0 | 3.15–3.25 |
+
+  Each step of 10 points cuts CVaR95 by about 2 bps. The mean cost begins to rise at 30%.
+- **A3, effective passive edge** (19,927 snapshots of CONST3 resting):
+  - Resting R units for 30 s beats crossing them now by **1.35 bps per unit (SE 0.08)** at the current fees.
+    55% of R fills.
+  - **Break-even fee gap: 1.47 bps.** Below it, crossing wins; at gap 0 the edge is −0.97.
+  - **The state changes the edge** (replicated FIT-a → FIT-b): it is higher in volatile markets (1.0 → 1.8) and with
+    deep opposite-side liquidity (0.8 → 1.9). It is lower when the book (qi1: 2.1 → 0.6) or order flow leans
+    against us, and with a long queue ahead (1.8 → 1.0).
+  - Time left and our order's relative size make no replicated difference. The spread is almost always 1 tick,
+    so it gives no reading.
+  - **No identifiable states where crossing beats resting** at the current fees:
+    - a FIT-a → FIT-b LightGBM edge model reaches R² 0.05 (shuffled −0.05);
+    - its predicted-negative states (9% of weight) realise +0.25 (SE 0.17).
+    - In the worst tercile (book against us) the break-even gap is 2.3. With a fee gap near 2 bps, the state
+      would decide.
+- **A4, coherent sequential oracle** (200 FIT-b orders; one realised path; no double counting):
+  - **Greedy hindsight saves 2.02 bps per order** (SE 0.10; median 1.72), with 9.5 committed deviations per order,
+    mostly stepping back (732) or resting 20% ahead (727). D1's overlapping 20 bps sum is not reachable.
+  - **The same models acting greedily on predictions (τ = 0) capture 0.01 (SE 0.11).** SEL gets −0.13 (0.06) and
+    the placebos −0.08 (0.04).
+  - Honest hindsight headroom of about 2 bps exists. None of it is predictable with the current features.
+
+**Overall:**
+- **Practical result:** resting 20% ahead (R4) is a pre-registered, robust risk reducer. Under impact and latency
+  on fresh tune orders it cuts CVaR95 by 3.3 bps (15%) and also lowers the mean by 0.43. It beats TWAP on both.
+  Per the pre-registration, **R4 joins the test-split finalists** (B, CONST3, TWAP, R4; W20 and PPO report-only).
+  When to run the test split remains the user's decision.
+- The mechanism is Almgren–Chriss exposure: finishing sooner with passive orders. It is not timing skill.
+- The ML policy's timing is no better than random. The fee structure explains where fixed rules win. Coherent
+  headroom with hindsight is about 2 bps, but predicted headroom is about 0.
+- **Natural next step (Stage C, not started; needs the user's OK):**
+  - a simple cost–risk optimiser over the rest-ahead amount / trading speed, with λ fixed in advance (Almgren–Chriss
+    style);
+  - possibly state-dependent, using the A3 edge-by-state results.
+  - The frontier above suggests the tail can be cut further (x = 0.3) for a small mean cost.
