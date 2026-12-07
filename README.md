@@ -279,8 +279,10 @@ R4 passed all three pre-registered conditions:
 - no material mean cost.
 
 It is better than TWAP on both mean and tail. The mechanism is exposure, not prediction: by finishing sooner with
-passive orders, R4 leaves less inventory exposed to price drift (Almgren–Chriss). It also avoids some costly
-end-of-order sweeps when there is latency.
+passive orders, R4 leaves less inventory exposed to price drift (Almgren–Chriss).
+
+*Update (T16, T17):* R4's lower mean cost under impact comes almost entirely from how the simulator prices impact
+within a 100 ms step (see "Why R4 wins" below), not from avoiding end-of-order sweeps. The tail result stands.
 
 Companion diagnostics on practice days (report only):
 - **No timing skill.** Random interventions at the ML policy's rate and action mix do as well as the ML policy.
@@ -311,13 +313,17 @@ A pre-registered mechanism study on 1,000 practice-day orders (report only). Eve
   - R4 still beats those variants by ΔU −0.82.
 - **Pace alone is weaker.** Compressing CONST3's schedule to finish at 70–90% of the horizon cuts the tail by
   0.9–2.4, about half of R4's cut.
-- **R4's mean gain appears only with market impact.** It scales with impact strength and vanishes when impact
-  decays (half-life 120 s). It is treated as model-dependent until the impact model's fill pricing is checked.
-  The tail cut holds in every setting.
+- **R4's mean gain appears only with market impact, and it is a simulator effect** (T17).
+  - The impact model prices all of a 100 ms step's fills at the shift before that step.
+  - R4's large first fill, at t = 0, therefore pays almost no impact.
+  - Under the square-root law's continuous charge, every schedule pays the same impact (within 0.015 bps). R4's
+    mean gain under impact would then be about 0 (−0.235 + 0.248).
+  - The tail cut holds in every setting, with or without impact.
 - **No arrival condition** (size vs depth, volatility, imbalance, order flow, depth, hour) reliably changes R4's
   mean gain on a second split.
 
-Details: [`docs/REVIEW_PLAN.md`](docs/REVIEW_PLAN.md) ("T16"), [`results/t16/`](results/t16/).
+Details: [`docs/REVIEW_PLAN.md`](docs/REVIEW_PLAN.md) ("T16", "T17"), [`results/t16/`](results/t16/),
+[`results/t17_impact_fills.json`](results/t17_impact_fills.json).
 
 ### Market impact
 

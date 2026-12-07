@@ -2048,3 +2048,79 @@ under impact, and depends on how impact is modelled.**
   Σ R² dm² as the exposure measure.
 - **Next, before Phase B:** a small diagnostic of how I1 prices fills (impact cost per arm vs fill-chunk size,
   and under decay), so the frontier is not tuned to a modelling artifact.
+
+**T17: how the impact model prices our fills (diagnostic, 2026-12-07; `benchmarks/t17_impact_fills.py`,
+`results/t17_impact_fills.json`).**
+- **Why:** T16 found that impact adds a different amount to each arm's mean (S1 − S0: CONST3 3.13, R4 2.88, TWAP
+  2.92). Under I1 the permanent cost was expected to be schedule-independent. R4's mean gain also vanished when
+  impact decayed.
+- **Scope:** report only, no gate. FIT days: the first 150 FIT-a and 150 FIT-b T16 orders, reused on purpose
+  because the question is about T16's result. 300 orders on 84 days.
+- **Arms and settings:** CONST3, R4, TWAP, PACE-0.7 and B, under I1 without latency (IMP), I1 with 100 ms (S1),
+  and decaying impact without latency (I5L0).
+- **No change to `src/`.** `MarketImpact.on_fills` is wrapped to log each step's fills with the impact state
+  before the update, and the step is wrapped to note the resting order's placement shift.
+- **Identity asserted:** IMP and S1 IS equal T16's on the same orders. The logged quantity covers the whole order.
+- No independent review was run: it is a small diagnostic whose behaviour is pinned by the identity check.
+
+**How I1 prices fills (from the code):**
+- A step's fills are all priced on the book shifted by S(Q before the step). The shift updates only after the step.
+- A resting order keeps the price it was placed at. It is matched against history at p − S(now), so when our own
+  fills push the shift up, it fills only if the historical price comes back to it.
+- The D4 forced sweep is priced on the terminal view and does not update Q.
+
+**Per fill, three costs are measured:**
+- **paid:** the shift embedded in the price (the placement shift for maker fills, the pre-step shift for taker fills);
+- **at_fill:** the pre-step shift;
+- **cont:** the square-root law's continuous charge S(Q_mid). Summed over the order this is ≈ ∫S(Q)dQ, the
+  same for every schedule (checked: arms within 0.015).
+
+They split into stale = at_fill − paid and chunk = cont − at_fill.
+
+**Result: R4's impact advantage is entirely the step-level ("chunk") pricing.**
+
+| IMP, mean per order | paid | cont | chunk discount | impact cost (T16: IMP − S0) | residual |
+|---|---|---|---|---|---|
+| CONST3 | 2.82 | 3.06 | 0.25 | 2.89 | 0.07 |
+| R4 | 2.58 | 3.08 | 0.49 | 2.65 | 0.07 |
+| TWAP | 2.66 | 3.07 | 0.39 | 2.74 | 0.08 |
+| PACE-0.7 | 2.76 | 3.07 | 0.30 | 2.82 | 0.06 |
+| B | 2.87 | 3.06 | 0.19 | 2.93 | 0.06 |
+
+- **R4 − CONST3 (IMP):**
+  - impact cost −0.235 (SE 0.012);
+  - paid −0.233 (0.009), of which chunk discount +0.248 (0.009), stale +0.001, continuous +0.015 (0.001);
+  - residual −0.002 (0.007).
+- **S1 is the same:** impact cost −0.222 (0.015), paid −0.232, chunk +0.246, residual +0.010 (0.010).
+- **Stale placement prices play no part** (≤ 0.02 in every arm). Most likely, a resting order left behind by the
+  shift is stranded and re-pegged before it fills again.
+- **Why R4 gets the biggest discount:** its fills are lumpier (mean 5.0% of the order vs 4.0%), and the lumpiest
+  fill comes at t = 0, when Q = 0. That is where the square-root curve is steepest, so the part of the order that
+  fills in that step pays no impact, against (2/3)·S(ΔQ)·ΔQ under the continuous law.
+  - TWAP's 20% slices give the second-largest discount. B's small re-pegged fills give the smallest.
+- **Under every arm, step pricing undercharges impact by 6–16%** of the continuous charge (0.19–0.49 of about 3.06).
+- **With decaying impact (I5L0):**
+  - the continuous charge is no longer schedule-independent: R4 +0.11 (0.004) vs CONST3, because front-loaded
+    impact has less time to decay before later fills;
+  - the chunk discount (+0.23) still applies, so R4 pays −0.12;
+  - R4 − CONST3 IS is +0.15 (0.16), n.s. That is consistent with T16's I5 result (−0.05, 0.08).
+
+**Reading.**
+- **R4's mean gain under impact (−0.23 to −0.26 in T16, and most of T15's tune-day S1 gain over S0) comes from how
+  the simulator discretises impact,** not from a market mechanism. With the square-root law's continuous charge,
+  every schedule pays the same (within 0.015), and R4's mean advantage under I1 would be about −0.235 + 0.248 ≈ +0.01.
+- Whether real markets charge a large single fill less than the continuous law is an open empirical question. A
+  block filled at once does trade at the pre-trade price, but large passive fills usually come with selling pressure
+  that the replay cannot show. **The conservative reading is to not credit it.**
+- **R4's defensible claim is the tail cut:** −4.6 to −5.0 CVaR95 in every setting, including no impact, at about
+  zero mean cost. On FIT days the no-impact mean is −0.05 (0.07); on tune days it was −0.19 (0.05), from fees.
+- **Correction to T15's write-up:** "in S1 most of [R4's mean gain] is fewer late forced sweeps" should read: most
+  of the S1 gain over S0 is the step-level impact discount (T17). Latency adds about 0 (T16). The T15 pass itself
+  was about the tail and is unaffected.
+
+**Consequence for Phase B onward (needs a decision):** comparisons under impact should not reward lumpy or
+front-loaded fills for a discretisation effect. The options:
+1. report a continuous-charge adjustment (IS − paid + cont) next to the raw IS, with no simulator change;
+2. change `src/` so a step's fills are charged progressively (∫S over the step). That would change all impact
+   results, so T15 and T16 would need re-running in their impact settings.
+3. leave it as is and state the caveat.
