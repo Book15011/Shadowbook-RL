@@ -2124,3 +2124,36 @@ front-loaded fills for a discretisation effect. The options:
 2. change `src/` so a step's fills are charged progressively (∫S over the step). That would change all impact
    results, so T15 and T16 would need re-running in their impact settings.
 3. leave it as is and state the caveat.
+
+---
+
+### T18 · Market-impact audit (FIT only, report-only)
+
+**Why:** before correcting T17's step-pricing artefact or starting Phase B, separate the numerical artefact from
+real, state- and action-dependent impact, and find what the data can and cannot support. The full write-up is in
+`docs/IMPACT_AUDIT.md`. Script `benchmarks/t18_impact_audit.py`; results `results/t18_impact_audit.json` and
+`results/t18/`.
+
+**Findings:**
+- **Mechanical cost is negligible.** Walking the visible book costs < 0.1 bps, and depth refills within about 1–2 s.
+  The env's 0.3 s depletion half-life is about right. A separate E1 is not worth building.
+- **Our orders are outside the visible book.** The median order is 2.3× the 20-level depth; 49% exceed 10% of
+  5-minute volume.
+- **Taker bursts:** the response is concave in size (43 BTC → about 3.4 bps at 5 s) and 70–95% persists at 300 s.
+  Minute-scale flow shows no reversal.
+- **State dependence is real but moderate, and replicates on May:** the 5-minute flow coefficient is +20–25% in a
+  thin book and +25–35% at high intraday volatility.
+- **Confounding:** controls for pre-existing pressure halve the persistent size effect. I1's amplitude is more
+  likely too high than too low for an uninformed trader (plausibly 0.5–1.0× I1).
+- **Models:** linear-with-state ≥ LightGBM beyond the next snapshot. Classifiers mostly learn state (drift already in
+  the replay). ML adds nothing for impact.
+- **R4 under corrected accounting** (FIT, 300 orders): ΔCVaR95 about −4.8 (a passes); Δmean +0.17 (0.16), so b and c
+  fail.
+
+**Recommendation (needs a decision):**
+- **E2** (I1 with fill-sequential charging) as the deciding environment.
+- **A robustness ensemble:** ×0.5 / ×1.5 amplitude, taker-only, and E3 (transient share about 0.2–0.25 plus a state
+  multiplier, fitted on FIT-a and frozen).
+- **E0** as a guard rail.
+- **Next:** build E2, then E3; re-measure on T16's 1000 FIT orders with counterfactual plots. The corrected tune
+  re-measurement is only for a formal claim, and only with your approval.
