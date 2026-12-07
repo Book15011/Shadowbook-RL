@@ -1809,3 +1809,101 @@ S1 = impact I1 + 100 ms latency.
     style);
   - possibly state-dependent, using the A3 edge-by-state results.
   - The frontier above suggests the tail can be cut further (x = 0.3) for a small mean cost.
+
+
+**T16: Phase A of Stage C, why R4 wins (pre-registered 2026-12-07; `benchmarks/t16_r4_mech.py`).**
+- Report only, on FIT days. Val, tune and test are untouched.
+- The plan behind it was agreed with the user: Stage C goes in phases A–G. Phase A audits R4 and separates its
+  mechanisms before any optimiser or ML is built.
+- Full definitions are in the script docstring.
+
+**Code audit of R4 (from the code; summary).**
+- **Neutral schedule:** G(t) = min(1, (⌊t/50⌋+1)/60). Catch-up checkpoints every 150 ticks (urgency 0.5), each
+  followed by a 60 s wait and one 10 s extension.
+- **Passive placement:**
+  - Target at the next checkpoint: projected target + x, with x = 0.2 **of the parent order** for R4.
+  - Rounded to the nearest of {20 … 100%} of what is left.
+  - Capped by the env's ceiling: (G + 0.05 + x)·q − filled. **The cap is usually what binds.** At t = 0, R4 rests
+    about 27% of the order and CONST3 about 7%.
+  - The order is re-pegged when stranded. It is never upsized while at the touch.
+- **Catch-ups** compare fills with G(t), not G + x. So rest-ahead changes aggressive trading only indirectly.
+- **No safety buffer:** a wait can run into the horizon. The final catch-up is sent on the last tick, so under latency
+  it arrives too late and the env's forced sweep executes the remainder.
+- **Impact I1 depends only on cumulative quantity (no decay).** Its permanent cost is therefore schedule-independent,
+  up to discretisation.
+
+**Design.**
+- **Orders:** 1,000 FIT orders, each run by every arm in every setting:
+  - FIT-a 9,760,000+ n 500, whose first 300 are the D4 orders;
+  - FIT-b 9,560,000+ n 500, which are the D4 orders.
+
+  On the 800 D4 orders, TWAP / A / B / CONST3 / R4 in S0 and S1 must reproduce the T15 ladder exactly (asserted).
+- **Settings:**
+  - the 2×2: S0, impact only, latency only, S1;
+  - sensitivity: impact ½× and 2×, taker-only impact, **decaying impact (half-life 120 s)**, and 200 ms latency.
+- **Arms** (hard deadline 300 s in all):
+  - TWAP, A, B, CONST3, R4;
+  - **C3-LAND:** the final catch-up is timed to arrive before the horizon;
+  - **C3-DAs:** deadline-aware with b = 30 s. Waits and the extension end by T − b, no new waits after T − b, plus
+    LAND. Passive resting continues to the end;
+  - **C3-DAh:** as C3-DAs, and it crosses everything left at T − b;
+  - **R4-DAs;**
+  - **PACE-0.9 / 0.8 / 0.7:** a compressed target G/α, with the deadline unchanged.
+  - Sensitivity settings run CONST3, R4, C3-LAND and C3-DAs only.
+- **Logged per order:** the exact IS decomposition (T15), x(t) every 5 s, remaining at T − 60/30/10 s, end-of-order
+  and late-taker cost, waits, latency drops, and arrival features.
+
+**Pre-registered readings** (report only; day-clustered 2 SE; "no difference" readings carry a CI):
+- **R1:** R4 − CONST3 by cost component in each setting, and the 2×2 interaction.
+  - **Selfcheck finding (10 FIT orders, before the run):** C3-LAND usually leaves the cost unchanged, because the
+    env's forced sweep is priced like the last-tick market order. So under latency the "forced" label largely
+    relabels end-of-order taker cost. The readings therefore use taker + forced combined (cap_tf) and the
+    last-tick cost (term_cost), not the forced share alone.
+- **R2:**
+  - **Deadline handling:** the share of R4's mean gain reproduced by C3-LAND, C3-DAs and C3-DAh. Also, as in the
+    expectation, the share of R4's **extra gain over S0**: [(arm − C3)_X − (arm − C3)_S0] / [(R4 − C3)_X − (R4 − C3)_S0].
+  - **Latency side effects** per arm in LAT and S1: orders sent, skipped, rejected and dropped at the horizon.
+  - R4 − C3-DAs paired (reported).
+  - "R4 still wins once deadlines are handled" iff R4-DAs − C3-DAs has ΔU < 0 by > 2 SE.
+  - **Pace:** "pace alone is not worse than R4" iff some PACE has ΔU(PACE − R4) not > 2 SE above 0. This is lenient
+    (three alphas, and it means "not distinguishable"), so the CIs are reported.
+  - **Passive volume:** net value per extra passive unit = the 30 s markout of the extra fills + 3.5.
+- **R3:** x(t) bands; end-of-order cost by remaining at T − 60 s; late waits.
+- **R4:** arrival conditions (size vs depth, rv60, spread, qi1, ofi_50, opposite depth, UTC hour). Terciles are cut on
+  FIT-a. "Changes R4's mean gain" iff top − bottom > 2 SE on FIT-a and the same sign > 2 SE on FIT-b. Hour bins
+  (16–24 h minus 0–8 h) are not ordinal. Ex-post drift buckets are explanation only.
+- **R5:** extra-fill net value by the same conditions.
+- **R6:** "R4's benefit is robust" iff R4's ΔU vs CONST3 < 0 by > 2 SE in every sensitivity setting.
+- **R7:** 8 case orders chosen by rule (2 per category, next candidate if categories overlap), with tick traces
+  for CONST3, R4 and TWAP.
+
+**Disclosed.**
+- FIT-b and the first 300 FIT-a orders were already used by T15 and T9 diagnostics to characterise R4. So the
+  FIT-a → FIT-b replication is not on fully fresh orders.
+- Markouts (mk30) are truncated at the order's end, which slightly works against late extra fills.
+
+**Independent review (blind, before the run): no blockers.** The six should-fixes were applied:
+- the arrival-feature length check;
+- the S1 − S0 extra-gain share;
+- combined taker + forced cost;
+- latency side effects analysed;
+- a check that the PACE multiplier reaches the executor's target;
+- clearing a stale wait after a closing market order.
+
+Nits applied: the renamed pace reading, R4 vs C3-DAs, always 8 cases, and the disclosures above.
+
+**Expectations (stated before the run):**
+- Latency, not impact, explains most of the larger S1 gain, through the end of the order.
+- C3-LAND recovers at least half of R4's extra S1 mean gain, but little of its tail cut.
+- R4 still beats C3-DAs on U.
+- Pace alone cuts the tail at a higher mean cost.
+- R4's mean gain is larger in calm markets, and its tail cut larger in volatile ones.
+- Under decaying impact, R4's mean gain shrinks but stays negative.
+
+**Selfcheck and smoke (before the run).**
+- The selfcheck passed. MEx arms reproduce T15's executors in S0 and S1. The PACE multiplier reaches the executor's
+  target. LAND fixed 6 of 8 dropped final orders. C3-DAh finished within 5 s of T − b in 20/20 orders.
+- The smoke run (6 other FIT orders) ran the full pipeline and wrote the JSON and figures.
+- Noted from the smoke run: under impact or latency, some taker fills come from resting limit orders that became
+  marketable, with no market order sent. C3-DAh keeps crossing on each tick after T − b until visible depth
+  completes the order.
