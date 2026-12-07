@@ -18,6 +18,19 @@ historical mid (depletion does not move it), so the two effects are not counted 
 would empty a whole visible side, the view keeps the shifted, undepleted side instead (so the
 forced sweep can never become a cheap exit at the mid).
 
+Charging (`charge`). "shift" (default, the original behaviour): the impact a fill pays is only the shift
+its price embeds. Every fill of one env step is matched on the book shifted by S(Q before the step), so a
+step's own fills never pay for the impact they cause (T17: a lumpy or front-loaded schedule is undercharged).
+"integrated" (E2): matching and fill prices are unchanged, and each step adds a synthetic accounting charge
+so that the counted quantity of the step pays the square-root law's integral,
+    integral = arrival * (2/3) * y * sigma_D / sqrt(V_D) * [(Q0 + q)^(3/2) - Q0^(3/2)],
+    adjust   = integral - (side * S0 * tick) * q,
+with Q0 the (decayed) counted quantity before the step, q the step's counted quantity and S0 the shift
+the step's fills were matched under. Without decay the total charged (embedded shift + adjust) is then
+(2/3) * y * sigma_D * Q^(3/2) / sqrt(V_D) * arrival for ANY subdivision of the fills. Fills that are not
+counted (maker fills under count="taker") keep the shift they embed (no adjust). The env adds the adjust
+to the implementation shortfall as `impact_adj_bps`, separately from the fill prices.
+
 Known limit: the env's precomputed observation features stay historical. That is fine for scripted
 policies; RL trained under impact would need them recomputed on the impacted book.
 """
@@ -29,6 +42,7 @@ from dataclasses import dataclass
 import numpy as np
 
 COUNT_MODES = ("all", "taker")
+CHARGE_MODES = ("shift", "integrated")
 
 
 @dataclass(frozen=True)
@@ -37,6 +51,7 @@ class ImpactParams:
     count: str = "all"
     depletion_half_life_s: float | None = None
     decay_half_life_s: float | None = None
+    charge: str = "shift"
 
 
 def parse_impact(d) -> ImpactParams | None:
@@ -45,7 +60,7 @@ def parse_impact(d) -> ImpactParams | None:
         return None
     if isinstance(d, ImpactParams):
         return d
-    unknown = set(d) - {"y", "count", "depletion_half_life_s", "decay_half_life_s"}
+    unknown = set(d) - {"y", "count", "depletion_half_life_s", "decay_half_life_s", "charge"}
     if unknown:
         raise ValueError(f"unknown impact keys: {sorted(unknown)}")
 
@@ -62,7 +77,10 @@ def parse_impact(d) -> ImpactParams | None:
         v = d.get(k)
         if v is not None and not (num(v) and v > 0):
             raise ValueError(f"impact.{k} must be a number > 0 or null, got {v!r}")
-    return ImpactParams(float(y), count, d.get("depletion_half_life_s"), d.get("decay_half_life_s"))
+    charge = d.get("charge") or "shift"
+    if charge not in CHARGE_MODES:
+        raise ValueError(f"impact.charge must be one of {CHARGE_MODES}, got {charge!r}")
+    return ImpactParams(float(y), count, d.get("depletion_half_life_s"), d.get("decay_half_life_s"), charge)
 
 
 def day_sigma(ts_ms: np.ndarray, mid: np.ndarray) -> float:
@@ -109,6 +127,21 @@ class MarketImpact:
         """Signed shift in ticks: + moves prices up (a buyer's impact)."""
         return self.side * int(round(self.impact_frac(ts_ms) * self.arrival / self.tick))
 
+    def _counted(self, fills: list[dict]) -> float:
+        return sum(f["qty"] for f in fills if self.p.count == "all" or not f.get("is_maker"))
+
+    def integrated_adjust(self, fills: list[dict], ts_ms: int) -> tuple[float, float, float]:
+        """E2 accounting for fills matched under the CURRENT state at ts_ms (call before on_fills).
+        Returns (adjust, integral, embedded) in price * qty units, + = against us. Pure: no state change."""
+        q = self._counted(fills)
+        if q <= 0:
+            return 0.0, 0.0, 0.0
+        q0 = self._q_at(ts_ms)
+        k = self.p.y * self.sigma_d / math.sqrt(self.v_d)
+        integral = self.arrival * (2.0 / 3.0) * k * ((q0 + q) ** 1.5 - q0 ** 1.5)
+        embedded = self.side * self.shift_ticks(ts_ms) * self.tick * q
+        return integral - embedded, integral, embedded
+
     # --- depletion ------------------------------------------------------------------------
     def _depl_at(self, key: int, ts_ms: int) -> float:
         amt, t = self.depl[key]
@@ -120,7 +153,7 @@ class MarketImpact:
         """Apply one step's fills (executed at the tick with timestamp ts_ms)."""
         if not fills:
             return
-        counted = sum(f["qty"] for f in fills if self.p.count == "all" or not f.get("is_maker"))
+        counted = self._counted(fills)
         if counted > 0:
             self.q_eff = self._q_at(ts_ms) + counted
             self.q_ts = int(ts_ms)
@@ -181,4 +214,4 @@ class MarketImpact:
         return prices[keep], out[keep]
 
 
-__all__ = ["ImpactParams", "MarketImpact", "parse_impact", "day_sigma", "COUNT_MODES"]
+__all__ = ["ImpactParams", "MarketImpact", "parse_impact", "day_sigma", "COUNT_MODES", "CHARGE_MODES"]

@@ -271,3 +271,182 @@ def test_crossing_caused_by_impact_decay_trades_once(tmp_path):
     on._impact_place_shift, on._impact_cross_seen = (on._episode_start, s1), (None, 0.0)
     hist_cross = on._evolve_resting(st, p2, "bid", q1 - 1, q1)
     assert hist_cross.q_ahead == pytest.approx(8.0) and hist_cross.filled_qty == 0.0
+
+
+# --- E2: integrated impact charge (charge="integrated") -----------------------------------------
+def _closed_form(m, q_total):
+    k = m.p.y * m.sigma_d / math.sqrt(m.v_d)
+    return m.arrival * (2.0 / 3.0) * k * q_total ** 1.5
+
+
+def _run_partition(m, parts, maker_every=0):
+    """Feed `parts` (taker qty per step) through integrated_adjust + on_fills; returns total charged."""
+    total = 0.0
+    for i, q in enumerate(parts):
+        fills = [{"price": 100.1, "qty": q, "is_maker": False}]
+        if maker_every and i % maker_every == 0:
+            fills.append({"price": 100.0, "qty": 0.7, "is_maker": True})
+        adj, integral, embedded = m.integrated_adjust(fills, 0)
+        assert adj == pytest.approx(integral - embedded)
+        total += adj + embedded                                  # what the order pays for impact in total
+        m.on_fills(fills, 0)
+    return total
+
+
+def test_parse_charge_mode():
+    assert parse_impact({"y": 1.0}).charge == "shift"            # default keeps the original behaviour
+    assert parse_impact({"y": 1.0, "charge": "integrated"}).charge == "integrated"
+    with pytest.raises(ValueError):
+        parse_impact({"y": 1.0, "charge": "continuous"})
+
+
+@pytest.mark.parametrize("side", [1, -1])
+def test_integrated_charge_formula_and_subdivision_invariance(side):
+    rng = np.random.default_rng(7)
+    q_total = 37.3
+    partitions = [[q_total], [q_total / 50] * 50, [0.01, q_total - 0.01], [q_total - 0.01, 0.01]]
+    for _ in range(20):
+        cut = np.sort(rng.uniform(0, q_total, rng.integers(1, 200)))
+        partitions.append([float(x) for x in np.diff(np.r_[0.0, cut, q_total]) if x > 0])
+    totals = []
+    for parts in partitions:
+        m = MarketImpact(ImpactParams(1.0, "all", charge="integrated"), SIGMA, 1000.0, side, 100.0, TICK_SIZE, 0)
+        totals.append(_run_partition(m, parts))
+        assert m.q_eff == pytest.approx(q_total)
+    ref = _closed_form(m, q_total)
+    assert ref > 0 and np.allclose(totals, ref, rtol=1e-9, atol=1e-9)
+    # one step from Q to Q + q: (2k/3) [(Q+q)^1.5 - Q^1.5] * arrival
+    m = MarketImpact(ImpactParams(2.0, "all", charge="integrated"), SIGMA, 1000.0, side, 100.0, TICK_SIZE, 0)
+    m.on_fills([{"price": 100.1, "qty": 9.0, "is_maker": False}], 0)
+    _, integral, embedded = m.integrated_adjust([{"price": 100.1, "qty": 7.0, "is_maker": False}], 0)
+    k = 2.0 * SIGMA / math.sqrt(1000.0)
+    assert integral == pytest.approx(100.0 * 2 * k / 3 * (16.0 ** 1.5 - 9.0 ** 1.5))
+    assert embedded == pytest.approx(side * m.shift_ticks(0) * TICK_SIZE * 7.0) and embedded > 0
+    assert m.integrated_adjust([], 0) == (0.0, 0.0, 0.0)
+
+
+def test_integrated_charge_counts_like_the_shift():
+    """count="taker": maker fills add nothing to Q and get no adjust; the taker total is invariant."""
+    totals = []
+    for parts in ([20.0], [2.0] * 10, [0.5] * 40):
+        m = MarketImpact(ImpactParams(1.0, "taker", charge="integrated"), SIGMA, 1000.0, 1, 100.0, TICK_SIZE, 0)
+        totals.append(_run_partition(m, parts, maker_every=3))
+        assert m.q_eff == pytest.approx(20.0)
+    assert np.allclose(totals, _closed_form(m, 20.0))
+    m = MarketImpact(ImpactParams(1.0, "taker", charge="integrated"), SIGMA, 1000.0, 1, 100.0, TICK_SIZE, 0)
+    assert m.integrated_adjust([{"price": 100.0, "qty": 5.0, "is_maker": True}], 0) == (0.0, 0.0, 0.0)
+    # decay: the step integral starts from the decayed Q
+    d = MarketImpact(ImpactParams(1.0, "all", decay_half_life_s=2.0, charge="integrated"), SIGMA, 1000.0, 1, 100.0,
+                     TICK_SIZE, 0)
+    d.on_fills([{"price": 100.1, "qty": 8.0, "is_maker": False}], 0)
+    _, integral, _ = d.integrated_adjust([{"price": 100.1, "qty": 1.0, "is_maker": False}], 2000)
+    k = SIGMA / math.sqrt(1000.0)
+    assert integral == pytest.approx(100.0 * 2 * k / 3 * (5.0 ** 1.5 - 4.0 ** 1.5))
+
+
+@pytest.mark.parametrize("extra", [{}, {"count": "taker", "depletion_half_life_s": 0.3},
+                                   {"decay_half_life_s": 5.0, "depletion_half_life_s": 0.3}])
+def test_integrated_charge_changes_accounting_not_matching(tmp_path, extra):
+    """Same seed and actions: identical fills (prices, quantities, maker flags) under "shift" and
+    "integrated"; the IS differs by exactly impact_adj_bps; without decay the order pays the closed form."""
+    sh = _mk(tmp_path / "s", {"y": 2.0, **extra}, maker_fee_bps=2.0, taker_fee_bps=5.5, offset_mode="bps")
+    it = _mk(tmp_path / "i", {"y": 2.0, "charge": "integrated", **extra}, maker_fee_bps=2.0, taker_fee_bps=5.5,
+             offset_mode="bps")
+    rng = np.random.default_rng(3)
+    forced_seen = adj_seen = 0
+    for seed in range(8):
+        acts = [np.array([rng.choice([0, 1, 2, 2, 3]), rng.integers(11), rng.integers(5)]) for _ in range(160)]
+        if seed % 2:                                                # a small market order, then wait for the sweep
+            acts = [np.array([ORDER_TYPE_MARKET, 5, 0])] + [HOLD] * 159
+        out = []
+        for env in (sh, it):
+            env.reset(seed=seed)
+            for x in acts:
+                _, _, term, trunc, info = env.step(x)
+                if term or trunc:
+                    break
+            out.append(([(f["price"], f["qty"], bool(f.get("is_maker")), bool(f.get("forced")))
+                         for f in env._episode_fills], info))
+        assert out[0][0] == out[1][0]                               # matching untouched
+        i_sh, i_it = out[0][1]["implementation_shortfall"], out[1][1]["implementation_shortfall"]
+        assert i_sh.impact_adj_bps == 0.0
+        assert i_it.is_total_bps == pytest.approx(i_sh.is_total_bps + i_it.impact_adj_bps, abs=1e-9)
+        acct = out[1][1]["impact_acct_bps"]
+        assert acct["adj"] == pytest.approx(i_it.impact_adj_bps, abs=1e-12)
+        assert acct["adj"] == pytest.approx(acct["integral"] - acct["embedded"], abs=1e-9)
+        fills = it._episode_fills
+        if "decay_half_life_s" not in extra:
+            q = sum(f["qty"] for f in fills if extra.get("count", "all") == "all" or not f.get("is_maker"))
+            cf = _closed_form(it._impact, q) / (it.arrival_price * it.qty_total) * 1e4 if q > 0 else 0.0
+            assert acct["integral"] == pytest.approx(cf, rel=1e-9, abs=1e-12)
+        forced_seen += any(f.get("forced") for f in fills) and acct["adj_forced"] != 0.0
+        adj_seen += acct["adj"] > 0
+    assert forced_seen and adj_seen
+
+
+def test_dense_reward_telescopes_with_integrated_charge(tmp_path):
+    rw = RewardWeights(**DENSE, dense_mtm_is=True)
+    env = _mk(tmp_path, {"y": 2.0, "charge": "integrated", "depletion_half_life_s": 0.3}, reward_weights=rw,
+              maker_fee_bps=2.0, taker_fee_bps=5.5, mtm_completion_mark="touch", offset_mode="bps")
+    rng = np.random.default_rng(5)
+    adj = 0.0
+    for seed in range(6):
+        env.reset(seed=seed)
+        phi0, total = env._mtm_prev_phi, 0.0
+        while True:
+            _, r, term, trunc, info = env.step(np.array([rng.choice([0, 1, 2, 2, 3]), rng.integers(11), rng.integers(5)]))
+            total += r
+            if term or trunc:
+                break
+        adj += abs(info["implementation_shortfall"].impact_adj_bps)
+        assert total == pytest.approx(-info["implementation_shortfall"].is_total_bps - phi0, abs=1e-9)
+    assert adj > 0
+
+
+@pytest.mark.parametrize("schedule", ["front", "sliced", "sweep_only"])
+def test_integrated_charge_end_to_end_against_no_impact(tmp_path, schedule):
+    """The claim of E2, end to end: MARKET orders only, no depletion or decay, order completed (forced sweep
+    included). Fill quantities match the no-impact env, prices differ only by the shift, so
+    IS(integrated) - IS(off) must equal the closed-form integral (2/3) k Q^1.5 for ANY schedule."""
+    off = _mk(tmp_path / "o", None)
+    it = _mk(tmp_path / "i", {"y": 2.0, "charge": "integrated"})
+    small = np.array([ORDER_TYPE_MARKET, 5, 0])
+    sides = set()
+    for seed in range(6):
+        out = []
+        for env in (off, it):
+            env.reset(seed=seed)
+            k = 0
+            while True:
+                if schedule == "front":
+                    a = MKT_ALL if k == 0 else HOLD
+                elif schedule == "sliced":
+                    a = small if k % 10 == 0 else HOLD
+                else:
+                    a = HOLD
+                _, _, term, trunc, info = env.step(a)
+                k += 1
+                if term or trunc:
+                    break
+            out.append(([round(f["qty"], 12) for f in env._episode_fills], info["implementation_shortfall"]))
+        assert out[0][0] == out[1][0] and out[1][1].fill_ratio == pytest.approx(1.0)
+        sides.add(it.side)
+        cf = _closed_form(it._impact, it.qty_total) / (it.arrival_price * it.qty_total) * 1e4
+        assert cf > 0
+        assert out[1][1].is_total_bps - out[0][1].is_total_bps == pytest.approx(cf, rel=1e-9, abs=1e-9)
+    assert sides == {1, -1}
+
+
+@pytest.mark.parametrize("mark", ["touch", "liquidation"])
+def test_dense_potential_foresees_the_integrated_charge(tmp_path, mark):
+    """Under E2 the completion mark includes the impact integral finishing would pay, so Phi(0) is
+    lower by exactly that amount (Q0 = 0, no shift yet) and holding to the horizon has no extra jump."""
+    rw = RewardWeights(**DENSE, dense_mtm_is=True)
+    kw = dict(reward_weights=rw, maker_fee_bps=2.0, taker_fee_bps=5.5, mtm_completion_mark=mark)
+    sh = _mk(tmp_path / "s", {"y": 2.0}, **kw)
+    it = _mk(tmp_path / "i", {"y": 2.0, "charge": "integrated"}, **kw)
+    for seed in range(3):
+        sh.reset(seed=seed)
+        it.reset(seed=seed)
+        cf = _closed_form(it._impact, it.qty_total) / (it.arrival_price * it.qty_total) * 1e4
+        assert sh._mtm_prev_phi - it._mtm_prev_phi == pytest.approx(rw.kappa * cf, rel=1e-9)

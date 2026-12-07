@@ -950,6 +950,7 @@ class LOBExecutionEnv(gym.Env):
         self.side = int(self.np_random.choice([-1, 1]))
         self.arrival_price = self._ticks[self._episode_start].mid_price
         self._impact = None
+        self._impact_acct = {"adj": 0.0, "integral": 0.0, "embedded": 0.0, "adj_forced": 0.0}  # E2, price*qty
         self._pending_orders = []
         self._latency_stats = {"sent": 0, "arrived": 0, "limit_skipped": 0, "replace_rejected": 0,
                                "marketable_on_arrival_qty": 0.0, "dropped_at_horizon": 0}
@@ -1018,14 +1019,19 @@ class LOBExecutionEnv(gym.Env):
             return 0.0
         fee = self.taker_fee_bps if self.taker_fee_bps is not None else self.fee_bps_per_fill
         mid = tick.mid_price
+        e2 = 0.0
+        if self._impact is not None and self._impact.p.charge == "integrated":
+            # E2: finishing now would also pay its own impact integral (mid already embeds the current shift)
+            adj, _, _ = self._impact.integrated_adjust([{"qty": rem, "is_maker": False}], tick.ts)
+            e2 = adj / (self.arrival_price * self.qty_total) * 1e4
         if self.mtm_completion_mark == "touch":
             prices = tick.ask_prices if self.side == 1 else tick.bid_prices
             touch = float(prices[0]) if len(prices) else mid
             per_unit = self.side * (touch - mid) / self.arrival_price * 1e4
-            return (per_unit + fee) * rem / self.qty_total
+            return (per_unit + fee) * rem / self.qty_total + e2
         fills, _ = self._sweep_fills(tick, self.side, rem)
         px = sum(self.side * (f["price"] - mid) * f["qty"] for f in fills) / self.arrival_price * 1e4
-        return (px + fee * rem) / self.qty_total
+        return (px + fee * rem) / self.qty_total + e2
 
     def _mtm_phi(self, tick: TickView) -> float:
         """D6 dense potential: -kappa * (IS so far, unfilled marked at mid) [l2_potential],
@@ -1039,7 +1045,25 @@ class LOBExecutionEnv(gym.Env):
         )
         if self.mtm_completion_mark != "none":
             phi -= self.reward_weights.kappa * self._completion_cost_bps(tick)
+        phi -= self.reward_weights.kappa * self._impact_adj_bps()   # E2; 0 unless charge="integrated"
         return phi
+
+    def _impact_account(self, fills: list[dict], ts_ms: int, forced_sweep: bool = False) -> None:
+        """E2 (src/envs/market_impact.py, charge="integrated"): accumulate the synthetic charge."""
+        adj, integral, embedded = self._impact.integrated_adjust(fills, ts_ms)
+        a = self._impact_acct
+        a["adj"] += adj
+        a["integral"] += integral
+        a["embedded"] += embedded
+        if forced_sweep:
+            a["adj_forced"] += adj
+
+    def _impact_adj_bps(self) -> float:
+        """E2 synthetic impact charge so far, in bps of arrival over the whole order (+ = cost)."""
+        acct = getattr(self, "_impact_acct", None)
+        if not acct or not acct["adj"] or self.qty_total <= 0:
+            return 0.0
+        return acct["adj"] / (self.arrival_price * self.qty_total) * 1e4
 
     def _compute_twap_shadow_terminal_is(self) -> float:
         """Simulates a TWAP execution (n_slices=10) over the SAME window
@@ -1513,6 +1537,10 @@ class LOBExecutionEnv(gym.Env):
             "oov_seeded_placements": getattr(self, "_oov_seeded_placements", 0),
             "impact_shift_ticks": (self._impact.shift_ticks(self._ticks[self._tick_idx].ts)
                                    if getattr(self, "_impact", None) is not None else 0),
+            # E2 accounting (bps of arrival over the whole order; zeros unless charge="integrated")
+            "impact_acct_bps": ({k: v / (self.arrival_price * self.qty_total) * 1e4
+                                 for k, v in self._impact_acct.items()}
+                                if getattr(self, "_impact", None) is not None and self.qty_total > 0 else {}),
             "latency_ticks": getattr(self, "latency_ticks", 0),
             "latency_stats": dict(getattr(self, "_latency_stats", {}) or {}),
         }
@@ -1966,6 +1994,8 @@ class LOBExecutionEnv(gym.Env):
             if self._resting is not None and self._resting_placed_tick_idx == self._tick_idx:
                 # placed this step, on the book as it was before this step's fills
                 self._impact_place_shift = (self._tick_idx, self._impact.shift_ticks(tick_before.ts))
+            if self._impact.p.charge == "integrated":   # E2: before the fills move the state
+                self._impact_account(step_fills, tick_before.ts)
             self._impact.on_fills(step_fills, tick_before.ts)
 
         # D3: how far filled-so-far trails the L2 schedule, after this tick's fills.
@@ -1998,6 +2028,9 @@ class LOBExecutionEnv(gym.Env):
             # D4: sweep the remainder on the terminal tick's book (the same tick the
             # terminal IS is marked on), so leftover pays spread and depth, not mid.
             forced, beyond = self._sweep_fills(self._view(self._tick_idx), self.side, self.qty_remaining)
+            if self._impact is not None and self._impact.p.charge == "integrated":
+                # E2: the sweep is matched under the state at the terminal tick and pays its own integral too
+                self._impact_account(forced, self._ticks[self._tick_idx].ts, forced_sweep=True)
             self._forced_complete_qty = self.qty_remaining
             if self._pending_orders:   # T1: orders still in flight never arrive; the sweep takes all
                 self._latency_stats["dropped_at_horizon"] += len(self._pending_orders)
@@ -2038,6 +2071,7 @@ class LOBExecutionEnv(gym.Env):
                 arrival_price=self.arrival_price, terminal_mid_price=terminal_tick.mid_price,
                 fee_bps_per_fill=self.fee_bps_per_fill,
                 maker_fee_bps=self.maker_fee_bps, taker_fee_bps=self.taker_fee_bps,
+                impact_adj_bps=self._impact_adj_bps(),
             )
             # EXPERIMENTAL 5 (reward.py module docstring): baseline-subtracted
             # for the REWARD only when enabled -- info["implementation_shortfall"]

@@ -242,9 +242,11 @@ def _summ(env, ex, is_bps, store=False):
             a[1] += qq * f["price"]
     assert abs(o["q_m"] + o["q_t"] + o["q_f"] - 1.0) < 1e-6, "order not complete"
     fees = o["q_m"] * MK0 + (o["q_t"] + o["q_f"]) * TK0
-    recon = sum(o[k + c] for k in ("cap_", "tim_") for c in ("m", "t", "f")) + fees
+    # E2 (charge="integrated"): synthetic impact accounting on top of the fill prices; 0.0 otherwise
+    adj = env._impact_adj_bps() if hasattr(env, "_impact_adj_bps") else 0.0
+    recon = sum(o[k + c] for k in ("cap_", "tim_") for c in ("m", "t", "f")) + fees + adj
     assert abs(recon - is_bps) < 1e-6 * max(1.0, abs(is_bps)), (recon, is_bps)
-    o.update(fees=fees, mk=mk, mku=mku, mk_end=mk_end, forced_cost=o["cap_f"] + o["q_f"] * TK0, term_cost=term,
+    o.update(impact_adj=adj, fees=fees, mk=mk, mku=mku, mk_end=mk_end, forced_cost=o["cap_f"] + o["q_f"] * TK0, term_cost=term,
              last_fill_tick=int(last))
     if store:
         o["fills"] = [[int(t), round(v[1] / v[0], 2), float(f"{v[0] / q:.6g}"), c] for (t, c), v in sorted(comp.items())]

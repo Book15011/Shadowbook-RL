@@ -2157,3 +2157,72 @@ real, state- and action-dependent impact, and find what the data can and cannot 
 - **E0** as a guard rail.
 - **Next:** build E2, then E3; re-measure on T16's 1000 FIT orders with counterfactual plots. The corrected tune
   re-measurement is only for a formal claim, and only with your approval.
+
+---
+
+### T19 · E2: integrated impact charge (src change, opt-in)
+
+**Why:**
+- T17 showed that every fill in one env step is matched on the book shifted by S(Q before the step), so a step's own
+  fills never pay for the impact they cause.
+- The undercharge is 6–16% of the impact charge. It favours lumpy and front-loaded schedules and the forced sweep.
+- The user approved E2 first (T18 follow-up).
+
+**What changed:**
+- **`src/envs/market_impact.py`:**
+  - new `impact.charge`: `"shift"` (default, the original behaviour) or `"integrated"` (E2);
+  - new `MarketImpact.integrated_adjust(fills, ts)`.
+  - Each step's counted quantity q pays the square-root integral
+    arrival·(2/3)·y·σ_D/√V_D·[(Q0+q)^{3/2} − Q0^{3/2}].
+  - The adjust is that integral minus the shift the fills were matched under (side·S0·tick·q).
+- **Matching and fill prices are unchanged:** passive limit prices, fill selection and the book walk.
+- **`src/envs/lob_execution_env.py`:**
+  - the adjust is accumulated per step (`_impact_account`), including the end-of-horizon forced sweep;
+  - it is added to IS as `ImplementationShortfall.impact_adj_bps` (included in `is_total_bps`);
+  - it enters the dense MTM potential, and the completion mark foresees the integral that finishing would pay;
+  - `info["impact_acct_bps"]` reports adj, integral, embedded and the forced-sweep share.
+- **`src/envs/reward.py`:** the new IS field and argument, defaulting to 0.
+- **`benchmarks/t9_diag.py`:** the exact IS reconstruction includes the adjust.
+
+**Impact resets between parent orders.** `MarketImpact` is created afresh at every `reset`, which is right for
+independent counterfactual episodes. A continuous desk simulation would need impact carried forward, which is not
+modelled.
+
+**Tests** (`tests/test_market_impact.py`, 25 pass):
+- the step charge equals (2k/3)·[(Q+q)^{3/2} − Q^{3/2}];
+- invariance to 24 random subdivisions of the fills, buy and sell;
+- count="taker" and decay;
+- `"shift"` vs `"integrated"`: identical fills (prices, quantities, maker flags, forced), and the IS differs by
+  exactly `impact_adj_bps`;
+- **end to end against no impact** (MARKET-only, front-loaded / sliced / sweep-only, both sides):
+  IS(E2) − IS(off) = (2/3)·k·Q^{3/2} exactly;
+- the dense reward telescopes, and Φ(0) includes the completion integral.
+
+**Independent blind review:** no correctness bug in the accounting (math, sign, units, the matched-under shift
+for maker, taker, latency, cross-fill and forced fills, decay timestamps, reset).
+- **Fixed:** the dense completion mark now foresees the E2 charge; `charge: null` is accepted; the info key
+  appears only when impact is on; the end-to-end test was added.
+- **Noted, unchanged:**
+  - the TWAP-shadow baseline has no impact (impact + `subtract_twap_baseline` is already refused);
+  - `is_exec_bps` and `p_avg` exclude the adjust, and only `is_total_bps` includes it;
+  - **modelling:** a large market order pays both the walk through visible depth and the full integral. See the
+    overlap discussion in the T19 report.
+
+**Full suite:** 355 pass. The 6 failures (bulk backfill, L2 capture, orchestrator) fail identically on the
+unchanged code, so they were already there.
+
+**FIT smoke check** (T17's first 6 orders × CONST3 / R4 / TWAP; `/tmp/review_checks/e2_smoke.py`):
+- the I1 IS reproduces T17 exactly, and fills are identical with and without E2;
+- the impact integral is identical across strategies for each order;
+- the adjust is within 0.04 bps of T17's discount;
+- R4 − CONST3 rises by +0.17 bps under E2.
+
+**Review of the user's T18 follow-up proposals:** see `docs/IMPACT_AUDIT.md` §5. In short:
+- **Build:** a bounded, mean-1 state multiplier on previous-5-min depth, 60 s volatility and volume / time of day;
+  causal σ_D / V_D with y refitted; depletion recorded in historical coordinates.
+- **Quantify, then bracket:** forced-sweep extrapolation, which overlaps with the E2 integral.
+- **Sensitivity members only:** a participation term on taker fills (P-weak / P-strong), never stacked with E3's
+  transient component.
+- **Required before RL under impact:** observations consistent with the impacted book.
+- **Opportunity study:** extend T9 only where it differs (impact, reducing quantity, pace, the directional
+  signal); first re-score T9's points with the state-only signal.

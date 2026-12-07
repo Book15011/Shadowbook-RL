@@ -387,3 +387,101 @@ I agree with the goal, but would cut the programme down. The data answer several
   - 4 is disclosed above;
   - 9 and 10 were acknowledged with no change.
 - **The participation histogram clips values below 10⁻³** into its first bin.
+
+## 5. Follow-up (T19): E2 built; review of the proposed additions
+
+### 5.1 E2 is in `src/` (opt-in, `impact.charge: "integrated"`)
+
+- **What it does:** each env step's counted quantity q pays the integral
+  ΔC = arrival·(2k/3)·[(Q0+q)^{3/2} − Q0^{3/2}], with k = y·σ_D/√V_D.
+  - The env adds the part the fill prices don't already embed (the integral minus the matched-under shift) as a
+    separate synthetic accounting term, `impact_adj_bps`.
+  - The end-of-horizon forced sweep is included.
+- **Matching is untouched:** passive limit prices, fill selection, the book walk and maker/taker flags are all the
+  same as before.
+- **The default `"shift"` keeps every earlier result reproducible.**
+- **Impact resets at every `reset`,** so parent orders are independent counterfactual episodes. Carrying impact
+  across orders (a desk simulation) is not modelled.
+
+**Verification:**
+
+| Check | Result |
+|---|---|
+| Unit: subdivision invariance (24 random splittings, buy and sell) | Exact |
+| End to end, MARKET-only, front-loaded / sliced / sweep-only, both sides: IS(E2) − IS(no impact) = (2/3)·k·Q^{3/2} | Exact to 1e-9 |
+| `"shift"` vs `"integrated"`: identical fills; IS gap = `impact_adj_bps` | Holds |
+| Dense reward telescopes; Φ(0) includes the completion integral | Holds |
+| Full test suite | All impact / env / reward tests pass. The 6 failures (bulk backfill, L2 capture, orchestrator) also fail on the unchanged code, so they were already there. |
+| Independent blind review | No accounting bug. The completion-mark gap and the missing end-to-end test it found are fixed. |
+
+**FIT smoke check** (T17's first 6 orders, CONST3 / R4 / TWAP):
+- fills are identical with and without E2;
+- the impact integral is identical across the three strategies for each order (schedule-independent);
+- the adjust is within 0.04 bps of T17's measured discount. T17 is slightly higher because its midpoint
+  approximation overstates the integral of a concave curve.
+- **R4 − CONST3 rises by +0.17 bps under E2** (n = 6; T17's 300 orders gave +0.25).
+
+### 5.2 Review of the additions: supported by data, needs a sensitivity assumption, or not worth it
+
+| Addition | What the data support | What needs an assumption | Verdict |
+|---|---|---|---|
+| **State multiplier** (recent depth, 60 s volatility, volume, time of day) | Previous-5-min depth and 60 s volatility (±20–35%, replicated on May). Volume and time of day are not tested yet; this is cheap from T18's bucket data. | Functional form and bounds | **Build** (E3). Normalise so its FIT-a mean is 1, so it redistributes impact across states without changing the average. Bound it to about [0.75, 1.35]. No instantaneous touch: it refills in 1–2 s. |
+| **Causal σ_D / V_D** | The same-day values use the future. Causal versions are easy: trailing-24 h volatility and a 7-day volume with a time-of-day profile. | y must be refitted with the causal inputs (T18-style regression on FIT-a, checked on FIT-b) | **Build.** This is a real leak in I1 that should be removed. |
+| **Depletion consistent with the shifted book** | Refill within about 1–2 s; a 0.3 s half-life fits. | None beyond the half-life | **Fix cheaply.** Record depletion at the *historical* price level (price − shift), so the same liquidity stays depleted after the book shifts. Expect a small effect: walking the visible book costs < 0.1 bps. |
+| **Forced-sweep extrapolation** | It matters for large remainders. Pricing r× the visible depth beyond the book costs about 0.34·r bps more, *and* E2 charges the integral on the same quantity. | How much of the walk is already in the impact integral | **Quantify first** (step 3: cost share by parent size, child size, fill size and participation). Add one ensemble member *without* the extrapolated walk (the last visible level + the integral), because the two overlap. |
+| **Participation-sensitive term** | **Not identifiable.** We cannot see metaorders. T18's burst-vs-aggregate comparison points the other way but is confounded. | η and β entirely | **Add as a sensitivity member only, not in the deciding environment.** Details below. |
+| **Observations consistent with the simulated book** | — | — | **Required before RL trains under impact** (today the obs stay historical). Not needed for Phase B's fixed rules. |
+| **Directional signal (state-only classifier, AUC about 0.77 at 5 s)** | It was measured at *market taker events*, base rate 6% for > 3 bps. It is not yet measured at our decision points. | — | **Carry it into the opportunity study as an input.** Re-measure calibration, magnitude and decay at our decision points first. |
+| **Opportunity study** | Mostly done already: T9 and its diagnostics tested reassessment every 5 s with cross shortfall / cross slice / rest ahead +10% / +20% / step back. Both gates failed. The oracle was symmetric, and resting ahead was worse (−3.75 / −4.30 bps at 30 s). | — | **Don't repeat T9.** Extend it only where it differs (below). |
+
+### 5.3 The participation-sensitive term: critique and a concrete specification
+
+- **You are right that the "few tenths of a bp" bound was conditional on I1/E3, not an upper bound.** Under E2,
+  permanent impact is speed-independent by construction, so speed is rewarded purely through lower inventory
+  exposure. That favours front-loading, R4 included.
+- **The proposed term is the standard Almgren–Chriss temporary-impact cost.** The model class is well founded, but
+  **these data cannot calibrate it:** there are no metaorders, and observed impact at 5 s or more is half explained
+  by pre-existing pressure.
+- **It overlaps with E3's transient component.** A decaying impact also makes fast trading dearer, because impact
+  builds faster than it decays (the propagator view). Stacking both double-counts speed.
+  - **Proposal:** one speed mechanism per ensemble member. E3 uses the data-motivated transient share; P-weak and
+    P-strong use the participation term instead of a transient.
+- **Specification** (simple, transparent, causal):
+  - ρ = our **taker** volume over the trailing 30 s ÷ market taker volume over the same 30 s (from the tape).
+  - The extra per-unit charge on **taker** fills is η·ρ^β·(the I1 average per-unit cost of the median order),
+    with β = 0.5.
+  - Weak: η such that the term is 10% of I1's average per-unit cost at ρ = 10%. Strong: 30%.
+  - **Passive fills are exempt.** They supply liquidity, and their adverse selection is already in the replay's
+    fill selection.
+  - It is a pure charge with no book shift, so it cannot interact with matching or depletion.
+- **How to use it:** a Phase B claim must hold in P-weak. P-strong is a stress test and is reported. That gives
+  the balance you want between speed, impact and exposure, without making speed look arbitrarily expensive.
+
+### 5.4 The opportunity study: what would be new compared with T9
+
+T9 did not cover:
+1. impact (E2 / E3);
+2. **reducing** passive quantity and changing the pace;
+3. the directional signal as an input;
+4. the cost of switching (queue loss, latency) separated from the value of re-forecasting.
+
+**Cheapest first step:** re-score the existing T9 decision points with the state-only signal. It needs no new
+replays, and it tells us whether the signal separates T9's (symmetric) oracle gains at all. Only if it does is a new
+replay study with the extra actions under E2 worth its cost (about 2–3 h of compute).
+
+**Expectation (stated in advance):** small. T9 found the null mainly economic and structural, not a lack of
+prediction.
+
+### 5.5 Final ensemble (overlaps resolved)
+
+| Member | Definition | Role |
+|---|---|---|
+| E0 | No own impact | Guard rail |
+| **E2** | Integrated I1, causal σ / V, depletion in historical coordinates | **Deciding** |
+| E2 ×0.5 / ×1.5 | Amplitude | Robustness |
+| E2-taker | Only taker fills count | Passive vs aggressive bracket |
+| E3 | E2 + bounded state multiplier + transient share 0.2–0.25 | Robustness (state and speed) |
+| P-weak / P-strong | E2 + participation term (no transient) | Robustness (speed) |
+| E2-noext | E2 with the sweep beyond depth at the last visible level | Sweep-overlap bracket |
+
+**A claim** keeps its sign in every member, and passes Stage B in E2.

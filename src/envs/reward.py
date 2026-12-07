@@ -438,6 +438,9 @@ class ImplementationShortfall:
     fees_bps: float
     is_total_bps: float
     p_avg: float | None  # None when fill_ratio == 0
+    # E2 (src/envs/market_impact.py, charge="integrated"): synthetic impact accounting on top of the
+    # fill prices; included in is_total_bps. 0.0 unless that mode is on.
+    impact_adj_bps: float = 0.0
 
 
 def compute_implementation_shortfall(
@@ -450,6 +453,7 @@ def compute_implementation_shortfall(
     fee_bps_per_fill: float = 0.0,
     maker_fee_bps: float | None = None,
     taker_fee_bps: float | None = None,
+    impact_adj_bps: float = 0.0,
 ) -> ImplementationShortfall:
     """architecture_spec.md Section 5.1.
 
@@ -483,7 +487,7 @@ def compute_implementation_shortfall(
         fees_bps = (sum(f["qty"] * (mk if f.get("is_maker") else tk) for f in fills) / qty_total
                     if qty_total > 0 else 0.0)
 
-    is_total_bps = exec_contribution + is_opp_bps + fees_bps
+    is_total_bps = exec_contribution + is_opp_bps + fees_bps + impact_adj_bps
 
     return ImplementationShortfall(
         fill_ratio=fill_ratio,
@@ -492,4 +496,5 @@ def compute_implementation_shortfall(
         fees_bps=fees_bps,
         is_total_bps=is_total_bps,
         p_avg=p_avg,
+        impact_adj_bps=impact_adj_bps,
     )
