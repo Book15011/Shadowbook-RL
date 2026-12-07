@@ -291,6 +291,34 @@ Companion diagnostics on practice days (report only):
 
 Details: [`docs/REVIEW_PLAN.md`](docs/REVIEW_PLAN.md) ("T15"), [`results/t15/`](results/t15/).
 
+### Why R4 wins (T16)
+
+A pre-registered mechanism study on 1,000 practice-day orders (report only). Every arm ran on the same orders.
+
+| R4 − CONST3 | Mean (SE) | CVaR95 (SE) |
+|---|---|---|
+| No impact, no latency | −0.05 (0.07) | −4.64 (0.57) |
+| Impact only | −0.30 (0.08) | −4.92 (0.52) |
+| Latency only | −0.05 (0.08) | −4.73 (0.57) |
+| Impact + latency | −0.30 (0.08) | −4.96 (0.53) |
+
+- **The tail cut is inventory exposure.** Every arm's cost SD lines up with Σ R² dm². R4 has the lowest exposure of
+  all arms, because its 27% resting order fills in the first seconds, while it stays 98% passive.
+- **Deadline handling explains none of it.**
+  - Timing the last order to arrive before the deadline changes nothing: the forced sweep is priced like the order
+    it replaces.
+  - Stopping waits, or crossing everything, 30 s before the deadline *costs* +0.03 / +0.17.
+  - R4 still beats those variants by ΔU −0.82.
+- **Pace alone is weaker.** Compressing CONST3's schedule to finish at 70–90% of the horizon cuts the tail by
+  0.9–2.4, about half of R4's cut.
+- **R4's mean gain appears only with market impact.** It scales with impact strength and vanishes when impact
+  decays (half-life 120 s). It is treated as model-dependent until the impact model's fill pricing is checked.
+  The tail cut holds in every setting.
+- **No arrival condition** (size vs depth, volatility, imbalance, order flow, depth, hour) reliably changes R4's
+  mean gain on a second split.
+
+Details: [`docs/REVIEW_PLAN.md`](docs/REVIEW_PLAN.md) ("T16"), [`results/t16/`](results/t16/).
+
 ### Market impact
 
 A replay simulator lets you trade without moving the market, which flatters every strategy. We

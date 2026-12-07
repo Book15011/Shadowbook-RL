@@ -1907,3 +1907,144 @@ Nits applied: the renamed pace reading, R4 vs C3-DAs, always 8 cases, and the di
 - Noted from the smoke run: under impact or latency, some taker fills come from resting limit orders that became
   marketable, with no market order sent. C3-DAh keeps crossing on each tick after T − b until visible depth
   completes the order.
+
+**T16: results (2026-12-07; `results/t16_r4_mech.json`, `results/t16/`; pre-registration committed first as ed71c38).**
+- FIT days only: 1,000 orders on 100 days, every arm on the same orders.
+- Units are bps. SEs are day-clustered bootstrap. Δ is R4 − CONST3 unless stated.
+- **Identity held:** on the 800 D4 orders, TWAP / A / B / CONST3 / R4 in S0 and S1 reproduce the T15 ladder
+  exactly (asserted).
+
+**Headline: R4 wins by cutting inventory exposure. Deadline handling plays no part. Its mean gain appears only
+under impact, and depends on how impact is modelled.**
+
+**R1, the 2×2: impact, not latency.**
+
+| Setting | Δmean (SE) | ΔCVaR95 (SE) | ΔU (SE) |
+|---|---|---|---|
+| S0 (none) | −0.05 (0.07) | −4.64 (0.57) | −0.51 (0.10) |
+| impact only | −0.30 (0.08) | −4.92 (0.52) | −0.80 (0.10) |
+| latency only | −0.05 (0.08) | −4.73 (0.57) | −0.52 (0.11) |
+| S1 (both) | −0.30 (0.08) | −4.96 (0.53) | −0.79 (0.10) |
+
+- The interaction (S1 − IMP − LAT + S0) is +0.012 (0.004): negligible.
+- **Components:**
+  - S0: fees −0.14 (0.015). R4 fills 4.1% more of the order passively (q_m 0.983 vs 0.942), so it pays fewer
+    taker fees. Passive price is +0.03 (0.004): slightly more adverse selection. Timing is +0.07 (0.075).
+  - S1: fees −0.13, passive price −0.05 (0.017), **taker price incl. end sweep −0.18 (0.017)**, timing +0.07 (0.076).
+  - Last-tick cost: S0 −0.19 (0.018), S1 −0.34 (0.031).
+- **The extra S1 gain over S0 is −0.25 (0.01), and it is all impact.** How much a strategy pays for impact
+  (S1 − S0 mean) differs by schedule, against the audit's "schedule-independent" expectation:
+  - CONST3 / B / C3-* 3.09–3.13;
+  - PACE 3.06–3.12;
+  - TWAP 2.92;
+  - R4 2.88.
+- **Sensitivity:**
+  - The gain scales with impact strength: Δmean ½× −0.18, 1× −0.30, 2× −0.53.
+  - Taker-only impact: −0.15.
+  - **It vanishes when impact decays** (half-life 120 s): −0.05 (0.08), the same as S0.
+- **Likely explanation, not yet verified:** I1 prices a fill at the shift caused by our fills *before* it, so
+  large early fills, such as R4's 27% resting order or TWAP's slices, pay less than ∫S(Q)dQ.
+- **Conclusion: R4's mean gain under impact is a property of the impact model.** It should not be relied on until
+  the model mechanics are traced.
+
+**R2, mechanisms.**
+- **Deadline handling explains none of R4's gain.**
+  - **C3-LAND** (time the final market order to arrive before the horizon) changes the S1 mean by −0.002
+    (0.0005). That is 0.7% of R4's extra S1 gain (CI 0.2–1.2%). As the selfcheck found, the forced sweep is priced
+    like the market order it replaces.
+  - **C3-DAs** (no waits in the last 30 s) *costs* +0.031 (0.007), with ΔCVaR95 +0.01.
+  - **C3-DAh** (cross everything at T − 30 s) costs +0.17 (0.015), with ΔCVaR95 +0.22.
+  - Shares of R4's mean gain: −11% (C3-DAs) and −59% (C3-DAh). Shares of R4's *extra* S1 gain over S0: 1.3%
+    (CI −0.7 to 3.4%) and 13% (CI 10–16%).
+  - R4 − C3-DAs: ΔU −0.82 (0.10), ΔCVaR95 −4.97. R4-DAs − C3-DAs: ΔU −0.81 (0.10). So **"R4 still wins once
+    deadlines are handled": yes.** R4-DAs ≈ R4: R4 rarely has a deadline problem.
+  - **Latency side effects** (S1, per order): CONST3 sends 52 orders with 0.36 dropped at the horizon; R4 44 and
+    0.06; C3-DAs 54 and 0.04. Replace rejections are about 0.2 in every arm, and there are no limit skips.
+    Dropped orders cost almost nothing, because the forced sweep replaces them at the same price.
+- **Pace alone is not enough: "pace alone is not worse than R4" is false.** Compressing CONST3's schedule cuts the
+  tail, but by about half as much as R4.
+
+  | S0 (S1) vs R4 | Δmean | ΔCVaR95 | ΔU |
+  |---|---|---|---|
+  | PACE-0.9 | +0.02 (+0.26) | +3.78 (+4.09) | +0.39 (+0.67) |
+  | PACE-0.8 | +0.02 (+0.23) | +3.01 (+3.35) | +0.32 (+0.57) |
+  | PACE-0.7 | +0.04 (+0.22) | +2.23 (+2.53) | +0.26 (+0.48) |
+
+  - All ΔU > 2 SE (SE 0.05–0.08). Versus CONST3, PACE costs nothing in mean (−0.01 to −0.07, n.s.) and cuts the
+    tail by 0.9 / 1.6 / 2.4. So pace helps; it is just weaker than R4 at these α.
+- **Passive volume:** R4's extra passive fills have a 30 s markout of −1.56 (0.65) bps (adverse selection), but
+  each saves the 3.5 bps fee gap. **Net +1.94 (0.65) per extra unit (S0):** resting more is worth it.
+
+**R3, inventory: the tail cut is exposure, as in T15.**
+- Every arm's SD lines up with its Almgren–Chriss exposure Σ R² dm² (S0):
+  - R4 16.7 → SD 5.67;
+  - TWAP 19.2 → 6.29;
+  - PACE-0.7 22.9 → 6.64;
+  - PACE-0.8 25.9 → 6.99;
+  - PACE-0.9 28.8 → 7.34;
+  - B 31.4 → 7.71;
+  - CONST3 31.7 → 7.72;
+  - A 33.1 → 8.01.
+- **R4 has the lowest exposure of all arms while staying 98% passive** (S0). TWAP gets near that exposure only by
+  crossing 29% of the order.
+- **Why R4 beats PACE-0.7 at similar average inventory** (0.353 vs 0.385): R4's 27% resting order fills in the
+  first seconds (median path 1.0 → 0.74 within 10 s; figure `inventory_paths.png`). That cuts exposure early,
+  when the most remains. PACE-0.7 also has a lower remainder at T − 60 s (0.03 vs R4's 0.05), but more mid-order
+  exposure.
+- **CONST3's end-of-order cost is concentrated in late waits:**
+  - 59% of orders have a catch-up wait running into the last 60 s;
+  - their last-tick cost is 0.39 vs 0.03 without (S0), and 0.69 vs 0.06 (S1).
+  - R4 reaches T − 60 s with 5% of the order left; CONST3 with 23%.
+- Figure note: in `inventory_paths.png` the CONST3 line is hidden under C3-DAs, because the paths are identical
+  until the last 30 s.
+
+**R4, arrival conditions: none replicate.**
+- No condition changes R4's mean gain by > 2 SE on FIT-a with the same sign on FIT-b. Top − bottom on FIT-a / FIT-b:
+  - size vs depth +0.17 / −0.45;
+  - rv60 +0.39 / +0.35;
+  - qi1 −0.50 / −0.22;
+  - ofi_50 −0.34 / −0.08;
+  - opposite depth +0.07 / +0.39;
+  - hour −0.20 / −0.25.
+  - Spread is 1 tick in almost all orders, so it has no top tercile.
+- **Reported, no reading:** R4's tail cut is larger in high-rv60 orders on both splits (ΔCVaR95 −8.0 vs −2.0 on
+  FIT-a; −5.2 vs −2.3 on FIT-b). That is consistent with exposure: more volatility means more value in holding
+  less.
+- **Ex-post drift (explanation only):** R4 is worse in 97.5% of the best-drift 20% of orders (+2.66). It is better
+  in 94.5% of the worst-drift 20% (−2.87), and by −5.28 in the worst 5%. Insurance, as in T15.
+
+**R6, robustness: "R4's benefit is robust": yes.** ΔU < 0 by > 2 SE in every sensitivity setting:
+- ½× impact −0.67;
+- 2× −1.03;
+- taker-only −0.63;
+- decaying −0.53;
+- 200 ms latency −0.76.
+- ΔCVaR95 is −4.8 to −5.0 in all of them. Only the mean part is impact-dependent (see R1).
+
+**R7, cases** (`case_1..8.png`, impact + latency):
+- The R4-best cases are strong adverse trends: 33.7 → 22.5 bps, and 34.0 → 27.1.
+- The R4-worst cases are favourable drifts where CONST3's late inventory gained: −17.4 → −7.8, and −4.3 → +5.2.
+- The two highest CONST3 end-cost orders: 23.7 → 20.2 and 9.8 → 8.8.
+
+**Expectation check (stated before the run):**
+- "Latency, not impact, explains the larger S1 gain": **wrong.** It is impact; latency adds about 0.
+- "C3-LAND recovers at least half of R4's extra S1 mean gain": **wrong.** It recovers 0.7%.
+- "R4 still beats C3-DAs on U": **right** (−0.82, SE 0.10).
+- "Pace alone cuts the tail at a higher mean cost": **half right.** It cuts the tail at no mean cost vs CONST3,
+  but less than R4, and its mean is higher than R4's under impact.
+- "Mean gain larger in calm markets, tail cut larger in volatile ones": the mean part is **not supported** (no
+  replication). The tail part is consistent descriptively, but untested.
+- "Under decaying impact, R4's mean gain shrinks but stays negative": it shrinks to **−0.05 (0.08), not
+  distinguishable from 0.**
+
+**What this means for Stage C (Phase B onward).**
+- The defensible R4 claim is **risk: about −4.6 to −5.0 CVaR95 at no mean cost** in every setting tested.
+- Its mean gain under impact needs the impact-model check before it is used anywhere.
+- Deadline-aware variants are not worth carrying into the frontier as R4 substitutes. They cost money, because
+  they replace cheap passive fills with late taker fills. A safety buffer may still be useful for operational
+  reasons, but it is not where R4's value comes from.
+- The lever is **early passive volume**: how much to rest ahead, and how early. Pure pace compression is a weaker
+  version of the same lever. The Phase B frontier should therefore search rest-ahead size × pace jointly, using
+  Σ R² dm² as the exposure measure.
+- **Next, before Phase B:** a small diagnostic of how I1 prices fills (impact cost per arm vs fill-chunk size,
+  and under decay), so the frontier is not tuned to a modelling artifact.
