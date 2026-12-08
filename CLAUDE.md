@@ -10,10 +10,12 @@ Update them at the end of every task.
 
 ## Current phase and next step
 
-- **Phase:** A1. `docs/sim_validation_prereg.md` is DRAFT v0.2, revised after the user's comments. D1–D7 are open,
-  including the downloads of post-calibration ob200 days.
-- **Next:** after approval: a one-day download pilot, then the selected V1 / V2 days; F1 (literature specifications)
-  in parallel; then F2, the smoke run, the blind review and A4.
+- **Phase:** A1. `docs/sim_validation_prereg.md` is DRAFT v0.2 + Amendment 1 (download pilot). D7 (downloads) is
+  approved; D1–D6 are still open. Partial history day 2025-08-21: used (user decision, Amendment 1).
+- **Data:** `data/raw_simval_bybit/` (gitignored), 200 V1 / V2 days: ob200 top-20 + depth bands, trades,
+  liquidations. Integrity: `results/sim/a1_integrity.json`. V2 is read only in A5.
+- **Next:** F1 (literature specifications, `docs/sim_validation_literature.md`), then F2, the smoke run, the blind
+  review and A4.
 - No validation run may start before the user has approved A1.
 
 ## Hard rules

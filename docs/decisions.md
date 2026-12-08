@@ -103,3 +103,24 @@ recorded in `docs/REVIEW_PLAN.md` and `docs/REVIEW_LOG.md`; the ones Part A depe
   - blocks stratified by archive size only, seed 20261208, plus the most active block;
   - sample sizes from the power analysis (F-26).
 - **Pending:** approval of D1–D7, including the downloads (about 38.8 GB of archives, deleted after processing).
+
+## 2026-12-08 · A1 downloads (D7 approved: "Approve pilot and full")
+
+- **Order book:**
+  - downloaded directly from the Bybit archive on the server, 8 parallel connections;
+  - processed with `scripts/sim/ob_process.py` (identical to the old pipeline, F-29) into a numeric top-20 file
+    plus 1 s depth bands;
+  - raw zips deleted, each zip's md5 logged.
+- **Trades:**
+  - the user's `bybit-btcusdt-trades-packed` workflow. I added the day list `days_simval_a1.txt` (200 days) to
+    that repo, which is its normal way of taking input, and dispatched run 48028256270;
+  - pulled with `gh release download` and checked against its md5 manifest.
+- **Liquidations:** CryptoHFTData hourly files, rate-limited, with a generic client name.
+- **Storage:** `data/raw_simval_bybit/` in the main checkout (gitignored), symlinked from the worktree, separate
+  from the agent's data.
+- **Why not process on GitHub runners:** the GitHub pull is faster in bulk (F-30). But the direct route with 8
+  connections was already limited by processing time, not by download speed. Moving the processing would have
+  meant a new workflow and code in the packing repo.
+- **Equivalence check:** used one FIT-a day (2025-02-04), downloaded again. Nothing was fitted.
+- **User decision:** use the partial history day 2025-08-21 (90.6% of the order-book day; the trade file is
+  complete) for σ_D / V_D. V1 keeps 91 evaluation days (Amendment 1, item 3).

@@ -374,6 +374,72 @@ difference ≥ 2 percentage points, gets a mechanism investigation.
   hftbacktest conversion.
 - An amendment after a data read is labelled post hoc and cannot support a claim.
 
+### Amendment 1 (2026-12-08): download pilot (DL), written before any V1 / V2 analysis
+
+**What has been read from V1 / V2 so far:** file integrity, timestamps, and how far the 200 levels reach. No
+prices, returns, flows, liquidation contents or model outputs from V1 / V2 have been examined.
+
+1. **The new processor reproduces the old pipeline.**
+   - `scripts/sim/ob_process.py` rebuilds the book with the collector's rules (`scripts/collect_l2_bybit.py`).
+   - Check: on the FIT-a day 2025-02-04 (ob500 archive downloaded again; nothing fitted) it reproduces the
+     existing numeric file exactly: all 9 arrays identical, 864,000 rows.
+2. **How far the book reaches.** On 2025-08-21..23 the 200 levels reach a median of 2.7 bps from the mid on each
+   side (5th percentile 2.3 bps). The top 20 levels reach a median of 0.6 bps (2025-08-21). For comparison, the
+   500-level archive reached a median of 8.9–9.2 bps (5th percentile 7.4–7.8) on 2025-02-04.
+   - **Consequence for P2-E:** depth is observed only within about 2.3 bps of the mid.
+   - The 1 and 2 bps bands are used, each only at seconds where the farthest stored level lies beyond the band
+     (`bid_far_bps` / `ask_far_bps` are stored for every second).
+   - Bands of 5 bps and more are censored (they equal the depth of all 200 levels). They are not used as depth
+     estimates.
+   - So P2-E tests the env's extrapolation beyond 20 levels (about 0.6 bps) out to 2 bps only. Depth at 1% of the
+     mid cannot be measured from this archive; it is left to Pillar 4 (external 1% depth), if a citable source
+     exists.
+3. **Coverage.**
+   - Full days have about 863,300 snapshots at 100 ms (99.9% of 864,000).
+   - The first ob200 day, 2025-08-21, starts at 02:14:17 UTC and has 782,930 snapshots (90.6%). It fails the 95%
+     inclusion rule of §2. It is the history-only day of the first V1 block.
+   - `causal_sv` requires a usable earlier day within 30 days. For 2025-08-22 the only permitted one is
+     2025-08-21; earlier days are in the test split and are never read.
+   - **Decided by the user (2026-12-08): use it.** 2025-08-21 is kept as a history-only day. σ_D / V_D are
+     computed as on any other day, from the data available: the trade file covers the full day; the order book
+     starts at 02:14:17 UTC. It is never an evaluation day. V1 keeps 91 evaluation days. This is the only
+     exception to the 95% rule, and it applies to a history day only.
+4. **Download routes, measured on this server.**
+   - **ob200:** directly from the archive, at 1.1–1.9 MB/s per connection, using 8 parallel connections. Raw zips
+     are deleted after processing, and each zip's md5 is logged.
+   - **Trades:** the `bybit-btcusdt-trades-packed` GitHub workflow (run 48028256270: 200 of 200 days, no failures).
+     Pulled with `gh release download` at about 7.6 MB/s (994 MB in 131 s). Every file matches the workflow's md5
+     manifest.
+   - **Liquidations:** CryptoHFTData hourly files, one request per 1.1 s. HTTP 404 means there is no file for that
+     hour; it is recorded in `manifest.jsonl`.
+5. **Liquidation files:** zstd-compressed Parquet with 13 columns:
+   - times: `received_time` (ns), `event_time` (ms), `trade_time`;
+   - order fields: `symbol`, `side`, `order_type`, `time_in_force`, `order_status`;
+   - sizes and prices: `quantity`, `price`, `average_price`, `last_filled_quantity`, `filled_quantity`.
+   The use is unchanged: a state descriptor and event selection only.
+6. **Data location** (gitignored): `data/raw_simval_bybit/{l2_numeric,depth,trades,liquidations,logs}` in the
+   main checkout, symlinked from the worktree. It is kept separate from the agent's data.
+7. **Integrity of the full download:** Amendment 1b below.
+
+### Amendment 1b (2026-12-08): integrity of the 200 downloaded days
+
+Timestamps, presence and structure only (`scripts/sim/a1_integrity.py`, `results/sim/a1_integrity.json`).
+- **Files:** the order book, depth bands and trades are present for 200 of 200 days. Every trade file matches the
+  workflow's md5. Liquidations: all 4,800 day-hours were answered (3,925 files; 875 hours with no file).
+- **Coverage:** median 99.91% of the expected 100 ms snapshots. Apart from 2025-08-21 (90.6%, history-only, used
+  by the user's decision, Amendment 1), the minimum is 98.9%. **199 days pass the 95% rule.**
+  - Every file starts within 1.8 s of 00:00 UTC (except 2025-08-21) and ends at 24:00. Timestamps are monotone.
+  - All rows have 20 levels on both sides.
+- **Gaps:** 17 days have internal gaps over 1 s (22 gaps in all). All are under 14 s, except 2026-07-30 (V2) with
+  a 59.5 s gap.
+  - These days are included under the §2 rule. Gaps are reported, not repaired.
+  - Whether an evaluation window that overlaps a gap is used is decided at F2, before any outcome is read.
+- **How far the 200 levels reach,** per day as the 5th percentile across seconds on the shallower side:
+  minimum 2.15 bps, quartiles 2.87 / 3.32 / 3.88 bps, maximum 4.23 bps. The observed bands are 1 and 2 bps
+  (Amendment 1, item 2).
+- **Download retries:** 16 interrupted downloads across 13 days (TLS / HTTP-2 resets at the archive). All
+  succeeded on a later try; each zip passed `unzip -t`, and its md5 is logged.
+
 ---
 
 ## 15. Known limitations
@@ -381,7 +447,8 @@ difference ≥ 2 percentage points, gets a mechanism investigation.
 - There is no live trading (no ground truth for our own fills or our own impact).
 - Pillar 2 scores responses to market flow, which agree or disagree empirically with impact models but do not
   identify causal impact.
-- The ob200 archive gives 200 levels. Whether they reach 1% from the mid is measured, not assumed.
+- The ob200 archive's 200 levels reach only about 2–4 bps from the mid (Amendments 1 and 1b). Depth beyond that is not
+  observed.
 - Liquidation completeness is not documented by the provider.
 - The V1 / V2 blocks begin with only 1 history day (§2).
 - Pillar 3 depends on A3.

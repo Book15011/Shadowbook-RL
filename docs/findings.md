@@ -167,7 +167,8 @@ TWAP − CONST3).
 **F-22 · Bybit BTC 1% depth (Kaiko) vs the env's extrapolated visible density:** possibly a several-fold
 overstatement of deep liquidity by linear extrapolation.
 *Source:* the user's T20 instructions. The Kaiko figure and its date are not recorded in this repo.
-*Status:* **external, unverified here.** To check in A3/A4. Our history has 20 levels only.
+*Status:* **external, unverified here.** Partly checked 2026-12-08: the files are hourly zstd Parquet with 13
+columns (Bybit liquidation-order fields), and hours without a file return HTTP 404 (prereg Amendment 1). To check in A3/A4. Our history has 20 levels only.
 
 **F-23 · Talos TWAP maker share about 88% at 5–10% participation.** Our TWAP: 0.64 under E2 (40 FIT orders,
 depth-scaled sizes, IA §6.4).
@@ -213,3 +214,36 @@ depth-scaled sizes, IA §6.4).
 - completeness of Bybit's liquidation feed is not stated; order-book depth levels are not stated.
 
 *Status:* **external, unverified here.**
+
+**F-28 · How far the ob200 book reaches** (download pilot, 2026-12-08):
+- On 2025-08-21..23 the 200 levels reach a median of 2.7 bps from the mid on each side (5th percentile 2.3 bps).
+- The top 20 levels reach a median of 0.6 bps (2025-08-21).
+- The ob500 archive reached a median of 8.9–9.2 bps (5th percentile 7.4–7.8) on 2025-02-04.
+- Consequence: after 2025-08-20, depth beyond about 2.3 bps is not observed. Depth bands from 5 bps outward are
+  censored.
+
+- Over all 200 downloaded days, the per-day 5th-percentile reach runs from 2.15 to 4.23 bps (median 3.32).
+
+*Source:* `scripts/sim/ob_process.py` output, `results/sim/a1_integrity.json`, prereg Amendments 1 and 1b.
+*Status:* **confirmed**.
+
+**F-31 · Integrity of the A1 download:**
+- 200 / 200 days present for the order book, depth bands and trades. 4,800 / 4,800 liquidation hours answered.
+- 199 days pass the 95% coverage rule. 2025-08-21 (90.6%) is used as history only, by the user's decision.
+- 17 days have gaps over 1 s; the largest is 59.5 s, on 2026-07-30.
+
+*Status:* **confirmed** (`results/sim/a1_integrity.json`).
+
+**F-29 · The new processor reproduces the old pipeline:**
+- `scripts/sim/ob_process.py` on the FIT-a day 2025-02-04 (ob500) gives a numeric file identical to the existing
+  one (9 arrays, 864,000 rows).
+
+*Status:* **confirmed**.
+
+**F-30 · Download speeds from the server** (2026-12-08):
+- Bybit archive, direct: 1.1–1.9 MB/s per connection with 4 connections, about 2.3 MB/s per connection with 8.
+- GitHub release download: about 7.6 MB/s in bulk (994 MB in 131 s). A single 4.3 MB file took 4.6 s, mostly
+  API overhead.
+- Trades still need the GitHub workflow, because public.bybit.com is blocked from the server.
+
+*Status:* **confirmed** (one day's measurements; network speeds vary).
