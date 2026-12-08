@@ -17,8 +17,9 @@ Update them at the end of every task.
   liquidations. Integrity: `results/sim/a1_integrity.json`. V2 is read only in A5.
 - **Done:** F1 v1.0 (`docs/sim_validation_literature.md`, `results/sim/f1_values.json`; prereg Amendment 3).
 - **Next:** F2 (calibration-data freeze: bucket cuts, SQ-cal / AL-cal / NE fits, the pressure model, conformal
-  quantiles, P2-B expected inconclusive share), then the smoke run, the blind review and A4. Then the A3 result and
-  the Pillar 3 amendment.
+  quantiles, P2-B expected inconclusive share), then the smoke run, the blind review and A4.
+- **A3:** conditional go (`docs/a3_feasibility.md`). It needs the user's AWS account and download approval, then a
+  counting-only BTC pilot and the Pillar 3 amendment.
 - No validation run may start before the user has approved A1.
 
 ## Hard rules

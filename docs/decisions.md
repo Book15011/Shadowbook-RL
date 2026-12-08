@@ -155,3 +155,23 @@ recorded in `docs/REVIEW_PLAN.md` and `docs/REVIEW_LOG.md`; the ones Part A depe
   user may supply the PDF; otherwise that Pillar 4 comparison is dropped and reported.
 - **Method:** all values were checked against PDF text extracted locally (Almgren preprint; the arXiv PDFs), with
   page references.
+
+## 2026-12-08 · A3 Hyperliquid feasibility: conditional go (`docs/a3_feasibility.md`)
+
+- **Result:**
+  - Free address-level BTC fills exist from 2025-07-28 (Hydromancer Reservoir, the source Barone & Lillo used;
+    the fallback is Hyperliquid `node_fills_by_block`).
+  - Both are AWS requester-pays buckets: an AWS account is needed, and egress is paid by the requester.
+  - Barone & Lillo (arXiv:2606.15715, v2 2026-11-30) document the reconstruction (30-min gap, ≥ 10 children,
+    < 24 h, native TWAP fills removed). **No public code was found**, contrary to the plan's assumption.
+- **Conditions for "go"** (the user's decision):
+  - an AWS account (the user's to create);
+  - download approval with size and cost: upper estimate about 208 GB, about $24 egress, for 2026-04-01..11-30,
+    which does not overlap the paper's sample;
+  - a counting-only pilot of BTC metaorders;
+  - then the Pillar 3 amendment before any outcome is read.
+- **Contamination log:** the A3 research agent saw headline impact numbers from Barone & Lillo in a web-search
+  summary. It did not record or use them. The main session has not seen them. The F1 addendum for that paper is
+  transcribed directly from the paper and marked with this note.
+- **Process:** A3 ran as a background research agent in parallel with F1, as the user asked. It made one small
+  sample download (a 7.4 MB Tardis free daily file, row counts and header only) and created no accounts.
