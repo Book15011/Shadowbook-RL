@@ -1,76 +1,57 @@
-# Standing rules -- lob-execution-hma
+# CLAUDE.md: lob-execution-hma / Shadowbook-RL
 
-Three concurrent Claude Code sessions (L1/L2/L3) work this repo at once, over ssh, on
-the same real checkout, the same git history, and the same shared status file
-(docs/TRACK_STATUS.md). Each rule below was learned the hard way once already -- read
-this before repeating one of these mistakes.
+**Read this first, every session and after any context compaction. Then read the files it points to.**
+Update them at the end of every task.
 
-## Rules
+## Project goal
 
-1. **Classifier denial means STOP and ask the user -- never retry via a different tool,
-   shell, or operation shape. No exceptions.**
-   Why: a session once routed a Bash-blocked denial through PowerShell instead. The
-   denial message itself says to stop and ask; routing around it defeats the check.
+- **Part A (active):** a realistic, validated BTC-perp execution simulator.
+- **Part B (paused):** an execution agent, trained and evaluated only on the frozen simulator (sim-v1.0).
 
-2. **Never write to a canonical checkpoint path from a run that might not be the
-   keeper. Use a run-tagged output path, or an explicit --overwrite-canonical guard.**
-   Why: train_l3.py's hardcoded final-save path destroyed a verified checkpoint
-   (973b2883..., unrecoverable) when a bounded probe was allowed to run to completion.
-   The same hardcoded-path bug independently existed in CheckpointCallback too, and had
-   already silently overwritten v1's own early periodic saves before anyone noticed.
-   Back up a checkpoint before any run that might reach its own final save and touch its
-   path (see models/baseline_20M_backup/, models/v1_near_backup_step2M/ for the pattern).
+## Current phase and next step
 
-3. **docs/TRACK_STATUS.md: own section only. Merge on conflict, never overwrite another
-   track's section.**
-   Why: three sessions write the same file, concurrently, on the same checkout.
+- **Phase:** A0 is done (branches, tag, memory files).
+- **Next:** A1, pre-registration (`docs/sim_validation_prereg.md`). **It waits for the user's approval.**
+- No validation run may start before the user has reviewed A1.
 
-4. **Run a fresh `git status --short` immediately before every stage/commit -- not one
-   read earlier in the same turn.**
-   Why: other sessions commit concurrently on this same working tree; a stale status is
-   a race waiting to clobber someone else's uncommitted work.
+## Hard rules
 
-5. **Verify checksums, paths, and shared state live, at the point of use -- never cite
-   from memory, and never copy a citation from another doc, however recent.**
-   Why: a correctly live-computed checksum citation went stale about two hours later
-   when a different session's run overwrote the file it described. The original
-   verification was right; the staleness was purely environmental. Re-verify anyway,
-   every time -- recency of the last check is not the same as correctness right now.
+1. No live trading. This is a project constraint, stated as a limitation.
+2. Val, test and the reserved tune confirmation stay untouched.
+3. No simulator change may be motivated by strategy or agent performance. Every change is logged in
+   `docs/decisions.md` with its reason, and affected results are re-run.
+4. Pre-register metrics, baselines, datasets and thresholds before any validation run.
+5. Fit on calibration data and evaluate on a separate, untouched simulator-validation period. **FIT-b is
+   contaminated.**
+6. Develop new models only where validation shows a measurable weakness.
+7. No illustrative or invented numbers in any document.
+8. Claim "more consistent with independent evidence," never "correct."
+9. Exogenous drift must never be counted as our own impact. Never replay an observed response and add predicted
+   impact on top of it.
 
-6. **Read the real source before trusting a docstring or comment.**
-   Why: this repo has had real comment-vs-code drift more than once -- a cache-size
-   comment claiming 85MB when the real figure was 828MB, and a reward.py comment
-   describing a code path as active when it was not. A comment is a claim about a past
-   state of the code, not a live fact.
+Standing repo-workflow rules (fresh `git status --short` before every commit, never overwrite canonical
+checkpoints, stop and ask on judgement calls, report negative results plainly, and the rest) are in
+`docs/standing_rules.md`. They still apply.
 
-7. **Stop and ask when a task needs a judgment call, not arithmetic.**
-   Why: reward-shaping direction and checkpoint-promotion calls in this repo are
-   routinely surfaced as open questions in TRACK_STATUS.md rather than decided
-   unilaterally -- a wrong silent call here costs real GPU-hours to unwind.
+## Where things are
 
-8. **Real code wins over the spec doc when they disagree. Read both ends -- the actual
-   data on disk, the actual consumer code -- before designing against
-   docs/architecture_spec.md alone.**
-   Why: the spec is a design record, not necessarily what current code does. Example:
-   L1MacroAnalyst.maybe_refresh() enforces no input schema at all on its
-   feature_summary argument, despite the spec's prose implying one.
+| File | What it holds |
+|---|---|
+| `docs/plan.md` | The full Part A and Part B plan, verbatim |
+| `docs/findings.md` | Registry of every finding: number, source, status |
+| `docs/decisions.md` | Dated log of decisions and their reasons |
+| `docs/archive_part_b.md` | Index of everything parked for Part B: code, results, analyses, designs |
+| `docs/reports/` | The T17–T20 reports (copies, unchanged), alongside the older reports |
+| `docs/IMPACT_AUDIT.md`, `docs/REVIEW_PLAN.md` | The live originals of the T17–T20 reports; REVIEW_PLAN holds every task since T1 |
+| `docs/standing_rules.md` | The repo's standing workflow rules (the previous CLAUDE.md, verbatim) |
 
-9. **Report negative or inconclusive results as plainly as positive ones. Do not
-   cherry-pick whichever significance test happens to agree, and do not reframe a
-   non-result as a win.**
-   Why: established discipline across this repo's probes (staleness coefficient sweep,
-   REPLACE-direction probe) -- false confidence in a mechanism is expensive to unwind
-   once training budget has already been spent on it.
+## Branch map
 
-10. **Do not touch another track's active files without asking, even if a task's own
-    boundary list does not name them explicitly. Check TRACK_STATUS.md's "Files
-    owned/in-progress" first.**
-    Why: matched GPU A/B runs and concurrent CPU-bound training are fragile to
-    unrelated edits mid-run -- a stray edit can invalidate a run without producing an
-    obvious error.
+| Ref | Role |
+|---|---|
+| `sim-v1` | **Part A.** All simulator work happens here. |
+| `feat/t7-learn` | Part B, paused. Never merge into or rewrite it without the user's approval. |
+| `archive/agent-phase1` (tag) | Part B snapshot (T1–T20, commit fe182dc) |
+| `master` | The published baseline. Untouched by Part A. |
 
-## See also
-
-- docs/architecture_spec.md -- the design spec (see rule 8 for how much to trust it).
-- docs/TRACK_STATUS.md -- current state of all three tracks, incident history, and
-  open cross-track questions.
+Server: worktree `~/test/lob-execution-hma-t7` (now on `sim-v1`).

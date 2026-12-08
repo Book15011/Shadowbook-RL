@@ -1,0 +1,186 @@
+# Findings registry
+
+One entry per finding. **Status:**
+- **confirmed:** shown by the cited analysis or test;
+- **tentative:** confounded, small-n, single-period, or depending on an assumption;
+- **superseded:** replaced by a later finding;
+- **external, unverified here:** an outside reference, not checked against a source in this repo.
+
+All numbers are copied from the cited source; none are new. FIT = 2025-02-01..05-31 (FIT-a Feb–Apr, FIT-b May).
+Unless a source says otherwise, "orders" are the env's depth-scaled parent orders over a 5-minute horizon.
+
+Abbreviations:
+- **IA** = `docs/IMPACT_AUDIT.md` (copy in `docs/reports/`);
+- **RP** = `docs/REVIEW_PLAN.md`;
+- **IS** = implementation shortfall.
+
+## Impact model and simulator mechanics
+
+**F-01 · T17 · Step-pricing artefact.** Every fill in one env step was matched on the book shifted by the impact
+before the step. As a result:
+- step pricing undercharged impact by **6–16%** of the continuous charge (0.19–0.49 of about 3.06 bps);
+- this favours lumpy and front-loaded fills;
+- R4's mean gain under impact in T16 came mostly from this discretisation.
+
+*Source:* RP "T17" (2026-12-07), `results/t17_impact_fills.json`, `benchmarks/t17_impact_fills.py`.
+*Status:* **confirmed.** It is addressed by E2 (F-14).
+
+**F-02 · I1 property.** Under I1 without decay, the continuous impact charge does not depend on the schedule. The
+total is arrival·(2/3)·y·σ_D·Q^{3/2}/√V_D, in price × quantity units.
+- With decaying impact (I5L0) this no longer holds: R4 +0.11 vs CONST3 (RP T17).
+
+*Source:* IA §3.6 and §5.1; end-to-end test in `tests/test_market_impact.py`.
+*Status:* **confirmed** (a property of the model, verified exactly in tests).
+
+**F-03 · T18 · Walking the visible book costs < 0.1 bps** whenever the book holds the order (Q 0.5–50 BTC; mean
+slippage beyond the touch 0.03–0.14 bps). The spread is one tick 99.7% of the time, and the 20 levels span a median
+0.67 bps.
+*Source:* IA §2.1. *Status:* **confirmed** (FIT).
+
+**F-04 · T18 · Order size vs visible depth:**
+- the median order is **2.3×** the one-side 20-level depth (p5 0.54, p95 9.6);
+- order size p5 / median / p95 is 4.4 / 19.1 / 81.9 BTC.
+
+*Source:* IA §2.1. *Status:* **confirmed** (for the env's depth-scaled sizes).
+
+**F-05 · T18 · Participation:**
+- our order ÷ the 5-minute market volume: p5 0.8%, **median 9.6%**, **p95 88%**;
+- 49% of orders exceed 10%, and **21% exceed 30%**.
+- For comparison, T20 computed fixed sizes from day statistics: 8 BTC over 5 min has a median of 3.5% (p10 1.1%,
+  p90 8.8%); 20 BTC over 30 min, 1.4% (p10 0.4%, p90 3.6%) (IA §6.6).
+
+*Source:* IA §2.1, §6.6. *Status:* **confirmed** (sizes as stated).
+
+**F-06 · T18 · Price response to taker bursts:**
+- **concave in size:** a 43 BTC burst moves the mid about 3.4 bps at 5 s; a 0.7 BTC burst about 0.7 bps;
+- **mostly persistent:** 70–95% of the 5 s peak remains at 300 s;
+- I1 applied to a single burst overstates it about 2–3× (8.1 vs 3.4 bps for the largest), but I1 was calibrated on
+  5-minute aggregated flow.
+
+*Source:* IA §2.2, `results/t18_impact_audit.json`, `results/t18/event_response.png`.
+*Status:* **confirmed** (observational, FIT).
+
+**F-07 · T18 · Transient share about 20–25% of the peak, decaying over 1–5 minutes.**
+- T20 fitted share 0.14 and half-life 60 s to the observed (confounded) decay of all taker flow (IA §6.1).
+
+*Source:* IA §2.2 (item 3), §6.1. *Status:* **tentative** (confounded; two estimates differ).
+
+**F-08 · T18 · Visible liquidity refills to its typical level within about 1–2 s**; a 0.3 s depletion half-life
+fits.
+*Source:* IA §2.3, §5.2. *Status:* **confirmed** (observational).
+
+**F-09 · T18 · State dependence:** the same flow moves the price about **+20–25%** more in a thin book and about
+**+25–35%** more at high intraday volatility.
+- Both replicated on May (FIT-b).
+- T20's multiplier refit is in F-18.
+
+*Source:* IA §2.4. *Status:* **tentative** (confounded; FIT-b since reused, see F-18).
+
+**F-10 · T18 · About half of the persistent response is explained by pressure that existed before the trade:**
+- the size coefficient at 5 s is 0.32 raw vs 0.19 with controls;
+- book imbalance alone has a coefficient of about 0.6–0.7;
+- **plausible causal range about 0.5–1.0× I1.**
+
+*Source:* IA §2.5. *Status:* **tentative** (the data cannot narrow the range).
+
+**F-11 · T18 · Passive impact.** Large touch adds and cancels (≥ 2 BTC) are followed by mid moves of about
+0.17 bps at 1 s and 0.24 bps at 60 s. That gives an **upper bound of about 0.2–0.25 bps** per resting clip. I1
+(all fills) vs I4 (taker only) brackets it.
+*Source:* IA §2.6. *Status:* **tentative** (an upper bound from other traders' quotes).
+
+**F-12 · T18 · Model class.** Beyond the next snapshot, a **linear model with state matches or beats LightGBM**.
+LightGBM wins only on the immediate, mechanical move.
+*Source:* IA §2.7. *Status:* **confirmed** (FIT-a fit, FIT-b check).
+
+**F-13 · T18 · Classifiers learn state (drift), not impact.** For a move above 3 bps, AUC is 0.77 from state only
+vs 0.78 from size + state.
+*Source:* IA §2.7. *Status:* **confirmed.**
+
+**F-14 · T19 · The E2 integrated charge is exact:**
+- invariant under 24 random subdivisions, both sides;
+- end to end, IS(E2) − IS(off) = (2/3)·k·Q^{3/2} to 1e-9;
+- the independent blind review found no accounting bug.
+
+*Source:* IA §5.1, RP "T19", `tests/test_market_impact.py`, commit d3c2a4f. *Status:* **confirmed.**
+
+**F-15 · T19 · R4 − CONST3 rises by +0.17 bps under E2** (smoke, n = 6). T17's 300 orders gave +0.25.
+*Source:* IA §5.1. *Status:* **tentative** (n = 6). It points the same way as F-16.
+
+## Strategies (Part B record; R4 = "rest 20% of the order ahead of schedule", from T9 / T15)
+
+**F-16 · R4:**
+- **The mean edge is not established.** Under corrected impact accounting (FIT, n = 300): Δmean +0.17 (SE 0.16)
+  vs CONST3.
+- **The tail cut survived:** ΔCVaR95 −4.84 (0.72), so only criterion (a) of Stage B holds.
+- T15 Stage B (tune days, n = 2000) had passed it as a risk reducer before the T17 correction.
+- **The tail cut is not verified against liquidity assumptions:** no impact member prices passive speed (F-20).
+  R4 verification moves to Part B, B1.
+
+*Source:* IA §3.8, RP "T15: results", "T16: results", "T17".
+*Status:* **tentative** (mean: superseded by the T17 correction; tail: unverified).
+
+**F-17 · T9 · Opportunity study null.**
+- Reassessment every 5 s with five alternative actions; 3000 FIT orders.
+- **Gate 3 and Gate 3b both fail.** The hindsight oracle was symmetric (noise); resting ahead netted zero within
+  noise.
+- The null is economic and structural, not a lack of prediction.
+
+*Source:* RP "T9" and "T9 diagnostics", `results/t9_headroom.json`, `results/t9_construles.json`,
+`results/t9_diag.json`. *Status:* **confirmed** (under the T9 simulator settings).
+
+## T20 (Step 2)
+
+**F-18 · T20 · Calibration:**
+- causal y = 1.396 (SE 0.046) vs same-day 1.419;
+- FIT-b R² is equal (0.476);
+- the state multiplier raises the FIT-b R² from 0.4762 to 0.4837.
+- **FIT-b was used for the multiplier's sign check (feature selection), so FIT-b is contaminated for final
+  claims.** FIT-b was also the check set in T9, T18 and earlier steps.
+
+*Source:* IA §6.1, `results/t20_impact_calib.json`.
+*Status:* **confirmed** as fitted. The out-of-sample claim is **superseded:** it needs an untouched period (A1).
+
+**F-19 · T20 · Conditional response distributions:**
+- volatility moves the tails, not the mean;
+- book imbalance has a large main effect (0.35–0.46 bps per SD at 5 s and 60 s) but almost no size interaction, so it is drift
+  and is kept out of the simulator;
+- recent same-direction flow lowers the incremental response;
+- the 60 s p10 / p90 ranges from −4.7 / +6.7 bps (calm tercile, FIT-b) to −29.3 / +33.4 bps (volatile tercile,
+  FIT-a, ≥ 3 BTC), around means of about 1–2 bps.
+
+*Source:* IA §6.2, `results/t20_impact_calib.json` ("conditional"). *Status:* **tentative** (FIT; FIT-b reused).
+
+**F-20 · T20 · Speed penalty** (40 FIT orders; SWEEP − TWAP vs E2):
+- E3 +0.67, P-weak +0.33, **P-strong +1.33** bps. P-strong covers E3 + P-weak for taker speed.
+- **No member penalises passive speed:** R4 − CONST3 moves by ≤ 0.06 bps in every member.
+- E3 raises TWAP's maker share from 0.64 to 0.76 (a mechanism to check).
+- Sweep extrapolation beyond 20 levels: 0.92 ± 0.33 bps, on the SWEEP arm only.
+
+*Source:* IA §6.4, `results/t20_speed.json`. *Status:* **tentative** (n = 40).
+
+**F-21 · T20 · Statistical power at 5 min:** the paired per-order SD under E2 is 2.2 bps (R4 − CONST3 and
+TWAP − CONST3).
+*Source:* IA §6.4. *Status:* **tentative** (n = 40).
+
+## External market references
+
+**F-22 · Bybit BTC 1% depth (Kaiko) vs the env's extrapolated visible density:** possibly a several-fold
+overstatement of deep liquidity by linear extrapolation.
+*Source:* the user's T20 instructions. The Kaiko figure and its date are not recorded in this repo.
+*Status:* **external, unverified here.** To check in A3/A4. Our history has 20 levels only.
+
+**F-23 · Talos TWAP maker share about 88% at 5–10% participation.** Our TWAP: 0.64 under E2 (40 FIT orders,
+depth-scaled sizes, IA §6.4).
+*Source:* the user's T20 instructions. The Talos publication is not cited in this repo yet.
+*Status:* **external, unverified here.** A like-for-like comparison needs participation buckets (A4, Pillar 4).
+
+## Data usage (affects what counts as untouched)
+
+**F-24 · Splits.** 441 days.
+- **Train:** 405 days up to 2025-07-15; its last 43 days (2025-06-01..07-15) are the **tune** set.
+- **Val:** 18 days (2025-07-16..08-02). **Test:** the rest, never used.
+- **Val was used in earlier phases,** once per evaluation: `results/impact_val500.json`, `latency_val500.json`,
+  `system_val500*.json`, `t5_eval.json`, `t6_w20_val.json`, `t7_val.json`, `t14_val.json`.
+- **Tune** was used, e.g. by T15 Stage B; one confirmation remains reserved.
+
+*Source:* README "Methodology" (Splits), the `results/` file names, RP. *Status:* **confirmed** (record).

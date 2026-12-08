@@ -1,0 +1,71 @@
+# Decisions log
+
+Newest last. Each entry gives the date, the decision, the reason and its source. Earlier decisions (T1–T20) are
+recorded in `docs/REVIEW_PLAN.md` and `docs/REVIEW_LOG.md`; the ones Part A depends on are repeated here.
+
+## 2026-12-07 · E2 integrated impact charging (T19)
+
+- **Decision:** charge impact by integrating the square-root law over each step's fills (`impact.charge:
+  "integrated"`). This is opt-in, and the default `"shift"` reproduces earlier results.
+- **Reason:** T17's step-pricing artefact (findings F-01).
+- **Source:** the user's approval of E2 first (T18 follow-up); commit d3c2a4f.
+
+## 2026-12-08 · Step 2 options built as opt-in candidates (T20)
+
+- **Decision:** causal σ_D / V_D, E3 (state multiplier + transient share), participation variants P-weak /
+  P-strong, historical-coordinate depletion, `sweep_beyond`, `fixed_qty_btc`. All opt-in.
+- **Reason:** the user's Step 2 approval.
+- **Source:** commit fe182dc, IA §6.
+
+## 2026-12-08 · Direction change: Part A (simulator) active, Part B (agent) paused
+
+- **Decision:**
+  - work on a validated simulator first (Part A, branch `sim-v1`);
+  - pause the agent work (Part B), preserved on `feat/t7-learn` and the tag `archive/agent-phase1`.
+- **Reason:** results are only credible if the evaluator is independent of the bot. T17 showed that a simulator
+  artefact can favour a strategy. A validated simulator is also a research contribution on its own.
+- **Source:** the user's direction-change instructions (A0).
+
+## 2026-12-08 · E2 is the controlled baseline
+
+- **Decision:** E2 (integrated I1, causal σ / V) is the controlled baseline in Part A's model bake-off.
+- **Reason:** it removes the T17 artefact and the same-day σ / V leak.
+- **Not a correctness claim.** The bake-off (`docs/plan.md`) compares it with E0, E3, P-weak, P-strong, a published
+  square-root model, the Almgren 2005 form and a naive empirical baseline.
+- **Source:** the user's T20 instructions and the direction change.
+
+## 2026-12-08 · The 5 min vs 30 min benchmark is deferred to Part B, B1
+
+- **Decision:** the choice between 5 min / about 8 BTC and 30 min / 20 BTC is made in Part B, B1, by headroom and
+  detectability.
+- **Reason:** it is a question about the agent, not the simulator. The T20 analysis (IA §6.6) is archived for B1.
+- **Source:** the direction change.
+
+## 2026-12-08 · No live trading
+
+- **Decision:** the project does no live trading. This is stated as a limitation.
+- **Consequence:** fill-probability and markout scores on our own orders have no ground truth, unless Hyperliquid
+  order-level data provides it.
+- **Source:** the direction change (hard rules).
+
+## 2026-12-08 · FIT-b is contaminated
+
+- **Decision:** FIT-b (2025-05-01..05-31) is no longer an out-of-sample period for any final claim.
+- **Reason:** it was used for feature selection in T20 (the multiplier's sign check) and as the check set in T9,
+  T18 and earlier steps (F-18). Simulator validation needs a separate, untouched period, which A1 chooses.
+- **Source:** the direction change; IA §6.1.
+
+## 2026-12-08 · Val, test and the reserved tune confirmation stay untouched
+
+- **Decision:** no Part A work uses val (2025-07-16..08-02), test, or the one remaining tune confirmation.
+- **Note:** val was already used in earlier phases (F-24). Test has never been used.
+- **Source:** the direction change (hard rules); standing constraint since T7.
+
+## 2026-12-08 · Previous CLAUDE.md kept as `docs/standing_rules.md`
+
+- **Decision:** CLAUDE.md becomes the short Part A entry point the user specified. The previous CLAUDE.md
+  (10 workflow rules from the multi-track era) moves verbatim to `docs/standing_rules.md`, and CLAUDE.md points
+  to it.
+- **Reason:** keep CLAUDE.md short without dropping rules that still apply (fresh `git status` before commits,
+  checkpoint safety, stop on judgement calls, plain negative results).
+- **Source:** A0 execution. Flagged to the user in the A0 report.
