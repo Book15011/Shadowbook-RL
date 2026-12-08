@@ -15,8 +15,10 @@ Update them at the end of every task.
   Partial history day 2025-08-21: used (user decision).
 - **Data:** `data/raw_simval_bybit/` (gitignored), 200 V1 / V2 days: ob200 top-20 + depth bands, trades,
   liquidations. Integrity: `results/sim/a1_integrity.json`. V2 is read only in A5.
-- **Next:** F1 (literature specifications, `docs/sim_validation_literature.md`), then F2, the smoke run, the blind
-  review and A4.
+- **Done:** F1 v1.0 (`docs/sim_validation_literature.md`, `results/sim/f1_values.json`; prereg Amendment 3).
+- **Next:** F2 (calibration-data freeze: bucket cuts, SQ-cal / AL-cal / NE fits, the pressure model, conformal
+  quantiles, P2-B expected inconclusive share), then the smoke run, the blind review and A4. Then the A3 result and
+  the Pillar 3 amendment.
 - No validation run may start before the user has approved A1.
 
 ## Hard rules

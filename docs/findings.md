@@ -172,7 +172,9 @@ columns (Bybit liquidation-order fields), and hours without a file return HTTP 4
 
 **F-23 · Talos TWAP maker share about 88% at 5–10% participation.** Our TWAP: 0.64 under E2 (40 FIT orders,
 depth-scaled sizes, IA §6.4).
-*Source:* the user's T20 instructions. The Talos publication is not cited in this repo yet.
+*Source:* the user's T20 instructions; now cited in `docs/sim_validation_literature.md` §4 (Talos, "Evaluating
+the Talos TWAP Algorithm": median maker rate 88% at 5–10% and 69% at 10–15% participation, 10–60 min TWAPs, Q1
+2023, vendor-reported, no CI).
 *Status:* **external, unverified here.** A like-for-like comparison needs participation buckets (A4, Pillar 4).
 
 ## Data usage (affects what counts as untouched)

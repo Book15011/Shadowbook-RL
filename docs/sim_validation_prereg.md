@@ -535,6 +535,27 @@ instead of it):
 **2.7 Process (user instruction).** `sim-v1` is pushed after every commit. All amendments and the frozen F1 values
 are committed and pushed before any V1 scoring.
 
+
+### Amendment 3 (2026-12-08): F1 values frozen (before F2 and before any V1 scoring)
+
+- `docs/sim_validation_literature.md` (F1 v1.0) and `results/sim/f1_values.json` fix the published baselines and
+  the Pillar 4 references, each with a page reference.
+- **AL-pub** = Almgren et al. (2005), p. 21:
+  - Pillar 2 uses the permanent component γ σ_D (|N|/V_D)(Θ/V_D)^{1/4}, with γ = 0.314, which is **linear** in flow.
+  - Pillar 3 uses J = I/2 + η σ_D |X/(V_D T)|^{3/5}, with η = 0.142.
+  - Θ = 2.1·10⁷ BTC (adapted; sensitivity with the factor = 1).
+- **SQ-pub** = Donier & Bonart (2015): Y = 0.9, δ = 1/2, on causal σ_D / V_D. This is E2's form with the published
+  Bitcoin prefactor; no CI is published.
+- **Pillar 4 references:**
+  - the Bitcoin exponents δ ≈ 0.5 and δ′ ≈ 0.4 (no CI);
+  - the Zarinelli et al. shape (log vs power; surface exponents 0.52 / 0.54) and decay to about 2/3 (shape only);
+  - the Talos median maker rate: 88% at 5–10% and 69% at 10–15% participation (10–60 min TWAPs, Q1 2023; no CI).
+- **Not available:**
+  - Albers et al. (2025): full text not accessed. Its Pillar 4 comparison is pending; it is dropped if the text is
+    not available before A4;
+  - a citable 1%-depth source.
+- **Barone & Lillo (2026)** values are added in an F1 addendum after A3, before the Pillar 3 amendment.
+
 ---
 
 ## 15. Known limitations

@@ -1,0 +1,109 @@
+{
+ "version": "F1 v1.0",
+ "date": "2026-12-08",
+ "doc": "docs/sim_validation_literature.md",
+ "AL_pub": {
+  "source": "Almgren, Thum, Hauptmann, Li (2005), Risk 18:57-62; preprint 2005-05-10 p.21",
+  "permanent": "I = gamma*sigma_D*(|N|/V_D)*(Theta/V_D)**0.25",
+  "temporary": "J = I/2 + eta*sigma_D*(|X|/(V_D*T))**0.6",
+  "gamma": 0.314,
+  "gamma_sd": 0.041,
+  "eta": 0.142,
+  "eta_sd": 0.0062,
+  "alpha_fixed": 1.0,
+  "beta_fixed": 0.6,
+  "delta_fixed": 0.25,
+  "alpha_fit": [
+   0.891,
+   0.1
+  ],
+  "beta_fit": [
+   0.6,
+   0.038
+  ],
+  "delta_fit": [
+   0.267,
+   0.22
+  ],
+  "Theta_BTC": 21000000,
+  "Theta_note": "adaptation: protocol maximum supply; sensitivity with liquidity factor = 1"
+ },
+ "SQ_pub": {
+  "source": "Donier & Bonart (2015), MML 1(2) 1550008; arXiv:1412.4503 pp.8,10-11",
+  "form": "I = Y*sigma_D*sqrt(|Q|/V_D)",
+  "Y": 0.9,
+  "Y_day_sd": 0.35,
+  "delta": 0.5,
+  "ci": null
+ },
+ "P4": {
+  "bitcoin_delta": 0.5,
+  "bitcoin_delta_prime": 0.4,
+  "zarinelli_full_power": {
+   "Y": [
+    0.15,
+    0.01
+   ],
+   "delta": [
+    0.47,
+    0.02
+   ],
+   "delta_se_text": 0.01,
+   "E_RMS": 6.7
+  },
+  "zarinelli_full_log": {
+   "a": [
+    0.028,
+    0.001
+   ],
+   "b": [
+    465,
+    33
+   ],
+   "E_RMS": 2.8
+  },
+  "zarinelli_surface_power": {
+   "Y": [
+    0.207,
+    0.005
+   ],
+   "delta": [
+    0.52,
+    0.01
+   ],
+   "gamma1": [
+    0.54,
+    0.01
+   ],
+   "E_RMS": 2.46
+  },
+  "zarinelli_surface_log": {
+   "a": [
+    0.035,
+    0.001
+   ],
+   "b": [
+    60,
+    3
+   ],
+   "c": [
+    61,
+    2
+   ],
+   "E_RMS": 1.44
+  },
+  "decay_permanent_over_peak_equities": "approx 2/3 (slightly higher)",
+  "decay_isolated_btc": "consistent with zero",
+  "talos_median_maker_rate": {
+   "5-10%": 0.88,
+   "10-15%": 0.69,
+   "durations_min": [
+    10,
+    60
+   ],
+   "period": "2023Q1"
+  },
+  "albers_2025": "not accessed",
+  "kaiko_1pct_depth": "no citable source"
+ }
+}

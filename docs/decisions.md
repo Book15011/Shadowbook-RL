@@ -140,3 +140,18 @@ recorded in `docs/REVIEW_PLAN.md` and `docs/REVIEW_LOG.md`; the ones Part A depe
   superseded for the decision rule (Amendment 2.3).
 - **Unchanged:** no new impact mechanisms. A4 first establishes where E2 / E3 agree or disagree with published
   models and observed behaviour, and where the evidence is conclusive.
+
+## 2026-12-08 · F1 v1.0 (published baselines frozen)
+
+- **SQ-pub:** Donier & Bonart (2015) is chosen. It is the only published metaorder square-root law for Bitcoin
+  (Y = 0.9). It shares E2's normalisation (daily realised σ_D, daily V_D).
+  - Zarinelli et al.'s Y is not usable as a baseline, because it is normalised by the daily high–low range.
+  - The Talos TMI publishes no parameters.
+- **AL-pub:** Almgren et al. (2005) as published (γ, η, exponents 1 and 3/5, liquidity factor (Θ/V)^{1/4}).
+  - **Θ for a perpetual contract is an adaptation:** 21M BTC maximum supply, a constant, with a sensitivity
+    analysis without the factor.
+  - Pillar 2 compares only its permanent (mid) component.
+- **Albers et al. (2025):** not accessed (paywall; the repository copy returns HTTP 403 to automated fetches). The
+  user may supply the PDF; otherwise that Pillar 4 comparison is dropped and reported.
+- **Method:** all values were checked against PDF text extracted locally (Almgren preprint; the arXiv PDFs), with
+  page references.
