@@ -485,3 +485,262 @@ prediction.
 | E2-noext | E2 with the sweep beyond depth at the last visible level | Sweep-overlap bracket |
 
 **A claim** keeps its sign in every member, and passes Stage B in E2.
+
+## 6. Step 2 (T20): causal inputs, E3, participation variants, sweep bracket
+
+FIT only (2025-02-01 .. 05-31: FIT-a Feb–Apr for fitting, FIT-b May for checking; January is used only as history
+for the causal inputs). Val and test untouched. The reserved tune confirmation is unused.
+
+### 6.1 Calibration (`benchmarks/t20_impact_calib.py` → `results/t20_impact_calib.json`)
+
+**Causal σ_D / V_D.** For day d: RMS σ and mean V over the up-to-3 most recent usable days before d, within
+7 calendar days (else the latest usable day within 30 days, else an error).
+
+| | Same-day (leaks the future) | Causal |
+|---|---|---|
+| y, 5-min buckets (FIT-a fit, SE clustered by day) | 1.419 (0.033) | **1.396** (0.046) |
+| R² on FIT-b | 0.476 | **0.476** |
+| causal ÷ same-day, p5 / p50 / p95 | — | σ 0.55 / 1.07 / 2.18; V 0.45 / 0.99 / 3.41 |
+
+**Removing the leak costs no fit.** The causal inputs are noisier day by day, but just as predictive on May.
+
+**State multiplier (E3).** m = clip(1 + z·c, 0.75, 1.35) / norm. The z inputs are log ratios to FIT-a references
+of the previous-5-min depth, the 60 s volatility, the previous-5-min tape volume and the hour-of-day volume.
+
+| Input | Interaction, FIT-a (SE) | FIT-b refit | Relative coefficient |
+|---|---|---|---|
+| log depth5m | −0.281 (0.064) | −0.289 | −0.232 |
+| log vol60 | +0.163 (0.035) | +0.037 | +0.134 |
+| log gross5m | +0.102 (0.036) | +0.029 | +0.084 |
+| log time-of-day volume | +0.149 (0.048) | +0.262 | +0.123 |
+
+- All four keep their sign on FIT-b, so all four are kept (the pre-stated rule).
+- **FIT-b R² rises only from 0.4762 to 0.4837.** Across m terciles on FIT-b, y is 1.14 / 1.25 / 1.46.
+- About 21% of FIT-a points sit at a clip bound. m has p5 0.70, median 0.92, p95 1.26. It is normalised so its
+  **flow-weighted** FIT-a mean is 1.
+- y refitted with m: 1.330.
+- **Caveat (review):** FIT-b was used for the sign check, so the FIT-b R² is not a clean out-of-sample number.
+  Because nothing was dropped, the selection effect is small, but it is not zero.
+- **Caveat (confounding):** the positive volume and time-of-day signs run *against* a naive local square-root
+  law, under which quiet hours should cost more per BTC. The likely reason is that busy-period market flow is more
+  informed. **E3 is therefore a robustness member, not a better model.**
+
+**Transient share.** It is fitted to the observed decay of all taker flow, which is confounded: share 0.14,
+half-life 60 s. It is a sensitivity anchor.
+- **Review fix:** y is fitted to the 5-minute response, by which time most of the transient part has decayed,
+  but the simulator applies the full k at once. The simulator's own level recursion, for flow spread evenly over
+  5 minutes, ends at 0.900 of k√X.
+- **E3 therefore uses y = 1.330 / 0.900 = 1.478,** which matches the fitted 5-minute level
+  (`impact_state.transient_level_factor`, tested against the simulator).
+
+### 6.2 Conditional responses: distributions, not just means (report-only)
+
+These are taker events on FIT. The mid move is signed in the trade's direction, by size (0.3–1, 1–3, ≥ 3 BTC)
+× state tercile, separately on FIT-a and FIT-b (`conditional` in the results file).
+
+- **Size dominates the mean:** about 1, 1.3 and 2.1 bps at 5 s for the three sizes.
+- **Depth:** thin books respond more. At ≥ 3 BTC the 5 s response is 2.8 bps in the thinnest tercile vs 2.0 in
+  the deepest (FIT-a; FIT-b 2.4 vs 2.0).
+- **Volatility drives the tails, not the mean.**
+  - P(move > 3 bps at 5 s) goes 9% → 34% from the calm to the volatile tercile (0.3–1 BTC). The 60 s p10–p90
+    range goes from ±6 to ±23 bps.
+  - **The mean changes by only 0.1–0.3 bps.**
+- **Imbalance has a large main effect but almost no size interaction:**
+  - main effect +0.38 / +0.35 bps per SD at 5 s (FIT-a / FIT-b), +0.45 / +0.46 at 60 s;
+  - size × imbalance +0.07 / +0.12 at 5 s, +0.02 / +0.03 at 60 s.
+  - **So imbalance is drift.** It goes to the analyst and stays out of the simulator.
+- **Recent same-direction flow lowers the incremental response:** size × flow60 is −0.13 / −0.10 at 5 s.
+- **The 60 s spread is far wider than the mean:** p10–p90 is about ±10–25 bps around a 1–2 bp mean.
+
+**What this means for the simulator.** Own impact enters only as a conditional **mean**. The replay already
+carries the market's noise, so adding a random impact component would count it twice. The distributions are
+inputs for the analyst (risk forecasts), not simulator parameters.
+
+### 6.3 What is in `src/` (all opt-in; every default reproduces the earlier env bit for bit)
+
+- **`src/envs/impact_state.py`** (new): the causal state inputs. It is **one definition, shared by the calibration
+  and the simulator.** It contains `causal_sv`, the multiplier, and `transient_level_factor`.
+- **`src/envs/market_impact.py`.** The new options all require `charge="integrated"`:
+  - **`sv: "causal"`**, with `calib`;
+  - **`state: true`:** k_t = y·σ/√V·m(state_t) prices *increments*. A change of state never moves the existing
+    level.
+  - **`transient_share` / `transient_half_life_s`:**
+    - P += (1−φ)k_t(√(Q+q) − √Q); Tr += φ·k_t(√(Qd+q) − √Qd); Tr and Qd decay; I = P + Tr;
+    - the step integral is closed-form;
+    - with m = 1 and φ = 0 it reduces exactly to E2.
+  - **`participation`** (pure accounting, taker fills only, the forced sweep included):
+    - c = a·1e-4·arrival·(ρ/ρ_ref)^β with ρ = (X0+x)/(max(M, floor) + X0 + x);
+    - integrated over the current fill (32-point Gauss–Legendre);
+    - X and M are EWMAs with the same half-life;
+    - M is seeded from the day's tape before the episode (review fix);
+  - **`depletion_coords: "historical"`:** consumed liquidity stays consumed after the book shifts.
+- **`src/envs/lob_execution_env.py`:**
+  - **`sweep_beyond="last_level"`:** the sweep-overlap bracket. It is allowed only with the integrated charge
+    (review fix).
+  - **`fixed_qty_btc`:** the same RNG draw, so a seed selects the same window and side.
+  - The per-day state cache. **The multiplier is neutral for the first 5 minutes of a UTC day**, while its windows
+    are not yet full; the calibration never sees those points either (review fix).
+  - **`causal_sv` exists only for FIT days.** The env raises an error for any other date. The table has to be
+    extended, causally, before any tune or val use.
+
+### 6.4 Speed-penalty comparison (40 FIT orders, 20 FIT-a + 20 FIT-b, fresh seeds, depth-scaled sizes)
+
+`benchmarks/t20_members.py` → `results/t20_speed.json`. The same order is used across members and arms.
+
+**IS in bps; brackets show the difference from E2 (SE):**
+
+| Member | SWEEP (hold, then sweep at the horizon) | TWAP | CONST3 | R4 |
+|---|---|---|---|---|
+| E0 | 9.40 | 4.12 | 3.90 | 3.63 |
+| **E2** | **12.48** | **7.40** | **7.06** | **6.83** |
+| E3 | 12.30 (−0.18 ± 0.09) | 6.55 (−0.85 ± 0.14) | 5.95 (−1.11 ± 0.18) | 5.75 (−1.08 ± 0.20) |
+| P-weak | 12.91 (+0.43) | 7.50 (+0.10) | 7.08 (+0.02) | 6.83 (+0.00) |
+| P-strong | 14.20 (+1.72) | 7.79 (+0.39) | 7.12 (+0.07) | 6.84 (+0.01) |
+| E2NX | 11.56 (−0.92 ± 0.33) | 7.40 | 7.06 | 6.83 |
+
+**Speed penalty relative to E2:**
+
+| Member | SWEEP − TWAP | R4 − CONST3 |
+|---|---|---|
+| E3 | +0.67 | +0.02 ± 0.10 |
+| P-weak | +0.33 | −0.01 |
+| P-strong | **+1.33** | −0.06 |
+
+Maker share: TWAP 0.64 (E2) / 0.76 (E3) / 0.68 (E0); CONST3 0.95; R4 0.99.
+
+**What this shows:**
+1. **P-strong covers a plausible combined penalty for taker speed.**
+   - E3's transient plus P-weak give about 1.0 bps on the fastest possible execution; P-strong charges 1.33.
+   - By your rule, **no further taker-speed variant is needed.**
+2. **None of the speed members penalises *passive* speed.**
+   - CONST3 and R4 fill 95–99% passively, so the participation term (maker-exempt, as specified) is inert for
+     them. E3's transient changes R4 − CONST3 by only +0.02 ± 0.10.
+   - **If R4's edge comes from passive fills arriving faster than is realistic, these members cannot detect it.**
+     That is a liquidity-realism question (our passive fills vs the opposite-side taker flow and the queue), and
+     it is the first item of the Step 2 verification, not another impact member.
+3. **E3 changes fills, not just charges.**
+   - TWAP's maker share rises from 0.64 to 0.76 under E3. As the transient decays, the shifted book drifts back
+     towards our resting orders.
+   - The direction is realistic (a partly reverting price returns to a stale bid). **The size is a mechanism to
+     check before E3 is trusted** (Step 2 verification).
+   - E3's average level is also about 6% below E2 at our order times (the integral is 2.90 vs 3.08 on SWEEP).
+     That is expected, not a bug: m is normalised on flow-weighted FIT-a points, and our orders start at random
+     times, which are quieter on average.
+4. **The extrapolated sweep matters only for the SWEEP arm.**
+   - 48% of SWEEP's quantity lies beyond 20 levels, and pricing it at the last visible level instead saves
+     0.92 ± 0.33 bps.
+   - CONST3 and R4 have ≤ 0.3% forced quantity, so E2NX doesn't change them.
+5. **Statistical power at 5 min:** the paired per-order SD under E2 is 2.2 bps for R4 − CONST3 and also for
+   TWAP − CONST3. An SE of 0.05 bps would need about 1,900 orders; an SE of 0.1 bps, about 480.
+
+### 6.5 Tests and independent review
+
+**Tests:** `tests/test_impact_step2.py`, 19 tests; with `tests/test_market_impact.py`, 44 pass. Full suite:
+374 pass, plus the 6 old failures (bulk backfill ×3, L2 capture, orchestrator ×2), which fail the same way on the
+unchanged code.
+- **New invariants:**
+  - splitting one step into sub-fills leaves the E3 integral unchanged, with φ > 0 and m ≠ 1, for both sides;
+  - sell mirrors buy for E3 and participation;
+  - perturbing the snapshots or tape at k or later leaves the state at k unchanged (causality);
+  - the market volume equals the tape per interval, plus the warm-up seed;
+  - the forced sweep pays participation;
+  - `transient_level_factor` equals the simulator's level;
+  - `causal_sv` skips unusable and stale days;
+  - neutral day start;
+  - argument validation.
+
+**Independent blind review** (it saw no results and ran nothing): no sign, unit or future-data errors. The E3
+integral reduces to E2 exactly.
+
+| Finding | Action |
+|---|---|
+| The participation market volume M started at 0 shortly before the episode, so early fills were overcharged | **Fixed:** seeded from the day's tape (causal). The effect on these 40 orders was < 0.01 bps, because the 20 s half-life is well inside the 60 s buffer. |
+| E3's y did not account for the transient decaying within the 5-min fitting bucket | **Fixed:** y / 0.900 (6.1) |
+| FIT-b used for selection, then reported as out-of-sample | **Disclosed** (6.1) |
+| State at the start of a UTC day was outside the calibrated range | **Fixed:** neutral for the first 5 minutes |
+| `causal_sv` covers only FIT days | **Disclosed.** The table must be extended causally before tune or val use. |
+| Historical-coordinate depletion overlaps with the shift for 0.3 s | **Disclosed:** treated as the conservative bracket. T18 measured the visible walk at < 0.1 bps. |
+| `last_level` allowed without the integrated charge | **Fixed** (refused) |
+| `fixed_qty_btc` accepted `True` / inf; σ = 0 or stale days could enter `causal_sv`; a CRLF rewrite hid the diff | **Fixed.** The FIT `causal_sv` table is unchanged (recomputed and compared, 0 mismatches). |
+| A test passed with a constant multiplier | **Fixed:** it now asserts that the multiplier varies. (It had been clipped at 0.75 throughout.) |
+| Parquet path: slow rebuild; level count | Noted. It is used only by the synthetic tests. |
+### 6.6 Critical review of the benchmark proposal and the research directions
+
+#### The two benchmarks in numbers (FIT, 100 days, from the calibration's day statistics)
+
+| | 5 min / 8 BTC | 30 min / 20 BTC |
+|---|---|---|
+| Our share of market volume (p10 / median / p90 over hours) | 1.1% / **3.5%** / 8.8% | 0.4% / **1.4%** / 3.6% |
+| Order impact I1 at the median day (y = 1.40; E2 charges 2/3 of it) | 2.8 bps (E2 1.9) | 4.4 bps (E2 2.9) |
+| Price noise over the horizon (σ_D·√(T/1 day), median day) | 12.9 bps | 31.5 bps |
+| Env steps per episode | 3,000 | 18,000 |
+| Measured cost per episode (fixed strategy, E2, 1 core) | about 1.1 s at 8–9 BTC (the median was 1.07 s; 0.26 s per member arm in the 40-order run) | not measured yet; expect about 6–7 s |
+| Non-overlapping windows on FIT | about 28,800 | about 4,800 |
+
+**What follows from this:**
+1. **Neither benchmark reaches Talos's 5–10% bucket at the median.** 5 min / 8 BTC reaches it only in its top
+   decile (quiet hours). 30 min / 20 BTC is a low-participation problem (1.4%), where a passive schedule should
+   be easy and its fill rate is less informative. **The Talos comparison should be done by participation bucket**
+   (as you asked), and mainly on the 5-minute benchmark.
+2. **Detectability probably favours 5 minutes.**
+   - Strategy differences are dominated by how differently two schedules are exposed to drift. That exposure
+     grows like √T (2.4× from 5 to 30 min).
+   - The economic effects we can act on grow more slowly: impact like √Q (1.6×); spread capture and fees are
+     constant per BTC.
+   - Rough arithmetic: equal statistical power needs about (2.4 / 1.6)² ≈ 2.3× as many 30-min orders, each costing
+     6×, so about **14× the compute** for the same t-statistic. Overlapping 30-min windows give more samples but
+     not more independent information.
+   - **Step 4 will measure this rather than assume it:** the per-order SD of paired differences (R4 − CONST3,
+     TWAP − CONST3) under E2 at both horizons.
+3. **The 30-min headroom is partly circular.** Under E2 permanent impact does not depend on speed, so the main
+   extra lever at 30 min (spreading execution further) is paid for only through the speed-sensitive members (E3,
+   P-weak, P-strong), whose sizes are assumptions. A 30-min edge that exists only under P-strong would be an
+   assumption, not a finding. **Rule:** at 30 min a claim must hold in E2 **and** keep its sign in E3 and P-weak.
+4. **The "hindsight-optimal benchmark" has to be a menu oracle.** The true hindsight optimum (knowing the future
+   path) is about the price range over the horizon: tens of bps, mostly unreachable, so meaningless as headroom.
+   - Define headroom as **best-of-menu in hindsight** (the fixed strategies + their parameter grid), **minus the
+     same quantity on a placebo** (the same menu, with the per-order choice made on a different order's outcome),
+     the T9 lesson that a symmetric oracle is mostly noise.
+   - Report it per participation bucket and with its SE.
+5. **Compute budget:** Step 3 at both horizons with about 600 FIT orders × 4 strategies × 3 members is about
+   10 min (5 min) and about 1 h (30 min) on 10 workers. Fine. **An RL run at 30 min** is 6× fewer episodes per
+   CPU-hour than at 5 min, which matters only if Step 8 is reached.
+6. **Recommendation, to be decided in Step 4 by the measurements:**
+   - 5 min / 8 BTC as primary unless the measured 30-min menu-oracle headroom per unit SE is at least as large.
+   - 30 min as the reference.
+   - **The reserved tune confirmation** applies to whichever benchmark Step 4 selects, and to one pre-registered
+     comparison only.
+
+#### The research directions: feasibility, economic case, cost
+
+| Direction | Feasible with our data? | Economic case | Cost | Verdict |
+|---|---|---|---|---|
+| **Conditional impact distributions** (done in T20) | Yes | The own-impact mean is 1–2 bps, while the 60 s p10–p90 is ±10–25 bps. **The spread is the market, not us.** | Done | **The simulator gets only the conditional mean of own impact.** The replay already supplies the noise; adding impact noise would double-count it. The distributions (P(> 3 bps) rising 13% → 38% with volatility) go to the analyst as risk forecasts. |
+| **State multiplier** | Yes, but confounded | Impact per unit of flow is higher in thin, volatile, busy periods. Part of that is that busy-period flow is more informed. | Done | **Keep only as a robustness member (E3).** The volume and time-of-day signs (+) go *against* a naive local square-root law, a sign of confounding. |
+| **Participation variants** | Assumption only (no metaorders) | Sets the price of speed for **taker** flow | Done | See 6.4. They do not touch passive speed. |
+| **Quantity / liquidity realism** (fills vs depth, queue, sweep beyond 20 levels) | Mostly yes, from existing runs | It decides whether R4's passive edge needs unrealistic liquidity. **This is the most important check before Step 3.** | about 1 h | **Do next (Step 2 verification).** |
+| **An independent 1% depth measure** | **Not from our history:** we store 20 levels | It tests whether the extrapolated sweep overstates deep liquidity | A forward capture of deeper books (days of recording, not a backfill) or a paid vendor history. Both need your permission. | **Bound it instead:** E2NX (the last visible level) is the cheap-exit bracket, and the extrapolation is the other. A deep-book capture is only worth it if the sweep share matters for a strategy we would choose. Today it matters for the SWEEP arm (48% of quantity beyond 20 levels) and hardly for CONST3 / R4 (≤ 0.3% forced). |
+| **Benchmark at two horizons** | Yes | See above | Step 3: about 1.5 h | Yes, with the menu-oracle and placebo definition |
+| **Sizing vs signal strength** (several sizes per signal group, uncertainty-aware sizing, shrinkage, noisy / delayed / shuffled controls) | Yes | Only if Step 5 finds headroom. T9's oracle was symmetric. | One replay study about 2–3 h (5 min); about 6× at 30 min | Run it **after** the behaviour reports, on the chosen benchmark only |
+| **Analyst, tier 1: volume, volatility, spread forecasts** | Yes (our data) | Directly useful: they size participation and the passive / aggressive split | Small | Yes |
+| **Tier 2: order flow, directional pressure** | Yes | Imbalance is the largest effect we found (≈ 0.4 bps per SD), replicated | Small | Yes. It belongs **only** to the analyst, never to the simulator. |
+| **Tier 3: funding, basis, cross-exchange** | Funding: yes but slow (8-hourly). Basis and cross-exchange: need spot / other-venue data we don't have | Cross-exchange lead–lag is the only one likely to matter at 5 min | A download (permission and size first) | **Defer** until tiers 1–2 show economic value |
+| **Tier 4: momentum, RSI, VWAP** | Yes | Weak. These are functions of the price path the other features already see. | Small | Last, and only as a control |
+| **Options data** | **Not checked yet** (no download without permission). Deribit publishes a volatility index; whether its history is free is to be checked. | Daily implied vol adds little at 5 min; maybe for 30-min volatility | — | Check availability only, at the analyst stage |
+| **Behaviour reports before anything new** | Yes | Explains the mechanism before trusting it | Cheap (from the Step 3 runs) | **Agreed.** It is a standing rule. |
+
+### 6.7 Next (Step 2 verification, then Step 3); nothing adaptive yet
+
+1. **Liquidity realism, R4 first:**
+   - our passive fills as a share of the opposite-side taker flow and of the queue ahead;
+   - child and fill sizes vs depth;
+   - rolling participation by bucket;
+   - forced-sweep cost and its implied depth beyond 20 levels;
+   - TWAP maker share by participation bucket vs Talos (single venue, perp).
+   - If R4's passive fill rate needs more liquidity than the tape shows, a passive-participation cap is the fix,
+     not an impact member.
+2. **E3 fill mechanism:** why TWAP's maker share rises from 0.64 to 0.76 (crossed or stale resting orders as the
+   transient decays).
+3. **Step 3:** the fixed strategies at 5 min / 8 BTC and 30 min / 20 BTC, with R4 and CONST3 re-tuned per
+   horizon on FIT only. Then the behaviour reports, then the benchmark choice in Step 4 with the menu-oracle,
+   placebo and power numbers from 6.6.

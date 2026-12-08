@@ -100,6 +100,7 @@ from src.envs.matching_engine import QueueState, queue_position_ratio, update_qu
 from src.data.l2_numeric_format import read_day as _read_numeric_day
 from src.envs.reward import RewardWeights, compute_implementation_shortfall, step_reward
 from src.envs.l2_reward import l2_potential
+from src.envs import impact_state as _impact_state
 from src.envs.market_impact import MarketImpact, day_sigma, parse_impact
 
 _log = logging.getLogger(__name__)
@@ -360,6 +361,8 @@ class LOBExecutionEnv(gym.Env):
         impact: dict | None = None,
         latency_ticks: int = 0,
         cross_fill: str = "off",
+        sweep_beyond: str = "extrapolate",
+        fixed_qty_btc: float | None = None,
     ) -> None:
         super().__init__()
         self.data_dir = Path(data_dir)
@@ -524,6 +527,30 @@ class LOBExecutionEnv(gym.Env):
                              "(its crossing counter is keyed on the real resting order)")
         self.cross_fill = cross_fill
         self._cross_seen: tuple = (None, 0.0)
+        # T20: how the end-of-horizon sweep prices quantity beyond the visible 20 levels. "extrapolate" (the
+        # original): the book continues at its visible density; "last_level": at the deepest visible price
+        # (the sweep-overlap bracket -- under charge="integrated" the impact integral already prices it).
+        if sweep_beyond not in ("extrapolate", "last_level"):
+            raise ValueError(f"sweep_beyond must be 'extrapolate' or 'last_level', got {sweep_beyond!r}")
+        if sweep_beyond == "last_level" and (self.impact_params is None
+                                             or self.impact_params.charge != "integrated"):
+            raise ValueError("sweep_beyond='last_level' needs impact.charge='integrated' (the impact integral "
+                             "prices the quantity beyond the visible book; without it the exit is too cheap)")
+        self.sweep_beyond = sweep_beyond
+        # T20: a fixed order size in BTC (the 5 min / 8 BTC and 30 min / 20 BTC benchmarks). The depth-scaled
+        # draw still happens, so a seed selects the same window and side as without it.
+        if fixed_qty_btc is not None and not (isinstance(fixed_qty_btc, (int, float))
+                                              and not isinstance(fixed_qty_btc, bool)
+                                              and math.isfinite(fixed_qty_btc) and fixed_qty_btc > 0):
+            raise ValueError(f"fixed_qty_btc must be a number > 0 or None, got {fixed_qty_btc!r}")
+        self.fixed_qty_btc = None if fixed_qty_btc is None else float(fixed_qty_btc)
+        # T20: frozen impact calibration (causal sigma / V, state multiplier), when the impact options use it
+        self._impact_calib = None
+        self._impact_state_cache: dict = {}
+        p = self.impact_params
+        if p is not None and p.calib:
+            with open(p.calib) as fh:
+                self._impact_calib = json.load(fh)["frozen_params"]
 
         self._funding_df = self._load_funding_history(Path(funding_rate_dir))
 
@@ -944,13 +971,15 @@ class LOBExecutionEnv(gym.Env):
             ref_depth = 1.0
         log_mult = self.np_random.uniform(math.log(self.min_size_mult), math.log(self.max_size_mult))
         self.qty_total = ref_depth * math.exp(log_mult)
+        if self.fixed_qty_btc is not None:   # T20: same draw (same RNG stream), fixed size
+            self.qty_total = self.fixed_qty_btc
         self.qty_remaining = self.qty_total
         self._scenario_depth_ratio = self.qty_total / ref_depth  # reported as a scenario-difficulty metric, per spec 3.4
 
         self.side = int(self.np_random.choice([-1, 1]))
         self.arrival_price = self._ticks[self._episode_start].mid_price
         self._impact = None
-        self._impact_acct = {"adj": 0.0, "integral": 0.0, "embedded": 0.0, "adj_forced": 0.0}  # E2, price*qty
+        self._impact_acct = {"adj": 0.0, "integral": 0.0, "embedded": 0.0, "part": 0.0, "adj_forced": 0.0}  # E2/T20
         self._pending_orders = []
         self._latency_stats = {"sent": 0, "arrived": 0, "limit_skipped": 0, "replace_rejected": 0,
                                "marketable_on_arrival_qty": 0.0, "dropped_at_horizon": 0}
@@ -966,8 +995,16 @@ class LOBExecutionEnv(gym.Env):
                     ts_all, mid_all = day_df["ts"].to_numpy(), day_df["mid_price"].to_numpy()
                 self._impact_day_stats[date] = (day_sigma(ts_all, mid_all), float(self._tape["size"].sum()))
             sigma_d, v_d = self._impact_day_stats[date]
-            self._impact = MarketImpact(self.impact_params, sigma_d, v_d, self.side, self.arrival_price,
-                                        TICK_SIZE, self._ticks[self._episode_start].ts)
+            p = self.impact_params
+            if p.sv == "causal":   # T20: from earlier days only (frozen in the calibration file)
+                sv = self._impact_calib["causal_sv"].get(date)
+                if sv is None:
+                    raise ValueError(f"no causal sigma / V for {date} in {p.calib}")
+                sigma_d, v_d = float(sv[0]), float(sv[1])
+            ctx = (self._impact_ctx(date, day_data if self.use_numeric_format else day_df)
+                   if (p.state or p.part is not None) else None)
+            self._impact = MarketImpact(p, sigma_d, v_d, self.side, self.arrival_price,
+                                        TICK_SIZE, self._ticks[self._episode_start].ts, ctx=ctx)
 
         self._resting = None
         self._resting_price = None
@@ -1022,14 +1059,17 @@ class LOBExecutionEnv(gym.Env):
         e2 = 0.0
         if self._impact is not None and self._impact.p.charge == "integrated":
             # E2: finishing now would also pay its own impact integral (mid already embeds the current shift)
-            adj, _, _ = self._impact.integrated_adjust([{"qty": rem, "is_maker": False}], tick.ts)
+            # and, with the T20 participation term, its participation charge
+            hyp = [{"qty": rem, "is_maker": False}]
+            adj, _, _ = self._impact.integrated_adjust(hyp, tick.ts)
+            adj += self._impact.participation_charge(hyp, tick.ts)
             e2 = adj / (self.arrival_price * self.qty_total) * 1e4
         if self.mtm_completion_mark == "touch":
             prices = tick.ask_prices if self.side == 1 else tick.bid_prices
             touch = float(prices[0]) if len(prices) else mid
             per_unit = self.side * (touch - mid) / self.arrival_price * 1e4
             return (per_unit + fee) * rem / self.qty_total + e2
-        fills, _ = self._sweep_fills(tick, self.side, rem)
+        fills, _ = self._sweep_fills(tick, self.side, rem, self.sweep_beyond)
         px = sum(self.side * (f["price"] - mid) * f["qty"] for f in fills) / self.arrival_price * 1e4
         return (px + fee * rem) / self.qty_total + e2
 
@@ -1049,14 +1089,63 @@ class LOBExecutionEnv(gym.Env):
         return phi
 
     def _impact_account(self, fills: list[dict], ts_ms: int, forced_sweep: bool = False) -> None:
-        """E2 (src/envs/market_impact.py, charge="integrated"): accumulate the synthetic charge."""
+        """E2 (src/envs/market_impact.py, charge="integrated"): accumulate the synthetic charge
+        (+ the T20 participation term, which is all synthetic)."""
         adj, integral, embedded = self._impact.integrated_adjust(fills, ts_ms)
+        part = self._impact.participation_charge(fills, ts_ms)
         a = self._impact_acct
-        a["adj"] += adj
+        a["adj"] += adj + part
         a["integral"] += integral
         a["embedded"] += embedded
+        a["part"] += part
         if forced_sweep:
-            a["adj_forced"] += adj
+            a["adj_forced"] += adj + part
+
+    def _impact_ctx(self, date: str, day_data) -> dict:
+        """T20: per-episode-tick inputs of the Step 2 impact options (src/envs/impact_state.py definitions)."""
+        p = self.impact_params
+        if getattr(self, "_tape", None) is None:
+            raise ValueError("impact.state / impact.participation need the day's trade tape")
+        tick_ts = np.fromiter((t.ts for t in self._ticks), dtype=np.int64, count=len(self._ticks))
+        ctx = {"ts": tick_ts}
+        if p.state:
+            if date not in self._impact_state_cache:
+                self._impact_state_cache.clear()          # one day at a time
+                if isinstance(day_data, pd.DataFrame):   # parquet days: per-side depth from the level lists
+                    bsz = np.array([[sum(q for _, q in json.loads(b))] for b in day_data["bids"]])
+                    asz = np.array([[sum(q for _, q in json.loads(a))] for a in day_data["asks"]])
+                    ts_day = day_data["ts"].to_numpy(dtype=np.int64)
+                    mid_day = day_data["mid_price"].to_numpy(dtype=float)
+                else:
+                    bsz, asz = day_data["bid_sizes"], day_data["ask_sizes"]
+                    ts_day = np.asarray(day_data["ts"], dtype=np.int64)
+                    mid_day = day_data["mid_price"]
+                st = _impact_state.day_state(
+                    ts_day, mid_day, bsz, asz,
+                    _impact_state.tape_per_interval(ts_day, self._tape["ts_01ms"], self._tape["size"]))
+                mp = self._impact_calib["multiplier"]
+                z = _impact_state.state_z(st, np.arange(len(ts_day)), mp["ref"])
+                mult = _impact_state.multiplier(z, mp["coef"], mp["norm"], mp["lo"], mp["hi"])
+                mult[:_impact_state.NEUTRAL_START] = 1.0   # 5-min windows not full at the day start: neutral (review 4)
+                self._impact_state_cache[date] = (ts_day, mult)
+            ts_day, mult = self._impact_state_cache[date]
+            idx = np.searchsorted(ts_day, tick_ts)
+            if not np.array_equal(ts_day[np.minimum(idx, len(ts_day) - 1)], tick_ts):
+                raise ValueError("episode ticks do not align with the day's snapshots")
+            ctx["mult"] = mult[idx]
+        if p.part is not None:
+            cs = np.concatenate([[0.0], np.cumsum(np.asarray(self._tape["size"], dtype=float))])
+            c = cs[self._tape_bounds]                       # tape volume up to each tick's ts
+            # interval (ts[k-1], ts[k]] per tick; the first entry is the tape BEFORE ticks[0], decayed to its ts
+            # with the participation half-life, so M starts at its steady value (review 1: it started at 0)
+            hl01 = p.part["half_life_s"] * 1e4
+            t_all = np.asarray(self._tape["ts_01ms"], dtype=np.int64)
+            hi = int(self._tape_bounds[0])
+            lo = int(np.searchsorted(t_all, tick_ts[0] * 10 - int(40 * hl01), side="left"))
+            w = 0.5 ** ((tick_ts[0] * 10 - t_all[lo:hi]) / hl01)
+            m0 = float(np.sum(np.asarray(self._tape["size"], dtype=float)[lo:hi] * w))
+            ctx["mkt_vol"] = np.concatenate([[m0], np.diff(c)])
+        return ctx
 
     def _impact_adj_bps(self) -> float:
         """E2 synthetic impact charge so far, in bps of arrival over the whole order (+ = cost)."""
@@ -1220,7 +1309,7 @@ class LOBExecutionEnv(gym.Env):
         terminal_tick_idx = min(tick_idx, len(self._ticks) - 1)
         if self.force_complete_at_horizon and qty_remaining > 1e-12:
             # D4: same end-of-horizon sweep step() applies, on the same terminal tick.
-            forced, _ = self._sweep_fills(self._ticks[terminal_tick_idx], side, qty_remaining)
+            forced, _ = self._sweep_fills(self._ticks[terminal_tick_idx], side, qty_remaining, self.sweep_beyond)
             episode_fills.extend(forced)
             qty_remaining = 0.0
         terminal_is = compute_implementation_shortfall(
@@ -1700,7 +1789,7 @@ class LOBExecutionEnv(gym.Env):
     # ---- L3 v2 helpers (docs/REVIEW_PLAN.md D1-D7) -------------------------------------
 
     @staticmethod
-    def _sweep_fills(tick: TickView, side: int, qty: float) -> tuple[list[dict], float]:
+    def _sweep_fills(tick: TickView, side: int, qty: float, beyond_mode: str = "extrapolate") -> tuple[list[dict], float]:
         """D4 end-of-horizon completion: walk the opposing visible book for `qty`. Any
         remainder beyond visible depth is filled at the deepest visible price (flagged
         `beyond_depth`) -- an optimistic floor for that slice, counted in info so its use
@@ -1714,7 +1803,9 @@ class LOBExecutionEnv(gym.Env):
             # (visible qty V spread over price span D), so the extra U needs another U/V * D
             # of price; fill it at the midpoint of that extension. Pricing it at the last
             # visible level instead would make the end sweep a cheap exit (review finding).
-            if len(prices):
+            if len(prices) and beyond_mode == "last_level":   # T20 bracket: no extrapolated walk
+                px = float(prices[-1])
+            elif len(prices):
                 last_price = float(prices[-1])
                 visible = float(np.sum(np.maximum(sizes, 0.0)))
                 span = max(abs(last_price - float(prices[0])), TICK_SIZE)
@@ -2027,7 +2118,8 @@ class LOBExecutionEnv(gym.Env):
         if truncated and not terminated and self.force_complete_at_horizon and self.qty_remaining > 1e-12:
             # D4: sweep the remainder on the terminal tick's book (the same tick the
             # terminal IS is marked on), so leftover pays spread and depth, not mid.
-            forced, beyond = self._sweep_fills(self._view(self._tick_idx), self.side, self.qty_remaining)
+            forced, beyond = self._sweep_fills(self._view(self._tick_idx), self.side, self.qty_remaining,
+                                               self.sweep_beyond)
             if self._impact is not None and self._impact.p.charge == "integrated":
                 # E2: the sweep is matched under the state at the terminal tick and pays its own integral too
                 self._impact_account(forced, self._ticks[self._tick_idx].ts, forced_sweep=True)

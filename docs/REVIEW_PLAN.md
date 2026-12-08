@@ -2226,3 +2226,43 @@ unchanged code, so they were already there.
 - **Required before RL under impact:** observations consistent with the impacted book.
 - **Opportunity study:** extend T9 only where it differs (impact, reducing quantity, pace, the directional
   signal); first re-score T9's points with the state-only signal.
+
+### T20 · Step 2: causal σ/V, E3, participation variants, depletion and sweep options (src change, opt-in)
+
+**Why:** the user's Step 2 approval (T19 follow-up): remove the same-day σ/V leak; build E3 (state multiplier +
+transient share); add P-weak / P-strong (participation term with the user's corrections); record depletion in
+historical coordinates; add a sweep-overlap bracket and a fixed order size; compare speed penalties.
+
+**Calibration** (`benchmarks/t20_impact_calib.py` → `results/t20_impact_calib.json`, FIT-a fit, FIT-b check):
+- causal y = 1.396 (SE 0.046) vs same-day 1.419; FIT-b R² equal (0.476);
+- multiplier on depth5m / vol60 / gross5m / time-of-day volume, bounded [0.75, 1.35], flow-weighted mean 1;
+  FIT-b R² 0.4762 → 0.4837 (FIT-b also used for the sign check: not clean out-of-sample);
+- transient share 0.14, half-life 60 s (confounded; sensitivity anchor); E3 y = 1.330 / 0.900 (level match);
+- conditional response distributions by size × state: imbalance is drift (analyst only); volatility moves the
+  tails, not the mean.
+
+**Code:** `src/envs/impact_state.py` (new, shared by calibration and simulator), `src/envs/market_impact.py`
+(level model, participation term, historical depletion), `src/envs/lob_execution_env.py` (`sweep_beyond`,
+`fixed_qty_btc`, causal σ/V, per-day state, tape-seeded market volume). Defaults unchanged.
+
+**Tests:** `tests/test_impact_step2.py` 19 + `tests/test_market_impact.py` 25 pass. Full suite 374 pass; the 6
+old failures unchanged.
+
+**Independent blind review:** no sign, unit or leak error. Fixed: participation volume warm-up, E3 level match,
+day-start state, `last_level` validation, argument checks, `causal_sv` guards, a test that passed on a constant
+multiplier. Disclosed: FIT-b selection, `causal_sv` covers FIT days only, historical depletion as the
+conservative bracket.
+
+**Speed comparison** (`benchmarks/t20_members.py` → `results/t20_speed.json`, 40 FIT orders, report only):
+- SWEEP − TWAP penalty vs E2: E3 +0.67, P-weak +0.33, P-strong +1.33 bps → P-strong covers E3 + P-weak; no further
+  taker-speed variant;
+- R4 − CONST3: unchanged in every member (≤ 0.06 bps); both are 95–99% passive, so no member prices passive speed —
+  this goes to the liquidity-realism check;
+- E3 raises TWAP's maker share 0.64 → 0.76 (mechanism to verify);
+- sweep extrapolation: 0.92 ± 0.33 bps on the SWEEP arm only.
+
+**Critical review of the benchmark and research directions:** `docs/IMPACT_AUDIT.md` §6.6. In short: 5 min / 8 BTC
+is 3.5% median participation, 30 min / 20 BTC 1.4%; equal power at 30 min costs roughly 14× the compute; 30-min
+headroom depends partly on the speed assumptions; headroom = menu oracle minus a placebo menu oracle.
+
+Val and test untouched; the reserved tune confirmation unused.
