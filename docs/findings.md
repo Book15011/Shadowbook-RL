@@ -206,7 +206,11 @@ depth-scaled sizes, IA §6.4).
 - **5-minute slope SE:** 0.071 / 0.047 / 0.043 / 0.032 at 20 / 40 / 60 / 100 days.
 - **25% amplitude error:** detectable with about 75 days at 5 minutes and 17 at 1 minute.
 
-*Source:* `scripts/sim/a1_power.py`, `results/sim/a1_power.json`. *Status:* **confirmed** (on FIT).
+*Source:* `scripts/sim/a1_power.py`, `results/sim/a1_power.json`. *Status:* **confirmed** (on FIT), **but superseded
+for the decision rule:** those residuals were not sign-aligned and power was judged against the 0.25 bps floor
+alone. With aligned residuals and the relative AND rule, 0 of 5 size buckets are inconclusive at 1 and 5 min, and
+1 / 3 of the 15 size × volatility buckets (1 / 5 min) are (`results/sim/a1_power_buckets.json`, prereg
+Amendment 2.3).
 
 **F-27 · CryptoHFTData** (provider pages, read 2026-12-08):
 - free; Bybit futures order book, trades and liquidations, hourly Zstd Parquet, from 2025-06-28;

@@ -10,8 +10,9 @@ Update them at the end of every task.
 
 ## Current phase and next step
 
-- **Phase:** A1. `docs/sim_validation_prereg.md` is DRAFT v0.2 + Amendment 1 (download pilot). D7 (downloads) is
-  approved; D1–D6 are still open. Partial history day 2025-08-21: used (user decision, Amendment 1).
+- **Phase:** A1. `docs/sim_validation_prereg.md` is v0.2 + Amendments 1, 1b (downloads) and 2 (the user's
+  clarifications). The user approved F1 and F2 (2026-12-08). A3 (Hyperliquid feasibility) runs in parallel.
+  Partial history day 2025-08-21: used (user decision).
 - **Data:** `data/raw_simval_bybit/` (gitignored), 200 V1 / V2 days: ob200 top-20 + depth bands, trades,
   liquidations. Integrity: `results/sim/a1_integrity.json`. V2 is read only in A5.
 - **Next:** F1 (literature specifications, `docs/sim_validation_literature.md`), then F2, the smoke run, the blind

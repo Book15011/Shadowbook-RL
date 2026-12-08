@@ -1,0 +1,544 @@
+{
+ "1m": {
+  "n_days": 100,
+  "families": {
+   "size": {
+    "buckets": {
+     "0": {
+      "pred_mean_bps": 1.36,
+      "threshold_bps": 0.34,
+      "sd_day_mean_bps": 0.326,
+      "fit_mean_resid_bps": -0.767,
+      "MDB_V1": 0.096,
+      "inconclusive_V1": false,
+      "MDB_V2": 0.099,
+      "inconclusive_V2": false
+     },
+     "1": {
+      "pred_mean_bps": 2.65,
+      "threshold_bps": 0.663,
+      "sd_day_mean_bps": 0.521,
+      "fit_mean_resid_bps": -1.17,
+      "MDB_V1": 0.153,
+      "inconclusive_V1": false,
+      "MDB_V2": 0.159,
+      "inconclusive_V2": false
+     },
+     "2": {
+      "pred_mean_bps": 3.848,
+      "threshold_bps": 0.962,
+      "sd_day_mean_bps": 0.636,
+      "fit_mean_resid_bps": -1.382,
+      "MDB_V1": 0.187,
+      "inconclusive_V1": false,
+      "MDB_V2": 0.194,
+      "inconclusive_V2": false
+     },
+     "3": {
+      "pred_mean_bps": 5.473,
+      "threshold_bps": 1.368,
+      "sd_day_mean_bps": 0.955,
+      "fit_mean_resid_bps": -1.768,
+      "MDB_V1": 0.28,
+      "inconclusive_V1": false,
+      "MDB_V2": 0.292,
+      "inconclusive_V2": false
+     },
+     "4": {
+      "pred_mean_bps": 9.975,
+      "threshold_bps": 2.494,
+      "sd_day_mean_bps": 1.771,
+      "fit_mean_resid_bps": -2.443,
+      "MDB_V1": 0.52,
+      "inconclusive_V1": false,
+      "MDB_V2": 0.541,
+      "inconclusive_V2": false
+     }
+    },
+    "share_inconclusive_V1": 0.0,
+    "share_inconclusive_V2": 0.0
+   },
+   "vol": {
+    "buckets": {
+     "0": {
+      "pred_mean_bps": 3.636,
+      "threshold_bps": 0.909,
+      "sd_day_mean_bps": 0.459,
+      "fit_mean_resid_bps": -1.417,
+      "MDB_V1": 0.135,
+      "inconclusive_V1": false,
+      "MDB_V2": 0.14,
+      "inconclusive_V2": false
+     },
+     "1": {
+      "pred_mean_bps": 5.851,
+      "threshold_bps": 1.463,
+      "sd_day_mean_bps": 0.84,
+      "fit_mean_resid_bps": -1.844,
+      "MDB_V1": 0.246,
+      "inconclusive_V1": false,
+      "MDB_V2": 0.257,
+      "inconclusive_V2": false
+     },
+     "2": {
+      "pred_mean_bps": 9.181,
+      "threshold_bps": 2.295,
+      "sd_day_mean_bps": 1.68,
+      "fit_mean_resid_bps": -1.275,
+      "MDB_V1": 0.493,
+      "inconclusive_V1": false,
+      "MDB_V2": 0.513,
+      "inconclusive_V2": false
+     }
+    },
+    "share_inconclusive_V1": 0.0,
+    "share_inconclusive_V2": 0.0
+   },
+   "size_x_vol": {
+    "buckets": {
+     "0": {
+      "pred_mean_bps": 1.268,
+      "threshold_bps": 0.317,
+      "sd_day_mean_bps": 0.322,
+      "fit_mean_resid_bps": -0.741,
+      "MDB_V1": 0.094,
+      "inconclusive_V1": false,
+      "MDB_V2": 0.098,
+      "inconclusive_V2": false
+     },
+     "1": {
+      "pred_mean_bps": 1.716,
+      "threshold_bps": 0.429,
+      "sd_day_mean_bps": 0.696,
+      "fit_mean_resid_bps": -0.917,
+      "MDB_V1": 0.204,
+      "inconclusive_V1": false,
+      "MDB_V2": 0.213,
+      "inconclusive_V2": false
+     },
+     "2": {
+      "pred_mean_bps": 1.907,
+      "threshold_bps": 0.477,
+      "sd_day_mean_bps": 2.29,
+      "fit_mean_resid_bps": -0.599,
+      "MDB_V1": 0.672,
+      "inconclusive_V1": true,
+      "MDB_V2": 0.7,
+      "inconclusive_V2": true
+     },
+     "3": {
+      "pred_mean_bps": 2.434,
+      "threshold_bps": 0.609,
+      "sd_day_mean_bps": 0.428,
+      "fit_mean_resid_bps": -1.061,
+      "MDB_V1": 0.126,
+      "inconclusive_V1": false,
+      "MDB_V2": 0.131,
+      "inconclusive_V2": false
+     },
+     "4": {
+      "pred_mean_bps": 3.249,
+      "threshold_bps": 0.812,
+      "sd_day_mean_bps": 0.826,
+      "fit_mean_resid_bps": -1.337,
+      "MDB_V1": 0.243,
+      "inconclusive_V1": false,
+      "MDB_V2": 0.252,
+      "inconclusive_V2": false
+     },
+     "5": {
+      "pred_mean_bps": 3.662,
+      "threshold_bps": 0.916,
+      "sd_day_mean_bps": 1.554,
+      "fit_mean_resid_bps": -2.306,
+      "MDB_V1": 0.456,
+      "inconclusive_V1": false,
+      "MDB_V2": 0.475,
+      "inconclusive_V2": false
+     },
+     "6": {
+      "pred_mean_bps": 3.477,
+      "threshold_bps": 0.869,
+      "sd_day_mean_bps": 0.545,
+      "fit_mean_resid_bps": -1.259,
+      "MDB_V1": 0.16,
+      "inconclusive_V1": false,
+      "MDB_V2": 0.166,
+      "inconclusive_V2": false
+     },
+     "7": {
+      "pred_mean_bps": 4.517,
+      "threshold_bps": 1.129,
+      "sd_day_mean_bps": 1.007,
+      "fit_mean_resid_bps": -1.548,
+      "MDB_V1": 0.296,
+      "inconclusive_V1": false,
+      "MDB_V2": 0.308,
+      "inconclusive_V2": false
+     },
+     "8": {
+      "pred_mean_bps": 5.432,
+      "threshold_bps": 1.358,
+      "sd_day_mean_bps": 1.705,
+      "fit_mean_resid_bps": -2.099,
+      "MDB_V1": 0.5,
+      "inconclusive_V1": false,
+      "MDB_V2": 0.521,
+      "inconclusive_V2": false
+     },
+     "9": {
+      "pred_mean_bps": 4.848,
+      "threshold_bps": 1.212,
+      "sd_day_mean_bps": 0.873,
+      "fit_mean_resid_bps": -1.686,
+      "MDB_V1": 0.256,
+      "inconclusive_V1": false,
+      "MDB_V2": 0.267,
+      "inconclusive_V2": false
+     },
+     "10": {
+      "pred_mean_bps": 6.099,
+      "threshold_bps": 1.525,
+      "sd_day_mean_bps": 1.146,
+      "fit_mean_resid_bps": -1.948,
+      "MDB_V1": 0.336,
+      "inconclusive_V1": false,
+      "MDB_V2": 0.35,
+      "inconclusive_V2": false
+     },
+     "11": {
+      "pred_mean_bps": 7.593,
+      "threshold_bps": 1.898,
+      "sd_day_mean_bps": 1.989,
+      "fit_mean_resid_bps": -1.799,
+      "MDB_V1": 0.584,
+      "inconclusive_V1": false,
+      "MDB_V2": 0.608,
+      "inconclusive_V2": false
+     },
+     "12": {
+      "pred_mean_bps": 8.285,
+      "threshold_bps": 2.071,
+      "sd_day_mean_bps": 1.399,
+      "fit_mean_resid_bps": -3.037,
+      "MDB_V1": 0.41,
+      "inconclusive_V1": false,
+      "MDB_V2": 0.427,
+      "inconclusive_V2": false
+     },
+     "13": {
+      "pred_mean_bps": 10.171,
+      "threshold_bps": 2.543,
+      "sd_day_mean_bps": 1.97,
+      "fit_mean_resid_bps": -2.726,
+      "MDB_V1": 0.578,
+      "inconclusive_V1": false,
+      "MDB_V2": 0.602,
+      "inconclusive_V2": false
+     },
+     "14": {
+      "pred_mean_bps": 13.572,
+      "threshold_bps": 3.393,
+      "sd_day_mean_bps": 2.709,
+      "fit_mean_resid_bps": -0.599,
+      "MDB_V1": 0.795,
+      "inconclusive_V1": false,
+      "MDB_V2": 0.827,
+      "inconclusive_V2": false
+     }
+    },
+    "share_inconclusive_V1": 0.067,
+    "share_inconclusive_V2": 0.067
+   }
+  },
+  "pooled_all": {
+   "pred_mean_bps": 4.661,
+   "threshold_bps": 1.165,
+   "MDB_V1": 0.193,
+   "MDB_V2": 0.201
+  },
+  "pooled_size_trend": {
+   "note": "bias change per size quintile step; SE scaled from the FIT bootstrap",
+   "MDB_V1": 0.118,
+   "MDB_V2": 0.122
+  },
+  "pooled_random_effects_size": {
+   "MDB_V1": 0.588,
+   "tau_bps_V1": 0.459,
+   "MDB_V2": 0.589,
+   "tau_bps_V2": 0.458,
+   "note": "ignores the positive correlation of bucket means within a day (same days), so it is optimistic; the A4 analysis uses a day bootstrap of the whole procedure"
+  }
+ },
+ "5m": {
+  "n_days": 100,
+  "families": {
+   "size": {
+    "buckets": {
+     "0": {
+      "pred_mean_bps": 2.917,
+      "threshold_bps": 0.729,
+      "sd_day_mean_bps": 1.072,
+      "fit_mean_resid_bps": -1.74,
+      "MDB_V1": 0.315,
+      "inconclusive_V1": false,
+      "MDB_V2": 0.327,
+      "inconclusive_V2": false
+     },
+     "1": {
+      "pred_mean_bps": 5.517,
+      "threshold_bps": 1.379,
+      "sd_day_mean_bps": 1.203,
+      "fit_mean_resid_bps": -1.942,
+      "MDB_V1": 0.353,
+      "inconclusive_V1": false,
+      "MDB_V2": 0.368,
+      "inconclusive_V2": false
+     },
+     "2": {
+      "pred_mean_bps": 7.785,
+      "threshold_bps": 1.946,
+      "sd_day_mean_bps": 1.525,
+      "fit_mean_resid_bps": -1.928,
+      "MDB_V1": 0.448,
+      "inconclusive_V1": false,
+      "MDB_V2": 0.466,
+      "inconclusive_V2": false
+     },
+     "3": {
+      "pred_mean_bps": 10.644,
+      "threshold_bps": 2.661,
+      "sd_day_mean_bps": 1.76,
+      "fit_mean_resid_bps": -1.82,
+      "MDB_V1": 0.516,
+      "inconclusive_V1": false,
+      "MDB_V2": 0.538,
+      "inconclusive_V2": false
+     },
+     "4": {
+      "pred_mean_bps": 17.297,
+      "threshold_bps": 4.324,
+      "sd_day_mean_bps": 5.101,
+      "fit_mean_resid_bps": 0.785,
+      "MDB_V1": 1.497,
+      "inconclusive_V1": false,
+      "MDB_V2": 1.558,
+      "inconclusive_V2": false
+     }
+    },
+    "share_inconclusive_V1": 0.0,
+    "share_inconclusive_V2": 0.0
+   },
+   "vol": {
+    "buckets": {
+     "0": {
+      "pred_mean_bps": 7.2,
+      "threshold_bps": 1.8,
+      "sd_day_mean_bps": 0.869,
+      "fit_mean_resid_bps": -1.865,
+      "MDB_V1": 0.255,
+      "inconclusive_V1": false,
+      "MDB_V2": 0.266,
+      "inconclusive_V2": false
+     },
+     "1": {
+      "pred_mean_bps": 11.379,
+      "threshold_bps": 2.845,
+      "sd_day_mean_bps": 2.216,
+      "fit_mean_resid_bps": -1.131,
+      "MDB_V1": 0.651,
+      "inconclusive_V1": false,
+      "MDB_V2": 0.677,
+      "inconclusive_V2": false
+     },
+     "2": {
+      "pred_mean_bps": 16.42,
+      "threshold_bps": 4.105,
+      "sd_day_mean_bps": 5.742,
+      "fit_mean_resid_bps": 3.013,
+      "MDB_V1": 1.685,
+      "inconclusive_V1": false,
+      "MDB_V2": 1.754,
+      "inconclusive_V2": false
+     }
+    },
+    "share_inconclusive_V1": 0.0,
+    "share_inconclusive_V2": 0.0
+   },
+   "size_x_vol": {
+    "buckets": {
+     "0": {
+      "pred_mean_bps": 2.731,
+      "threshold_bps": 0.683,
+      "sd_day_mean_bps": 0.937,
+      "fit_mean_resid_bps": -1.543,
+      "MDB_V1": 0.275,
+      "inconclusive_V1": false,
+      "MDB_V2": 0.286,
+      "inconclusive_V2": false
+     },
+     "1": {
+      "pred_mean_bps": 3.703,
+      "threshold_bps": 0.926,
+      "sd_day_mean_bps": 3.746,
+      "fit_mean_resid_bps": -2.694,
+      "MDB_V1": 1.099,
+      "inconclusive_V1": true,
+      "MDB_V2": 1.144,
+      "inconclusive_V2": true
+     },
+     "2": {
+      "pred_mean_bps": 4.316,
+      "threshold_bps": 1.079,
+      "sd_day_mean_bps": 7.378,
+      "fit_mean_resid_bps": -2.893,
+      "MDB_V1": 2.166,
+      "inconclusive_V1": true,
+      "MDB_V2": 2.254,
+      "inconclusive_V2": true
+     },
+     "3": {
+      "pred_mean_bps": 5.082,
+      "threshold_bps": 1.271,
+      "sd_day_mean_bps": 1.03,
+      "fit_mean_resid_bps": -1.968,
+      "MDB_V1": 0.302,
+      "inconclusive_V1": false,
+      "MDB_V2": 0.315,
+      "inconclusive_V2": false
+     },
+     "4": {
+      "pred_mean_bps": 6.912,
+      "threshold_bps": 1.728,
+      "sd_day_mean_bps": 2.475,
+      "fit_mean_resid_bps": -2.216,
+      "MDB_V1": 0.726,
+      "inconclusive_V1": false,
+      "MDB_V2": 0.756,
+      "inconclusive_V2": false
+     },
+     "5": {
+      "pred_mean_bps": 7.533,
+      "threshold_bps": 1.883,
+      "sd_day_mean_bps": 7.58,
+      "fit_mean_resid_bps": -0.207,
+      "MDB_V1": 2.225,
+      "inconclusive_V1": true,
+      "MDB_V2": 2.316,
+      "inconclusive_V2": true
+     },
+     "6": {
+      "pred_mean_bps": 7.086,
+      "threshold_bps": 1.772,
+      "sd_day_mean_bps": 1.308,
+      "fit_mean_resid_bps": -1.964,
+      "MDB_V1": 0.384,
+      "inconclusive_V1": false,
+      "MDB_V2": 0.4,
+      "inconclusive_V2": false
+     },
+     "7": {
+      "pred_mean_bps": 9.404,
+      "threshold_bps": 2.351,
+      "sd_day_mean_bps": 3.263,
+      "fit_mean_resid_bps": -1.912,
+      "MDB_V1": 0.958,
+      "inconclusive_V1": false,
+      "MDB_V2": 0.997,
+      "inconclusive_V2": false
+     },
+     "8": {
+      "pred_mean_bps": 10.911,
+      "threshold_bps": 2.728,
+      "sd_day_mean_bps": 6.655,
+      "fit_mean_resid_bps": -0.791,
+      "MDB_V1": 1.953,
+      "inconclusive_V1": false,
+      "MDB_V2": 2.033,
+      "inconclusive_V2": false
+     },
+     "9": {
+      "pred_mean_bps": 9.54,
+      "threshold_bps": 2.385,
+      "sd_day_mean_bps": 1.479,
+      "fit_mean_resid_bps": -1.966,
+      "MDB_V1": 0.434,
+      "inconclusive_V1": false,
+      "MDB_V2": 0.452,
+      "inconclusive_V2": false
+     },
+     "10": {
+      "pred_mean_bps": 12.16,
+      "threshold_bps": 3.04,
+      "sd_day_mean_bps": 2.692,
+      "fit_mean_resid_bps": -2.069,
+      "MDB_V1": 0.79,
+      "inconclusive_V1": false,
+      "MDB_V2": 0.823,
+      "inconclusive_V2": false
+     },
+     "11": {
+      "pred_mean_bps": 14.658,
+      "threshold_bps": 3.664,
+      "sd_day_mean_bps": 6.653,
+      "fit_mean_resid_bps": 0.04,
+      "MDB_V1": 1.953,
+      "inconclusive_V1": false,
+      "MDB_V2": 2.033,
+      "inconclusive_V2": false
+     },
+     "12": {
+      "pred_mean_bps": 14.722,
+      "threshold_bps": 3.681,
+      "sd_day_mean_bps": 2.929,
+      "fit_mean_resid_bps": -1.928,
+      "MDB_V1": 0.86,
+      "inconclusive_V1": false,
+      "MDB_V2": 0.895,
+      "inconclusive_V2": false
+     },
+     "13": {
+      "pred_mean_bps": 18.072,
+      "threshold_bps": 4.518,
+      "sd_day_mean_bps": 4.659,
+      "fit_mean_resid_bps": 1.405,
+      "MDB_V1": 1.368,
+      "inconclusive_V1": false,
+      "MDB_V2": 1.423,
+      "inconclusive_V2": false
+     },
+     "14": {
+      "pred_mean_bps": 23.643,
+      "threshold_bps": 5.911,
+      "sd_day_mean_bps": 9.959,
+      "fit_mean_resid_bps": 8.122,
+      "MDB_V1": 2.923,
+      "inconclusive_V1": false,
+      "MDB_V2": 3.042,
+      "inconclusive_V2": false
+     }
+    },
+    "share_inconclusive_V1": 0.2,
+    "share_inconclusive_V2": 0.2
+   }
+  },
+  "pooled_all": {
+   "pred_mean_bps": 8.832,
+   "threshold_bps": 2.208,
+   "MDB_V1": 0.47,
+   "MDB_V2": 0.49
+  },
+  "pooled_size_trend": {
+   "note": "bias change per size quintile step; SE scaled from the FIT bootstrap",
+   "MDB_V1": 0.371,
+   "MDB_V2": 0.386
+  },
+  "pooled_random_effects_size": {
+   "MDB_V1": 0.536,
+   "tau_bps_V1": 0.373,
+   "MDB_V2": 0.537,
+   "tau_bps_V2": 0.37,
+   "note": "ignores the positive correlation of bucket means within a day (same days), so it is optimistic; the A4 analysis uses a day bootstrap of the whole procedure"
+  }
+ }
+}

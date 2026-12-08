@@ -124,3 +124,19 @@ recorded in `docs/REVIEW_PLAN.md` and `docs/REVIEW_LOG.md`; the ones Part A depe
 - **Equivalence check:** used one FIT-a day (2025-02-04), downloaded again. Nothing was fitted.
 - **User decision:** use the partial history day 2025-08-21 (90.6% of the order-book day; the trade file is
   complete) for σ_D / V_D. V1 keeps 91 evaluation days (Amendment 1, item 3).
+
+## 2026-12-08 · Amendment 2 (the user's clarifications before F1 / F2)
+
+- **The user approved** proceeding to F1 and F2 after the clarifications, and asked for A3 to start in parallel and
+  for `sim-v1` to be pushed after every commit. The message was relayed from the parent session.
+- **Decisions:**
+  - E0 is a baseline only; its relative condition uses E2's predicted mean;
+  - Pillar 2 quantities are sign-aligned;
+  - expected inconclusive shares are pre-registered;
+  - pooled metrics are added (all-bucket bias, size trend, random-effects pooling), with day-bootstrap uncertainty;
+  - V1-all is primary and V1-random (without the stress block) is reported alongside;
+  - coverage is reported by period, block, stratum and quarter.
+- **Correction:** F-26's 5-minute "not detectable" came from unaligned residuals against the 0.25 bps floor. That is
+  superseded for the decision rule (Amendment 2.3).
+- **Unchanged:** no new impact mechanisms. A4 first establishes where E2 / E3 agree or disagree with published
+  models and observed behaviour, and where the evidence is conclusive.

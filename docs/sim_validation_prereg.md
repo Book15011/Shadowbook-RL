@@ -440,6 +440,101 @@ Timestamps, presence and structure only (`scripts/sim/a1_integrity.py`, `results
 - **Download retries:** 16 interrupted downloads across 13 days (TLS / HTTP-2 resets at the archive). All
   succeeded on a later try; each zip passed `unzip -t`, and its md5 is logged.
 
+
+### Amendment 2 (2026-12-08): clarifications requested by the user before F1 / F2; no V1 / V2 data read
+
+The user approved proceeding to F1 and F2 subject to these clarifications (message of 2026-12-08, relayed from
+the parent session).
+
+**2.1 Sign alignment (makes §11 (i) precise).** In Pillar 2 every response, prediction and residual is multiplied
+by sign(N), the direction of the flow. So a bucket's predicted mean is the expected move *in the direction of the
+flow*. It is ≥ 0 for every impact model and positive for non-zero flow, as §11 assumed. Bias, MAE, slope,
+intervals and skill are all computed on aligned quantities.
+
+**2.2 How E0 is scored.** E0 predicts 0 for every event, so its predicted bucket mean is 0. The relative condition
+in §11 (i) would then hold for any bias at all, and its calibration slope is undefined.
+- E0 is a **baseline, not a candidate**. Its role is the denominator of "skill vs E0" (§9, item 4). "Beating E0
+  alone proves nothing" (§3).
+- E0's metrics are reported as follows:
+  - bias, with the relative condition taken against **E2's** predicted mean in the same bucket, a common
+    reference scale;
+  - MAE and RMSE;
+  - its split-conformal intervals, built like every other model's;
+  - the interval score.
+- Its slope is reported as undefined.
+- Weakness rules (i)–(iv) and the A5 trigger apply only to candidate models (E2, E3 and the variants of §3).
+  Published and naive baselines are scored on the same metrics for comparison. For them too, the relative
+  condition uses E2's predicted mean whenever their own predicted mean is below 0.25 bps.
+
+**2.3 Expected share of inconclusive buckets** (from the power analysis on calibration data, recomputed on aligned
+residuals; `scripts/sim/a1_power_buckets.py`, `results/sim/a1_power_buckets.json`):
+- **Rule:** MDB = 2.8·SE_N, with day-clustered SE_N = (SD of the per-day bucket mean residual) / √N. A bucket is
+  inconclusive when MDB > T = max(0.25 bps, 25% of the predicted mean).
+
+| Horizon | Size quintiles | Volatility terciles | Size × volatility (15) | N |
+|---|---|---|---|---|
+| 1 min | 0 of 5 inconclusive | 0 of 3 | 1 of 15 (6.7%): smallest size × high volatility | V1 = 91 days |
+| 5 min | 0 of 5 | 0 of 3 | 3 of 15 (20%): two smallest sizes × high volatility, smallest size × middle volatility | V1 = 91 days |
+
+- V2 (84 days) gives the same shares.
+- **Correction to F-26 / §10:** §10's table used residuals that were *not* sign-aligned and judged power against the
+  0.25 bps floor alone. That is what made a 5-minute bias look undetectable.
+  - With aligned residuals and the AND rule of §11 (i), the binding threshold is the relative condition in all but
+    the smallest buckets.
+  - The 5-minute size buckets then have MDB of 0.32–1.50 bps against thresholds of 0.73–4.32 bps.
+  - §10's table stays as the record of the absolute-floor case.
+- **P2-B horizons** (next snapshot to 300 s, burst events) use another event set. Their expected inconclusive share
+  is computed the same way at F2, on FIT, and recorded in the F2 amendment before V1 is read.
+- **If the observed share of inconclusive buckets in V1 exceeds the expected share by more than 10 percentage
+  points,** that is reported as a deviation.
+
+**2.4 Pooled metrics, which recover power at longer horizons** (in addition to the per-bucket analysis, not
+instead of it):
+- **(a) All-bucket pooled bias** per horizon and target. MDB at V1: 0.19 bps (1 min) and 0.47 bps (5 min), against
+  thresholds of 1.17 and 2.21 bps.
+- **(b) A 1-df size trend in bias:** the slope of bucket bias on the size-quintile index. MDB at V1 is 0.12 / 0.37
+  bps per quintile step at 1 / 5 min.
+- **(c) Hierarchical pooling across buckets:**
+  - a random-effects model (DerSimonian–Laird) for the size buckets within each horizon × target × model;
+  - it gives a pooled mean, the heterogeneity τ, and empirically-Bayes shrunken bucket biases with intervals;
+  - expected MDB of the pooled mean at V1 is 0.59 / 0.54 bps (τ ≈ 0.46 / 0.37 bps on FIT). This ignores the
+    correlation of bucket means within a day, so it is optimistic;
+  - **in A4, all uncertainty for (a)–(c) comes from a day bootstrap of the whole procedure** (2,000 resamples).
+- **How pooled results are used:**
+  - A pooled weakness is a **weakness** under §11 (statistical AND economic significance, with the threshold
+    computed from the pooled predicted mean).
+  - Shrunken bucket estimates **describe where** a pooled weakness sits.
+  - An inconclusive bucket does not become conclusive through shrinkage alone.
+  - Pooled metrics enter the Holm families as one extra test per family.
+
+**2.5 V1 with and without the forced most-active block.**
+- V1 includes one block that was not randomly drawn: the stress block 2026-01-28..02-04. V2 has none.
+- Every headline metric (§11 headline claim, the weakness list, interval coverage) is reported for both:
+  - **V1-all**: 13 blocks, 91 evaluation days, the primary analysis;
+  - **V1-random**: the 12 randomly drawn blocks, 84 evaluation days, the representative sample.
+- If a headline conclusion differs between them, both are stated and the claim is restricted accordingly.
+
+**2.6 Answers to the open questions** (from the code; no data read):
+- **Trailing σ / V.** σ_D comes from the **order book**: the SD of 1-minute log mid returns, times √1440
+  (`benchmarks/impact_calibrate.py`). V_D comes from the **trades**: the day's non-RPI tape volume. `causal_sv`
+  combines up to 3 earlier days within 7.
+  - For 2025-08-21 (Amendment 1), σ_D uses 21.8 h of mids and V_D the full day's trades.
+- **Does Train exclude Tune?** No, not by definition. Tune is the last 43 days (2025-06-01..07-15) of the
+  405-day Train range (README "Methodology", F-24).
+  - Agent training stopped at 2025-05-31 and used Tune only as held-out days (`src/train/train_l2_system.py`,
+    `--train-end 2025-05-31`, enforced to come before `--eval-start`).
+  - For Part A: FIT (2025-02-01..05-31) does not overlap Tune, and Part A never reads 2025-06-01..08-20.
+- **Is coverage reported by period, given the regime shift?** Yes, from now on.
+  - Interval coverage, mean width and the interval score are reported per period: FIT-b (where the quantiles were
+    built), V1 per block, per activity stratum, per calendar quarter (2025-Q3 / Q4 / 2026-Q1), and V2 in A5.
+  - A heterogeneity test (coverage by block, day-clustered) is reported.
+  - The conformal quantiles stay frozen from FIT-b. Under-coverage after the regime shift is a **finding**
+    (weakness iii), not a reason to refit on V1.
+  - Bias and skill are also reported per stratum and per quarter, descriptively, with no extra tests.
+
+**2.7 Process (user instruction).** `sim-v1` is pushed after every commit. All amendments and the frozen F1 values
+are committed and pushed before any V1 scoring.
+
 ---
 
 ## 15. Known limitations
