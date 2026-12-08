@@ -69,3 +69,15 @@ recorded in `docs/REVIEW_PLAN.md` and `docs/REVIEW_LOG.md`; the ones Part A depe
 - **Reason:** keep CLAUDE.md short without dropping rules that still apply (fresh `git status` before commits,
   checkpoint safety, stop on judgement calls, plain negative results).
 - **Source:** A0 execution. Flagged to the user in the A0 report.
+
+## 2026-12-08 · A1 pre-registration drafted (v0.1), decisions pending
+
+- **What:** `docs/sim_validation_prereg.md` proposes:
+  - the validation periods: V1 = untouched 2024 train days 2024-04-22..09-29 (102 days) for A4; V2 = 2024-10-01..12-30
+    (60 days), reserved for the A5 confirmation;
+  - excluding the 2024 days sampled by T4 / T5;
+  - frozen T20 parameters;
+  - proposed thresholds, Holm within families, and Pillar 1 on FIT-a.
+- **Reason:** 2024 is the only data that no impact fitting or analysis has touched. Val, test and tune are off
+  limits, and FIT-b is contaminated.
+- **Status:** awaiting the user's decisions D1–D6. Nothing has been run.

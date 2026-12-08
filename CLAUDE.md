@@ -10,9 +10,11 @@ Update them at the end of every task.
 
 ## Current phase and next step
 
-- **Phase:** A0 is done (branches, tag, memory files).
-- **Next:** A1, pre-registration (`docs/sim_validation_prereg.md`). **It waits for the user's approval.**
-- No validation run may start before the user has reviewed A1.
+- **Phase:** A1. The pre-registration `docs/sim_validation_prereg.md` is a DRAFT v0.1, awaiting the user's
+  review. Decisions D1–D6 in its section 0 are still open.
+- **Next:** after approval, F1 (literature values) and F2 (frozen cuts and baselines on calibration data), then the
+  smoke run, the blind review and A4.
+- No validation run may start before the user has approved A1.
 
 ## Hard rules
 
