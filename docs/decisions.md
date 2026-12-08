@@ -175,3 +175,21 @@ recorded in `docs/REVIEW_PLAN.md` and `docs/REVIEW_LOG.md`; the ones Part A depe
   transcribed directly from the paper and marked with this note.
 - **Process:** A3 ran as a background research agent in parallel with F1, as the user asked. It made one small
   sample download (a 7.4 MB Tardis free daily file, row counts and header only) and created no accounts.
+
+## 2026-12-09 · Pillar 3 data: Hugging Face mirror (no AWS); pilot done
+
+- **User decision:** the validation period for Pillar 3 is restricted to 2026-04..08. Sep–Dec 2026 stays untouched.
+  The source is the free Hugging Face mirror of Hydromancer Reservoir; SQD is a fallback and cross-check only.
+- **Verified:**
+  - all 153 days of Apr–Aug are present (fills, books);
+  - a one-week BTC-only pilot works (26.9 MB per day kept);
+  - one hour matches SQD exactly;
+  - hidden metaorder counts in the pilot are 13,214 per week (children = orders) or 64,703 (children = fills),
+    with a 30-minute gap (`docs/a3_feasibility.md`, addendum).
+- **Tools:** a separate venv `~/test/hlenv` (duckdb 1.5.6, huggingface_hub 2.6.0, pandas), so the project venv is
+  untouched. Data is in `data/hl_btc/` (gitignored, symlinked from the main checkout).
+- **Not yet decided** (the Pillar 3 amendment):
+  - the child definition (orders vs fills);
+  - master-account mapping;
+  - the calibration / holdout split within Apr–Aug, and the holdout length from calibration-only power;
+  - the download of the remaining Apr–Aug days (about 4.1 GB stored).

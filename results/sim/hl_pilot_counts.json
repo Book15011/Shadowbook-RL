@@ -1,0 +1,103 @@
+{
+ "days": [
+  "2026-04-15",
+  "2026-04-16",
+  "2026-04-17",
+  "2026-04-18",
+  "2026-04-19",
+  "2026-04-20",
+  "2026-04-21"
+ ],
+ "side_values": [
+  "buy",
+  "sell"
+ ],
+ "taker_fills": 3665402,
+ "taker_fills_twap": 380801,
+ "taker_fills_liq": 22965,
+ "native_twaps_with_taker_fills": 2148,
+ "addresses_with_taker_fills": 40178,
+ "top1pct_address_share_of_taker_volume": 0.779,
+ "hidden_metaorders": {
+  "gap_5min": {
+   "orders": {
+    "metaorders": 10678,
+    "addresses": 638,
+    "address_x_day_clusters": 1204,
+    "per_day": 1525.4,
+    "containing_liquidation_fill": 2,
+    "median_children": 15.0,
+    "top10_address_share": 0.667
+   },
+   "fills": {
+    "metaorders": 63793,
+    "addresses": 9539,
+    "address_x_day_clusters": 16819,
+    "per_day": 9113.3,
+    "containing_liquidation_fill": 315,
+    "median_children": 19.0,
+    "top10_address_share": 0.354
+   }
+  },
+  "gap_15min": {
+   "orders": {
+    "metaorders": 11464,
+    "addresses": 998,
+    "address_x_day_clusters": 1719,
+    "per_day": 1637.7,
+    "containing_liquidation_fill": 5,
+    "median_children": 15.0,
+    "top10_address_share": 0.617
+   },
+   "fills": {
+    "metaorders": 63325,
+    "addresses": 9894,
+    "address_x_day_clusters": 17446,
+    "per_day": 9046.4,
+    "containing_liquidation_fill": 322,
+    "median_children": 20.0,
+    "top10_address_share": 0.353
+   }
+  },
+  "gap_30min": {
+   "orders": {
+    "metaorders": 13214,
+    "addresses": 1314,
+    "address_x_day_clusters": 2939,
+    "per_day": 1887.7,
+    "containing_liquidation_fill": 5,
+    "median_children": 14.0,
+    "top10_address_share": 0.534
+   },
+   "fills": {
+    "metaorders": 64703,
+    "addresses": 10189,
+    "address_x_day_clusters": 18733,
+    "per_day": 9243.3,
+    "containing_liquidation_fill": 319,
+    "median_children": 19.0,
+    "top10_address_share": 0.345
+   }
+  },
+  "gap_60min": {
+   "orders": {
+    "metaorders": 14457,
+    "addresses": 1420,
+    "address_x_day_clusters": 3940,
+    "per_day": 2065.3,
+    "containing_liquidation_fill": 7,
+    "median_children": 15.0,
+    "top10_address_share": 0.488
+   },
+   "fills": {
+    "metaorders": 65645,
+    "addresses": 10298,
+    "address_x_day_clusters": 19760,
+    "per_day": 9377.9,
+    "containing_liquidation_fill": 325,
+    "median_children": 20.0,
+    "top10_address_share": 0.34
+   }
+  }
+ }
+}

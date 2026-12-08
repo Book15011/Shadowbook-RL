@@ -253,3 +253,15 @@ Amendment 2.3).
 - Trades still need the GitHub workflow, because public.bybit.com is blocked from the server.
 
 *Status:* **confirmed** (one day's measurements; network speeds vary).
+
+**F-32 · Hyperliquid BTC fills (Pillar 3 pilot, 2026-12-09):**
+- The free Hugging Face mirror of Hydromancer Reservoir covers all of 2026-04..08. Fills carry addresses,
+  `crossed`, `twap_id` and `is_liquidation`.
+- The BTC-only extract is about 27 MB per day.
+- One hour matches SQD exactly (40,356 rows).
+- Pilot week 2026-04-15..21 (30-minute gap, ≥ 10 children): 13,214 hidden metaorders from 1,314 addresses and
+  2,939 address×day clusters with children = orders; 64,703 with children = fills.
+- The top 1% of taking addresses carry 77.9% of taker volume.
+
+*Source:* `docs/a3_feasibility.md` addendum, `results/sim/hl_pilot_*.json`. *Status:* **confirmed** (counts only;
+no prices read).

@@ -304,3 +304,77 @@ Address-level BTC fills with `crossed`, liquidation and TWAP flags are available
 - Anonymous S3 probes of `hyperliquid-archive` and `hl-mainnet-node-data` (403 requester-pays; regions us-east-1 and ap-northeast-1).
 - Tardis `Content-Range` sizes; Tardis BTC trades file 2026-12-01 row count.
 - `api.hyperliquid.xyz/info` `metaAndAssetCtxs` (`dayNtlVlm` only).
+
+---
+
+## Addendum (2026-12-09): free Hugging Face mirror, access test and one-week counting pilot
+
+The user pointed to the free Hugging Face mirror of Hydromancer Reservoir. It needs no AWS account and no egress
+cost. Everything below was measured on the project server; only counts were read.
+
+**Access and layout** (`Hydromancer/hyperliquid-reservoir`; the old ID `realjojo/hyperliquid-reservoir` redirects to
+it):
+- The server reaches the Hub anonymously.
+- The layout **differs from the S3 docs:**
+  - main-dex fills are in `fills_perp/hyperliquid/fills_perp_hyperliquid_<date>.parquet`;
+  - books are in `orderbooks_perps/orderbooks_perps_<date>.parquet`, one file per day with all perps, 1-minute,
+    20 levels, `px` / `sz` as text;
+  - 1-minute candles are in `candles_1m/`;
+  - **there is no separate TWAP-fills file.** TWAP fills are identified by `twap_id` in the fills.
+- **Coverage:** fills 2025-11-18..2026-11-17 (365 files), books 2025-12-15..2026-11-17 (338).
+  **All 153 days of 2026-04-01..08-31 are present** for fills, books and candles.
+  - Size for those 153 days: fills 47.2 GB (median 288 MB per day), books 9.6 GB.
+- **Schema:** 28 columns, identical on 2026-04-15 and 2026-08-15. They include `address`, `side` (buy / sell),
+  `price`, `size`, `timestamp`, `crossed`, `trade_id`, `order_id`, `tx_hash`, `twap_id`, `fee`, `fee_token`,
+  `start_position`, `is_liquidation`, `liquidation_mark_px` and `liquidation_method`.
+- **Row groups:**
+  - Fills have no `coin` statistics (5 row groups on 2026-04-15), so a remote BTC-only query cannot skip data.
+    Hence a download → filter → delete loop.
+  - Books have `coin` statistics, and BTC sits in row group 0 of 3, so the books are queried remotely.
+
+**Pipeline** (`scripts/sim/hl_fetch_btc.py`, separate venv `~/test/hlenv` with DuckDB):
+- Per day: download the fills file (about 287 MB), keep BTC rows and the needed columns, write zstd Parquet, delete
+  the temporary file. Books are fetched remotely for BTC only, with `px` / `sz` cast to DOUBLE.
+- It is resumable, with one file per day, and asserts nothing after 2026-08-31 is fetched.
+- **Measured over 7 days:**
+  - about 32 s download per day (about 8–9 MB/s) plus about 1 s filtering;
+  - **kept: 26.6 MB of fills + 0.34 MB of books per day.**
+  - Extrapolated to 153 days: about 4.1 GB stored, about 44 GB transferred, about 1.5 h.
+
+**Pilot week 2026-04-15..21 (counts only, `results/sim/hl_pilot_counts.json`):**
+- **Fills:**
+  - BTC fill rows: 0.70–1.25 M per day.
+  - On every day, crossed rows = distinct trade ids, consistent with every trade appearing twice, once per account.
+  - Full UTC days with 1,440 book rows per day, all with 20 levels per side.
+- **Taker fills in the week:** 3,665,402, of which 380,801 are native TWAP fills (2,148 TWAPs) and 22,965 are
+  liquidation fills.
+  - 40,178 addresses took liquidity. The top 1% of them carry 77.9% of taker volume.
+- **Hidden metaorders,** using the rules reported for Barone & Lillo:
+  - native TWAP fills dropped;
+  - per address, consecutive same-side taker fills;
+  - a split when the gap exceeds G or the side flips;
+  - ≥ 10 children, finishing within 24 h.
+
+| Gap G | Children = distinct orders: metaorders (addresses, address×day clusters) | Children = fills: metaorders (addresses, clusters) |
+|---|---|---|
+| 5 min | 10,678 (638, 1,204) | 63,793 (9,539, 16,819) |
+| 15 min | 11,464 (998, 1,719) | 63,325 (9,894, 17,446) |
+| **30 min** | **13,214 (1,314, 2,939)** | **64,703 (10,189, 18,733)** |
+| 60 min | 14,457 (1,420, 3,940) | 65,645 (10,298, 19,760) |
+
+- The child definition changes the count about 5×, because one aggressive order that sweeps levels produces several
+  fills.
+- Concentration: with children = orders and G = 30 min, the top 10 addresses hold 53% of metaorders.
+- **The Pillar 3 amendment must fix the child definition from the paper text, not from these counts.**
+- **Not applied:** mapping sub-accounts to master accounts. The fills carry only the trading address, so a separate
+  source is needed; open.
+
+**Completeness cross-check against SQD** (`scripts/sim/hl_sqd_check.py`, `results/sim/hl_pilot_sqd_check.json`):
+- For 2026-04-15 12:00–13:00 UTC (blocks 959,658,309–959,710,754), SQD returned 40,356 BTC fill rows and the
+  Hugging Face file has 40,356.
+- **They are identical** on (trade_id, address, crossed): 0 rows only in SQD and 0 only in Hugging Face; 20,178
+  trade ids in each.
+- The public SQD portal was often overloaded (HTTP 529), so the check was kept to one hour.
+
+**Consequence for A3:** **go without AWS.** Hugging Face is the single fills source; SQD is used only as the
+cross-check above.

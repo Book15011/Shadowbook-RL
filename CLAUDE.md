@@ -18,8 +18,9 @@ Update them at the end of every task.
 - **Done:** F1 v1.0 (`docs/sim_validation_literature.md`, `results/sim/f1_values.json`; prereg Amendment 3).
 - **Next:** F2 (calibration-data freeze: bucket cuts, SQ-cal / AL-cal / NE fits, the pressure model, conformal
   quantiles, P2-B expected inconclusive share), then the smoke run, the blind review and A4.
-- **A3:** conditional go (`docs/a3_feasibility.md`). It needs the user's AWS account and download approval, then a
-  counting-only BTC pilot and the Pillar 3 amendment.
+- **A3:** go via the free Hugging Face mirror (no AWS), with the pilot done (`docs/a3_feasibility.md`, addendum).
+  Pillar 3 window 2026-04..08 (Sep–Dec untouched). Next: the Pillar 3 amendment (child definition, split, power),
+  then the remaining downloads.
 - No validation run may start before the user has approved A1.
 
 ## Hard rules

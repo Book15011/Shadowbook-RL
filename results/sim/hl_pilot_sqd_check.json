@@ -1,0 +1,19 @@
+{
+ "day": "2026-04-15",
+ "hour_utc": 12,
+ "blocks": [
+  959658309,
+  959710754
+ ],
+ "sqd_rows": 40356,
+ "sqd_unique": 40356,
+ "hf_rows": 40356,
+ "hf_unique": 40356,
+ "in_both": 40356,
+ "only_sqd": 0,
+ "only_hf": 0,
+ "sqd_trade_ids": 20178,
+ "hf_trade_ids": 20178,
+ "examples_only_sqd": [],
+ "examples_only_hf": []
+}
