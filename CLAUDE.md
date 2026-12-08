@@ -10,10 +10,10 @@ Update them at the end of every task.
 
 ## Current phase and next step
 
-- **Phase:** A1. The pre-registration `docs/sim_validation_prereg.md` is a DRAFT v0.1, awaiting the user's
-  review. Decisions D1–D6 in its section 0 are still open.
-- **Next:** after approval, F1 (literature values) and F2 (frozen cuts and baselines on calibration data), then the
-  smoke run, the blind review and A4.
+- **Phase:** A1. `docs/sim_validation_prereg.md` is DRAFT v0.2, revised after the user's comments. D1–D7 are open,
+  including the downloads of post-calibration ob200 days.
+- **Next:** after approval: a one-day download pilot, then the selected V1 / V2 days; F1 (literature specifications)
+  in parallel; then F2, the smoke run, the blind review and A4.
 - No validation run may start before the user has approved A1.
 
 ## Hard rules

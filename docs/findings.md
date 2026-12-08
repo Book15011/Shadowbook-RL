@@ -184,3 +184,32 @@ depth-scaled sizes, IA §6.4).
 - **Tune** was used, e.g. by T15 Stage B; one confirmation remains reserved.
 
 *Source:* README "Methodology" (Splits), the `results/` file names, RP. *Status:* **confirmed** (record).
+
+## Data sources for simulator validation (A1, 2026-12-08)
+
+**F-25 · Bybit order-book archive after our data:**
+- From 2025-08-21 the archive at quote-saver.bycsi.com publishes **200 levels** (`ob200`); up to 2025-08-20 it
+  was 500 levels (`ob500`).
+- 471 of 473 days 2025-08-21..2026-12-06 are available (missing: 2025-12-23, 2026-02-06).
+- Mean archive 197 MB per day, 92.8 GB in total.
+- It is reachable from the server directly. public.bybit.com (trades) is not, so trades go through the
+  `bybit-btcusdt-trades-packed` GitHub Actions workflow.
+
+*Source:* HEAD probes, `scripts/sim/a1_archive_heads.py`, `results/sim/a1_ob200_sizes.txt`.
+*Status:* **confirmed** (availability and sizes only; contents not yet read).
+
+**F-26 · Power on calibration data** (FIT, E2 residuals, day-clustered):
+- **0.25 bps bucket bias:** detectable at the 1-minute scale with 12–48 days per size quintile (118 in the
+  high-volatility tercile). At the 5-minute scale it needs 141–760 days per size quintile (2,367 in the
+  high-volatility tercile), i.e. it is not detectable.
+- **5-minute slope SE:** 0.071 / 0.047 / 0.043 / 0.032 at 20 / 40 / 60 / 100 days.
+- **25% amplitude error:** detectable with about 75 days at 5 minutes and 17 at 1 minute.
+
+*Source:* `scripts/sim/a1_power.py`, `results/sim/a1_power.json`. *Status:* **confirmed** (on FIT).
+
+**F-27 · CryptoHFTData** (provider pages, read 2026-12-08):
+- free; Bybit futures order book, trades and liquidations, hourly Zstd Parquet, from 2025-06-28;
+- liquidations carry Bybit's bankruptcy price, not an execution price;
+- completeness of Bybit's liquidation feed is not stated; order-book depth levels are not stated.
+
+*Status:* **external, unverified here.**

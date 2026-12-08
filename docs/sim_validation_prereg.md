@@ -1,278 +1,341 @@
 # Simulator validation: pre-registration (Part A, A1)
 
-**Status: DRAFT v0.1, for the user's review. No validation run may start before the user approves this document.**
+**Status: DRAFT v0.2, for the user's review. No validation run may start before the user approves this document.**
 After approval, changes are allowed only as dated amendments (§14), committed before the data they concern are read.
+
+**Changes from v0.1, after the user's comments:**
+- the validation periods are now post-calibration, forward in time (§2), with 2024 kept as an optional
+  cross-regime check;
+- both targets are described as empirical consistency, not bounds (§1), and there is an explicit
+  no-double-counting rule;
+- published models are scored with original **and** recalibrated parameters, with a decomposition (§3);
+- the bias rule's AND/OR is defined, and a weakness needs both statistical and economic significance (§11);
+- interval width is scored (§9);
+- prediction intervals for deterministic models are defined (§9);
+- thresholds come from a power analysis (§10);
+- empirical claims are made on independent data only (§4, §5);
+- Hyperliquid is a priority (§6).
 
 Hard rules that apply here (CLAUDE.md):
 - val, test and the tune confirmation untouched;
-- FIT-b contaminated;
+- FIT-b contaminated for claims;
+- fitted parameters frozen;
 - no simulator change motivated by strategy performance;
 - no invented numbers;
 - claims are worded "more consistent with independent evidence";
 - exogenous drift is never counted as our own impact.
 
-Abbreviations:
-- **IA** = `docs/IMPACT_AUDIT.md`;
-- **F-nn** = `docs/findings.md`;
-- **bps** = basis points of the arrival / reference mid.
+Abbreviations: **IA** = `docs/IMPACT_AUDIT.md`; **F-nn** = `docs/findings.md`; **bps** = basis points of the
+reference mid.
 
 ---
 
 ## 0. Decisions this draft asks the user to make
 
-| # | Decision | Proposal in this draft |
+| # | Decision | Proposal |
 |---|---|---|
-| D1 | Simulator-validation periods | **V1** = untouched 2024 train days, 2024-04-22..09-29 (102 days), used in A4. **V2** = untouched 2024 train days, 2024-10-01..12-30 (60 days), reserved for the A5 confirmation (§2) |
-| D2 | Exclude the 2024 days sampled by T4 / T5 (mid-move and σ statistics, no impact fitting)? | Yes, exclude them (conservative) |
-| D3 | Model parameters | Frozen as fitted on FIT-a in T20 (`results/t20_impact_calib.json`), no refit on FIT-a + FIT-b |
-| D4 | Thresholds for "better", "weakness" and "validity range" | §11 (these are choices, not data) |
-| D5 | Multiplicity | Holm within each pillar × metric family; every comparison reported |
-| D6 | Pillar 1 data | Calibration days (FIT-a). Nothing is fitted in Pillar 1, so V1 is not needed. |
+| D1 | Validation periods | **V1** = 13 blocks (91 evaluation days) from 2025-08-21..2026-02-28. **V2** = 12 blocks (84 evaluation days) from 2026-03-01..08-31, reserved for the A5 confirmation. 2026-09-01 onward is left untouched. Selection in §2. |
+| D2 | 2024 | Kept as an optional cross-regime check (**V-2024**, already on disk), reported separately. It cannot support or block the headline claim. |
+| D3 | Parameters | Frozen as fitted in T20 (`results/t20_impact_calib.json`, FIT-a). No refit. |
+| D4 | Thresholds | §11, sized by the power analysis in §10 |
+| D5 | Multiplicity | Holm within each pillar × metric family. Every comparison reported. |
+| D6 | Pillar 1 | Deterministic mechanics on FIT-a. Empirical claims (fill rates, refill, execution accuracy) on V1 / P3 only. |
+| D7 | Downloads (needed for D1) | About 38.8 GB of Bybit ob200 archives (200 days; each deleted after processing), trades for the same days via the `bybit-btcusdt-trades-packed` workflow, and liquidations from CryptoHFTData. **A pilot of one day comes first.** |
 
 ---
 
-## 1. The claim and what is estimated
+## 1. Estimands and the no-double-counting rule
 
 **Target claim (docs/plan.md):** across held-out Bybit market events and real Hyperliquid metaorders, our impact
 model predicts realised responses and costs better than zero-impact replay, published square-root models and a
 naive empirical baseline, with calibrated uncertainty.
 
-**Estimands.** Historical Bybit data contain no metaorders of ours. What can be measured is the price response to
-*market* flow, which mixes the causal effect of the trades with informed flow and momentum (F-10: about half of
-the persistent response is explained by pressure that existed before the trade). Two targets are therefore
-scored, and neither is called "the" impact:
+**Historical Bybit data contain no metaorders of ours.** What can be measured is the price response to *market*
+flow, which mixes any causal effect of the trades with information, momentum and other traders' reactions (F-10).
+Two targets are scored:
 
-- **R-raw:** the realised signed mid move after the flow. This is an upper reference for causal impact.
-- **R-ctl:** the realised move minus the part predicted by pre-existing pressure, i.e. book imbalance and the
-  signed flow in the 5 s and 60 s before the event.
-  - The pressure model is a linear regression, fitted on the calibration period only, frozen in step F2 (§12),
-    then applied unchanged to V1.
-  - R-ctl is a lower reference, to the extent that the controls absorb drift.
-- **Consistency band:** a model is **consistent** with a bucket when its predicted bucket mean lies inside
-  [CI_low(R-ctl), CI_high(R-raw)].
-- **Skill** is scored against R-raw and R-ctl separately. A skill claim needs both.
+- **R-raw:** the realised signed mid move after the flow.
+- **R-ctl:** the realised move minus the part predicted by pressure that existed before the flow, i.e. book
+  imbalance and the signed flow in the previous 5 s and 60 s.
+  - The pressure model is linear, fitted on the calibration period only, frozen at F2, then applied unchanged.
 
-**Hyperliquid (Pillar 3)** provides reconstructed parent orders, so there the estimand is the parent order's
-realised cost and post-execution price path (§6).
+**Neither target is a bound on the true causal impact:**
+- R-ctl can still contain unobserved information effects;
+- R-raw can be smaller than the causal effect where other flow offsets it.
+
+**Agreement with either target is reported as empirical consistency with that target, never as proof of causal
+accuracy.** A model "agrees" with a bucket when its predicted bucket mean lies within the bucket's 95% CI for that
+target. The two targets are reported side by side, and a skill claim (§11) needs both.
+
+**No double counting:**
+1. **Pillar 2 compares; it never adds.** A model's prediction for a historical flow is compared with the realised
+   move. The realised move is never replayed with predicted impact added on top.
+2. **Simulator evaluations** (Pillar 4, e.g. simulated TWAP) replay historical prices, which already contain the
+   market's own responses to its own flow. Synthetic impact is applied only to **our counterfactual fills**, the
+   flow that is not in the history. Historical moves are never relabelled as our impact.
+3. **Pillar 3:** realised metaorder cost is observed. A model's predicted cost is its impact cost plus the spread
+   and fees computed from the book at the time. No model is given the realised drift during execution.
+4. **Scripts assert 1–3.** The code paths that score predictions take no replay-with-impact input.
 
 ---
 
 ## 2. Data periods
 
-**Calibration (fitting):**
-- FIT = train days 2025-02-01..05-31: FIT-a = Feb–Apr, FIT-b = May.
-- 2025-01 train days supply only the causal σ_D / V_D history.
-- FIT-b is contaminated for claims (F-18), but may be used for fitting.
+- **Calibration (fitting):** FIT = train days 2025-02-01..05-31 (FIT-a Feb–Apr, FIT-b May). 2025-01 supplies only
+  the causal σ_D / V_D history. FIT-b may be used for fitting and for building prediction intervals (§9), never
+  for claims.
+- **Off limits for Part A:** val (2025-07-16..08-02), test (2025-08-03..08-20) and tune (2025-06-01..07-15). They are
+  preserved for the agent project, and the scripts assert that they are never read.
 
-**Off limits:**
-- val (2025-07-16..08-02), test (2025-08-03..08-20) and tune (2025-06-01..07-15) are never read;
-- the scripts assert this.
+**Validation: forward in time.** Bybit's daily order-book archive continues after our data, reachable from the
+server. Since 2025-08-21 it publishes **200 levels** (`ob200`); before that it published 500 levels (`ob500`).
+- Days 2025-08-21..2026-12-06: 471 of 473 are available (2025-12-23 and 2026-02-06 are missing).
+- Average archive: 197 MB per day; 92.8 GB in total (HEAD requests, `results/sim/a1_ob200_sizes.txt`).
+- **We do not download all of it.**
 
-**Simulator validation: why 2024.** The 2024 part of the train split (2024-04-18..12-30, 246 days) is the only
-data that no impact fitting or impact analysis has touched. Its prior uses:
-- the earlier L2 / L3 agents trained on all train days (no impact parameters fitted);
-- T4 (mid-move sizes) and T5 (signal σ) sampled every third train day up to 2025-05-31: 82 of the 2024 days
-  (`benchmarks/t4_moves.py`, `benchmarks/t5_sigma.py`);
-- the impact calibration R-013 (`benchmarks/impact_calibrate.py`) used 2025-01-01..05-31 only;
-- T18 and T20 used FIT only, with January 2025 as history.
+**Selection rule** (`scripts/sim/a1_select_blocks.py`, seed 20261208; output `results/sim/a1_blocks.json`):
+- **Blocks:** 8 consecutive days. Day 1 is history only (it feeds causal σ / V); days 2–8 are evaluation days.
+  Blocks containing a missing day are dropped.
+- **Activity proxy:** the block's mean archive size. It uses only file sizes, no prices and no outcomes.
+- **Sampling:** within each period, blocks are split into activity terciles, and 4 blocks are drawn per tercile.
+  The period's single most active block is always included (stress coverage).
+- **Causal σ / V with one history day:** evaluation day 2 uses 1 prior day, day 3 uses 2, and days 4–8 use 3. This
+  is the frozen T20 definition (up to 3 days within 7). Calibration days mostly had 3; this is disclosed.
 
-**Proposed split (D1, D2):**
+| Period | Window | Blocks available | Tercile cuts (MB / day) | Selected | Downloaded days | Evaluation days | Archive GB |
+|---|---|---|---|---|---|---|---|
+| **V1** (A4) | 2025-08-21..2026-02-28 | 22 | 171.6 / 215.7 | 4 + 4 + 4 + stress block 2026-01-28..02-04 | 104 | **91** | 21.2 |
+| **V2** (reserved for A5) | 2026-03-01..08-31 | 23 | 154.5 / 195.2 | 4 + 4 + 4 (the most active block was already drawn) | 96 | **84** | 17.6 |
+| Untouched | 2026-09-01..12-06 | — | — | — | 0 | — | (20.5 not downloaded) |
 
-| Period | Window | Untouched days | With 3 prior days within 7 days (needed for causal σ / V) | Use |
-|---|---|---|---|---|
-| **V1** | 2024-04-18..09-30 | 104 | **102** (2024-04-22..09-29) | A4: Pillars 2 and 4 |
-| **V2** | 2024-10-01..12-31 | 60 | **60** (2024-10-01..12-30) | **Reserved.** Read once, only in A5, to confirm any fix. Never read in A4. |
+- **Why these sizes:** the power analysis (§10) shows that about 75 evaluation days detect a 25% amplitude error
+  at the 5-minute scale. That is the binding case. V1 has 91 and V2 has 84.
+- **V-2024 (optional, D2):** untouched 2024 train days (102 days, 2024-04-22..09-29, as in v0.1). Reported as a
+  cross-regime robustness check only.
+- **Day inclusion** (timestamps and file presence only): the L2 archive, the trade tape and at least 95% of the
+  expected 100 ms snapshots are present. Days that fail are listed, not replaced.
 
-- **Untouched** means a train day that T4 / T5 did not sample. The split file also lists 49 known gap dates
-  (2024-05-22..2025-07-14), which have no data.
-- V2 lies after V1, so V2's causal inputs may use V1's day-level statistics, never the reverse.
-- **Day inclusion** (from timestamps and file presence only, no outcomes): the day has an L2 file and a trade tape,
-  and at least 95% of the expected 100 ms snapshots. Days that fail are listed, not replaced.
-- **Disclosed differences from the calibration period:** 2024 has a lower BTC price, so one tick is a larger number
-  of bps; depth and volume levels differ. **V1 is an out-of-time test, partly out of regime.** The state
-  multiplier's references (FIT-a) are deliberately not re-centred on V1.
+**What is kept from each ob200 day:**
+- the top 20 levels, at 100 ms, in the env's numeric format (as now);
+- **deep-book summaries:** at 1 s, cumulative depth at 1, 2, 5, 10, 25, 50 and 100 bps from the mid, plus the
+  price span of the 200 levels, per side.
+- The raw archive is deleted after processing.
+- How far 200 levels reach is measured in the pilot; nothing is assumed.
+
+**Liquidations:** CryptoHFTData (free; Bybit futures from 2025-06-28; hourly Parquet; Bybit publishes the
+bankruptcy price, not the execution price). It is used **only as a state descriptor** (liquidation flow before an
+event) and for event selection in P2. It is not a simulator input. Its completeness is not stated by the provider.
 
 ---
 
-## 3. Models in the bake-off (all frozen before any V1 read)
+## 3. Models and the fair-comparison design
 
-| Model | Definition | Parameters | Applies to |
-|---|---|---|---|
-| **E0** | No own impact | — | P2 (predicts 0), P3 |
-| **E2** (controlled baseline) | Integrated square-root law, causal σ_D / V_D | y = 1.396 (T20, FIT-a) | P2, P3 |
-| E2 ×0.5 / ×1.5 | Amplitude brackets | — | Ensemble envelope |
-| E2-taker | Counts taker fills only | — | P3 |
-| **E3** | E2 + bounded state multiplier + transient share 0.14, half-life 60 s | y = 1.330 / 0.900 (IA §6.1) | P2, P3 |
-| **P-weak / P-strong** | E2 + participation charge | a_bps 0.25 / 1.0, ρ_ref 0.1, β 0.5, half-life 20 s, floor 2 BTC | P3 only (see note) |
-| E2-noext | E2 with the forced sweep beyond 20 levels priced at the last visible level | — | P3 sensitivity |
-| **Published square root** | I = Y·σ·√(Q/V) | Y from the literature, transcribed at F1 | P2, P3 |
-| **Almgren et al. (2005) form** | Permanent and temporary components with their published exponents and coefficients | Transcribed at F1 | P2, P3 |
-| **Naive empirical** | The mean realised response by size bucket × horizon | Fitted on the calibration period (F2) | P2, P3 |
+| Model | Definition | Parameters (frozen) |
+|---|---|---|
+| **E0** | No own impact | — |
+| **E2** (controlled baseline) | Integrated square-root law, causal σ_D / V_D | y = 1.396 (T20, FIT-a) |
+| E2 ×0.5 / ×1.5 | Amplitude brackets | — |
+| E2-taker | Counts taker fills only | — |
+| **E3** | E2 + bounded state multiplier + transient share 0.14, half-life 60 s | y = 1.330 / 0.900 (IA §6.1) |
+| **P-weak / P-strong** | E2 + participation charge | a_bps 0.25 / 1.0, ρ_ref 0.1, β 0.5, half-life 20 s, floor 2 BTC |
+| E2-noext | E2 with the sweep beyond the visible book priced at the last visible level | — |
+| **SQ-pub** | Published square-root model, original specification | From F1 |
+| **SQ-cal** | The same functional form, with its free parameters fitted on the calibration period | Fitted at F2 (FIT-a) |
+| **AL-pub** | Almgren et al. (2005), original specification | From F1 |
+| **AL-cal** | The same form, its coefficients fitted on the calibration period (exponents as published, and separately free) | Fitted at F2 |
+| **NE** | Naive empirical: the mean realised response by size bucket × horizon | Fitted at F2 |
 
-**Note on P-weak / P-strong.** The participation term is pure cost accounting: it moves no prices. In Pillar 2,
-which scores price responses, P-weak and P-strong are therefore identical to E2 and are not scored separately.
-They are scored on parent-order **cost** (Pillar 3). The same holds for E2-noext.
+**Decomposition** (reported per bucket, with CIs; nothing is pooled into one score):
+- **Calibration effect** = SQ-cal vs SQ-pub, and AL-cal vs AL-pub: the same structure with Bybit-fitted parameters.
+- **Structure effect** = E2 vs AL-cal, and E2 vs NE, on the same calibration data.
+  - E2 and SQ-cal share the square-root form. Their difference isolates E2's inputs (causal daily σ / V) and its
+    integrated charging.
+- **State-information effect** = E3 vs E2: the same data, plus the state multiplier and the transient.
 
-**"Beating E0 alone proves nothing."** E0's skill is reported, but a claim needs a positive comparison against the
-published square-root model, the Almgren form and the naive empirical baseline (§11).
+**Honest limits of the comparison:**
+- **In Pillar 2 (price responses):** P-weak, P-strong and E2-noext equal E2, because their extra terms are cost
+  accounting and move no price. They are scored on **cost**, in Pillar 3.
+- E2 and SQ-cal differ only in inputs, so a large E2–SQ-cal gap is not expected.
+- **"Beating E0 alone proves nothing"** (§11).
 
 ---
 
 ## 4. Pillar 1: mechanics (hftbacktest cross-check, impact off)
 
-- **Question:** does our matching (book walk, queue position, passive fills from the trade tape, latency, fees)
-  agree with an independent backtester on the same data and the same orders?
-- **Data (D6):** FIT-a days. Nothing is fitted, so V1 is not needed.
-- **Orders:** a fixed, pre-generated set of order sequences, with seeds stated at F2:
-  - market orders of fixed sizes;
-  - passive orders at the touch held for fixed times;
-  - the TWAP and CONST3 schedules.
-  - Latency 0 and 100 ms.
-- **hftbacktest configuration:**
-  - its own queue-position models: a probabilistic queue model, with its risk-averse model as a bracket;
-  - the same fees;
-  - data converted from our 20-level snapshots and tape.
-  - The conversion is part of A2 / A3 and is tested on synthetic data.
-- **Metrics:**
-  - per-order IS difference (bps);
-  - maker-share difference;
-  - fill-time difference;
-  - queue position at fill;
-  - all by order type and size.
-- **Interpretation:** a difference is a finding about **both** simulators. It is investigated, not assumed to be
-  ours.
+- **Deterministic verification on FIT-a (D6):**
+  - book walk, queue position, passive fills from the trade tape, latency, fees;
+  - pre-generated order sets, with seeds fixed at F2: market orders of fixed sizes, passive orders at the touch
+    held for fixed times, TWAP and CONST3 schedules; latency 0 and 100 ms;
+  - hftbacktest uses its own queue models (probabilistic, with the risk-averse model as a bracket), the same fees,
+    and data converted from our snapshots and tape.
+- **Metrics:** per-order IS difference, maker-share difference, fill-time difference, and queue position at fill,
+  by order type and size.
+- **Interpretation:** a difference is a finding about **both** simulators, and is investigated.
+- **Empirical claims** about fill probabilities, liquidity recovery or execution accuracy are **not** made from
+  FIT-a. They need independent data:
+  - P2-C (refill) on V1;
+  - P3 (Hyperliquid) for parent-order execution;
+  - Pillar 4 for published fill and latency evidence.
 
 ---
 
 ## 5. Pillar 2: historical responses (Bybit V1)
 
-**Event definitions** are those of T18 / T20, imported from the same code (`benchmarks/t20_impact_calib.py`,
-`benchmarks/t18_impact_audit.py`, `src/envs/impact_state.py`), so calibration and validation cannot drift apart.
+Event definitions are those of T18 / T20, imported from the same code (`benchmarks/t20_impact_calib.py`,
+`benchmarks/t18_impact_audit.py`, `src/envs/impact_state.py`).
 
-| Study | Unit | Predictor input | Horizons | Role |
-|---|---|---|---|---|
-| **P2-A** (primary) | Non-overlapping 1-min and 5-min buckets; the bucket covers intervals (s0, s0+B] and the state is taken at s0 (s0 ≥ 3000) | Signed net taker flow N, gross volume G | End of bucket | The scale our parent orders live at |
-| P2-B | Burst events: net taker flow in one 100 ms interval | Signed size | Next snapshot, 1 s, 5 s, 60 s, 300 s | Shape and decay |
-| P2-C | Replenishment after bursts: hit-side top-5 depth relative to its pre-event level | — | 0.1, 0.5, 1, 2, 5 s | Validates the 0.3 s depletion half-life |
-| P2-D | State dependence: the P2-A and P2-B responses by state tercile | — | As above | Validates E3's multiplier against E2's flat response |
+| Study | Unit | Horizons | Role |
+|---|---|---|---|
+| **P2-A** (primary) | Non-overlapping 1-min and 5-min buckets; the bucket covers intervals (s0, s0+B], state at s0, s0 ≥ 3000 | End of bucket | The scale of our parent orders |
+| P2-B | Burst events: net taker flow in one 100 ms interval | Next snapshot, 1 s, 5 s, 60 s, 300 s | Shape and decay |
+| P2-C | Hit-side top-5 depth relative to its pre-event level after bursts (empirical refill vs the 0.3 s depletion model) | 0.1, 0.5, 1, 2, 5 s | Liquidity recovery, on independent data |
+| P2-D | P2-A / P2-B by state tercile (E3 vs E2's flat response) | As above | State dependence |
+| P2-E | Deep book from ob200: depth at 1–100 bps vs the env's linear extrapolation from 20 levels | — | Liquidity beyond the visible 20 levels (F-22) |
 
-**Model predictions.**
-- **Response to a flow:** each model's predicted response to that flow, treated as one parent order. It uses
-  causal σ_D / V_D, and for E3 the state at s0 and its transient decay to the horizon. No intercept or drift term
-  is added.
-- **Depletion recovery:** P2-C uses the simulator's depletion model.
+- **Predictions:** each model predicts the response to the flow, treated as one parent order. It uses causal
+  σ_D / V_D, plus the state at s0 and the transient decay for E3. No intercept or drift term is added (§1).
 
 ---
 
-## 6. Pillar 3: real metaorders (Hyperliquid; conditional on A3)
+## 6. Pillar 3: real metaorders (Hyperliquid), a priority
 
-- **If A3 says go,** the protocol below is completed in an amendment **before any metaorder outcome is read**. A3
-  may count metaorders and check coverage. It may not look at costs or price paths.
-- **Reconstruction:** hidden metaorders at the address level, following Barone & Lillo (2026), with their public
-  code. Every reconstruction parameter is fixed in the amendment.
-- **Split:** chronological. The earlier part is used to fit the naive baseline and the σ / V inputs; the later
-  part is **held out** and read once.
-- **Predicted vs realised:**
-  - the cost of each parent order (VWAP vs arrival mid);
-  - the post-execution mid path at fixed horizons.
-  - Every model of §3 is evaluated, including P-weak / P-strong and E2-taker.
-- **Normalised parameters, compared with Bybit:** exponent, amplitude Y, decay. They are estimated with the same
-  code on each venue.
-- **If A3 says no-go:** Part A uses Pillars 1, 2 and 4, and the claim is weakened accordingly (docs/plan.md).
+- **This is the only pillar that scores parent-order impact and execution cost directly,** and the only one where
+  P-weak, P-strong, E2-taker and E2-noext differ from E2. It is a priority.
+- **A3** establishes access, volume, licence and whether address-level reconstruction (Barone & Lillo 2026, public
+  code) and order-level events exist. **A3 may count and check coverage, but may not look at costs or price
+  paths.**
+- **If A3 says go:** an amendment, committed before any outcome is read, fixes:
+  - the reconstruction parameters;
+  - a chronological split (the earlier part fits SQ-cal, AL-cal, NE and the σ / V inputs; the later part is held
+    out and read once);
+  - the cost definition (VWAP vs arrival mid, plus the post-execution path at fixed horizons);
+  - the address × day clustering;
+  - the minimum detectable effects.
+- **Normalised parameters** (exponent, amplitude, decay) are compared with Bybit using the same code.
+- **If A3 says no-go:** Pillars 1, 2 and 4 only, with a weaker claim stated.
 
 ---
 
 ## 7. Pillar 4: published live evidence
 
 - **Values:** each published value is transcribed at F1 with its citation (paper, table or figure, page) and its
-  uncertainty where one is given. **No value is stated in this draft.**
+  stated uncertainty. **No value appears in this draft.**
 - **Comparisons:**
 
 | Source | Our quantity compared |
 |---|---|
-| Talos TWAP statistics | Simulated TWAP maker share on V1 days, by participation bucket matched to Talos's buckets (fixed sizes) |
-| Albers et al. 2025 (Bybit fills and latency) | Simulated passive fill rates and latency sensitivity under matched conditions, where the paper allows matching |
+| Talos TWAP statistics | Simulated TWAP maker share on V1, by participation bucket matched to Talos's buckets (fixed sizes) |
+| Albers et al. 2025 (Bybit fills, latency) | Simulated passive fill rates and latency sensitivity under matched conditions, where the paper allows matching |
 | Donier & Bonart 2015 | The impact exponent estimated on V1 (P2-A) |
 | Zarinelli et al. 2015 | The shape of impact vs participation and duration, and decay (P2-A / P2-B; P3 if available) |
-| External 1% depth (e.g. Kaiko), if a citable source is obtained | Implied depth beyond 20 levels under the sweep extrapolation vs E2-noext (F-22). Otherwise reported as **not validated**. |
+| External 1% depth (e.g. Kaiko), if citable | P2-E deep-book measure and the env's extrapolation (F-22) |
 
-- **Criterion:** "consistent" means inside the published interval. Where none is given, it means the same sign and
-  shape, stated as the weaker check.
-- **Mismatch rule:** differences of venue (single venue, perpetual) and period are listed with every comparison.
+- **"Consistent"** means inside the published interval. Where none is given, it means the same sign and shape,
+  stated as the weaker check.
+- **Venue and period differences** are listed with every comparison.
 
 ---
 
-## 8. Buckets (fixed before any V1 read)
+## 8. Buckets (fixed at F2, from calibration data only)
 
 | Dimension | Buckets |
 |---|---|
 | Size (P2-B) | Size / typical touch: < 0.1, 0.1–0.3, 0.3–1, 1–3, 3–10, > 10 (T18). Also BTC: 0.3–1, 1–3, ≥ 3 (T20). |
-| Size (P2-A) | Quintiles of \|N\| / V_D on the calibration period (cuts at F2) |
-| Participation | P2-A: \|N\| / G (net share of the bucket's volume). P3 and Pillar 4: Q / market volume during execution. Buckets < 1%, 1–5%, 5–10%, 10–30%, > 30%. |
-| Spread | 1 tick vs > 1 tick. 1 tick holds 99.7% of the time (F-03), so > 1 tick is reported only if the minimum n is met. |
-| Volatility | Terciles of `vol60` (bps per √s). FIT-a cuts 0.6461 / 1.2913 (`results/t20_impact_calib.json`). |
-| Depth | Terciles of `depth5m` on FIT-a (cuts at F2) |
+| Size (P2-A) | Quintiles of \|N\| / V_D on FIT-a |
+| Participation | P2-A: \|N\| / G. P3 and Pillar 4: Q / market volume during execution. Buckets < 1%, 1–5%, 5–10%, 10–30%, > 30%. |
+| Spread | 1 tick vs > 1 tick (> 1 tick only if powered) |
+| Volatility | Terciles of `vol60`, FIT-a cuts 0.6461 / 1.2913 bps per √s (`results/t20_impact_calib.json`) |
+| Depth | Terciles of `depth5m` on FIT-a |
 | Horizon | P2-A: 1 min, 5 min. P2-B: next snapshot, 1 s, 5 s, 60 s, 300 s. P2-C: 0.1–5 s. |
 
-Each dimension is reported on its own (marginal tables), plus size × one other dimension. There is no combined
-score.
+Each dimension is reported on its own, plus size × one other dimension. There is no combined score.
 
 ---
 
-## 9. Metrics (per bucket, per model, per target)
+## 9. Metrics
 
-1. **Bias:** mean(realised − predicted), bps.
+**Per bucket × model × target:**
+1. **Bias** = mean(realised − predicted), bps.
 2. **MAE and RMSE** (event level).
 3. **Calibration slope:** the OLS slope of realised on predicted, with an intercept. 1 is ideal.
-4. **Skill vs baseline B:** S = 1 − MSE_model / MSE_B, for each B ∈ {E0, published square root, Almgren form,
-   naive empirical}.
-5. **Bucket-mean error:** predicted vs realised bucket mean.
-6. **Interval coverage:**
-   - **(a) Envelope:** the share of buckets whose realised-mean CI overlaps the ensemble envelope
-     [E2×0.5, E2×1.5] ∪ {E3}.
-   - **(b) Predictive intervals:** the model's mean plus the empirical residual quantiles (10%, 90%) by volatility
-     tercile, from the calibration period (frozen at F2). Coverage of realised events, nominal 80%.
-7. **Validity range:** the buckets in which no weakness (§11) is found and the minimum n is met.
-
-**Pillar 1 metrics:** §4. **Pillar 3:** metrics 1–7 on parent-order cost and the post-execution path.
-
----
-
-## 10. Statistics
-
-- **CIs:** 95% percentile bootstrap, resampling **days** (P3: resampling addresses × days, fixed at the P3
-  amendment), 2,000 resamples, seed fixed at F2.
-- **Minimum n per bucket (proposed):** ≥ 20 days contributing, and ≥ 2,000 events (P2-B) or ≥ 500 buckets
-  (P2-A). P3's minimum is fixed in its amendment. Buckets below the minimum are shown greyed and never
-  claimed.
-- **Multiplicity (D5):** Holm within each pillar × metric family across buckets. Every comparison is reported.
+4. **Skill vs B:** S = 1 − MSE_model / MSE_B, for B ∈ {E0, SQ-pub, SQ-cal, AL-pub, AL-cal, NE}.
+5. **Bucket-mean error.**
+6. **Prediction intervals.** These are defined for deterministic mean models by split-conformal residual
+   quantiles:
+   - The models are fitted on FIT-a.
+   - Their residuals on **FIT-b** (not used for fitting the parameters) give the empirical 10% and 90% quantiles,
+     separately per volatility tercile × size bucket.
+   - The interval is [prediction + q10, prediction + q90], nominal 80%. The quantiles are frozen at F2.
+   - Each model gets intervals built the same way. The ensemble envelope [E2×0.5, E2×1.5] ∪ {E3} is also reported
+     for bucket means.
+7. **Interval quality:** coverage, **mean width**, and the **interval score** of Gneiting & Raftery (2007) for
+   central 80% intervals: width + (2/α)·(distance outside), with α = 0.2.
+   - The interval score is a proper scoring rule, so wide intervals cannot score well just by covering.
+   - It is compared across models with day-clustered CIs.
+8. **Validity range:** the buckets with no weakness (§11) in which the power condition (§10) holds.
 
 ---
 
-## 11. Decision rules (proposed values; D4)
+## 10. Statistics and power
+
+- **CIs:** 95% percentile bootstrap resampling **days** (P3: address × day clusters, fixed in its amendment).
+  2,000 resamples, seed fixed at F2.
+- **Power analysis on calibration data** (`scripts/sim/a1_power.py`, `results/sim/a1_power.json`): FIT, 100 days;
+  E2 residuals; SE from per-day bucket means.
+
+| Scale | Units per day | Days for SE ≤ 0.089 bps (80% power for a 0.25 bps bias), by size quintile 1→5 | High-volatility tercile | Slope SE at 20 / 40 / 60 / 100 days | Days to detect a 25% amplitude error (ΔMSE at 2.8 SE) |
+|---|---|---|---|---|---|
+| 1 min | 1,438 | 12 / 13 / 17 / 26 / 48 | 118 | 0.045 / 0.030 / 0.028 / 0.021 | 17 |
+| 5 min | 286 | 141 / 163 / 264 / 368 / 760 | 2,367 | 0.071 / 0.047 / 0.043 / 0.032 | 75 |
+
+**What this means:**
+1. **A fixed 0.25 bps bias is detectable at 1 minute** in every size quintile with about 50 days. At 5 minutes it
+   is **not detectable** with any feasible number of days, because day-level price noise dominates.
+2. **So the bias rule (§11) is applied with a power condition.** In each bucket the minimum detectable bias
+   MDB = 2.8·SE is reported.
+   - A bucket where MDB exceeds the economic threshold is **inconclusive**.
+   - An inconclusive bucket cannot be declared a weakness or put in the validity range.
+3. **About 75 evaluation days are needed** to detect a 25% amplitude error at 5 minutes, and about 40 to pin the
+   5-minute slope to ±0.1 (SE ≤ 0.051). V1 (91) and V2 (84) meet both.
+
+- **Multiplicity (D5):** Holm within each pillar × metric family across buckets.
+
+---
+
+## 11. Decision rules (D4)
 
 **"Model M predicts better than baseline B" in a bucket:**
-- Holm-adjusted skill S > 0, on **both** targets R-raw and R-ctl in P2, or on the realised cost in P3.
+- Holm-adjusted skill S > 0 on **both** R-raw and R-ctl (P2), or on realised cost (P3).
 
-**The headline claim of docs/plan.md holds for a pillar when the chosen model** (E2, or a candidate named at F2):
-- beats the published square-root model, the Almgren form **and** the naive empirical baseline in the majority of
-  the size buckets that meet the minimum n, with no bucket where it is significantly worse than all three;
-- and its interval coverage (9.6b) lies within ±5 percentage points of nominal.
-- Otherwise the claim is reported as not supported, or restricted to its validity range.
+**Headline claim for a pillar.** The chosen model (E2, or a candidate named at F2):
+- beats SQ-cal, AL-cal **and** NE in the majority of powered size buckets, with no powered bucket where it is
+  significantly worse than all three;
+- and its interval score is no worse than NE's, with coverage within ±5 percentage points of nominal.
+- The comparison with SQ-pub / AL-pub is reported, but it cannot carry the claim alone (§3).
+- Otherwise the claim is not supported, or is restricted to the validity range.
 
-**A weakness** (the only trigger for A5 work) is a bucket meeting the minimum n with any of:
-- (i) |bias| CI excluding 0 **and** |bias| ≥ max(0.25 bps, 25% of the realised bucket mean);
-- (ii) a calibration-slope 95% CI entirely outside [0.8, 1.25];
-- (iii) predictive-interval coverage outside [75%, 85%];
-- (iv) skill vs the naive empirical baseline significantly < 0 after Holm.
+**Weakness (the only trigger for A5).** A powered bucket where **statistical AND economic significance** both
+hold for at least one of the following:
+- **(i) Bias.** The Holm-adjusted CI excludes 0 **AND** |bias| ≥ 0.25 bps **AND** |bias| ≥ 25% of
+  |predicted bucket mean|.
+  - **AND throughout.** The relative condition uses the *predicted* mean, which is never near zero for non-zero
+    flow, rather than the realised mean, which can be near zero or change sign.
+  - Where the predicted mean is small, the 0.25 bps floor is the binding condition. This stops tiny biases from
+    counting as weaknesses.
+- **(ii) Slope.** The 95% CI lies entirely outside [0.8, 1.25] **AND** the implied cost error at the bucket's
+  median size is ≥ 0.25 bps.
+- **(iii) Intervals.** Coverage lies outside [75%, 85%] with its CI excluding 80%, **AND** the interval score is
+  significantly worse than NE's.
+- **(iv) Skill.** Skill vs NE is significantly < 0 after Holm, **AND** the MSE difference corresponds to ≥ 0.25 bps
+  RMSE.
 
 **A5 rule:**
 - a fix is designed on calibration data only;
-- the fixed model and the unfixed one are both scored on **V2**, once;
-- V1 results are never re-run as if they were fresh.
+- the fixed and unfixed models are scored once on **V2**;
+- V1 is never re-run as fresh.
 
-**Pillar 1 materiality (proposed):** |mean per-order IS difference| ≥ 0.10 bps with its CI excluding 0, or a
-maker-share difference ≥ 2 percentage points, gets a mechanism investigation.
+**Pillar 1 materiality:** |mean per-order IS difference| ≥ 0.10 bps with its CI excluding 0, or a maker-share
+difference ≥ 2 percentage points, gets a mechanism investigation.
 
 ---
 
@@ -280,23 +343,24 @@ maker-share difference ≥ 2 percentage points, gets a mechanism investigation.
 
 | Step | What | Data read |
 |---|---|---|
-| **F1** | Transcribe the published parameters and evidence (§3, §7) with citations, into `docs/sim_validation_literature.md` | Papers only |
-| **F2** | On calibration data: bucket cuts, the naive empirical baseline, the pressure-control model, residual quantiles, Pillar 1 order sets and seeds. Written to a frozen JSON; its md5 is recorded in an amendment | Calibration (FIT, Jan 2025 history) |
-| **S** | Smoke run of every pipeline on calibration days only | Calibration |
+| **DL** | Pilot one day, then download and process the selected V1 / V2 days (D7). Only file integrity and timestamps are checked. | V1 / V2 files, without analysis |
+| **F1** | Published specifications, parameters and evidence, with citations (`docs/sim_validation_literature.md`) | Papers |
+| **F2** | On calibration data: bucket cuts, SQ-cal / AL-cal / NE fits, the pressure model, conformal quantiles (FIT-b residuals), Pillar 1 order sets, seeds. Frozen JSON; md5 recorded in an amendment. | FIT (+ Jan 2025) |
+| **S** | Smoke run of every pipeline on calibration days only | FIT |
 | **R** | Independent blind review of the scripts. The reviewers see no results. | — |
 | **C** | Commit the scripts. They assert the day sets (V1 only; V2, tune, val and test refused). | — |
-| **A4** | One run per pillar on its pre-registered data. Every result reported. | V1 (P2, P4); FIT-a (P1); P3 held-out part |
-| **A5** | Only for weaknesses (§11): fix on calibration data; confirm on V2 once | Calibration, then V2 |
+| **A4** | One run per pillar | V1 (P2, P4), FIT-a (P1), P3 held-out part, V-2024 (optional) |
+| **A5** | Only for weaknesses: fix on calibration data; confirm on V2 once | FIT, then V2 |
 
-**Compute** is measured in the smoke run (S) and reported before A4. No estimate is stated here.
+**Compute** is measured in the pilot and in S, and reported before A4.
 
 ---
 
 ## 13. Reported regardless of outcome
 
 - every metric × model × bucket table;
+- inconclusive (underpowered) buckets;
 - negative and null results;
-- buckets below the minimum n (greyed);
 - day-inclusion failures;
 - every deviation from this document.
 
@@ -306,18 +370,18 @@ maker-share difference ≥ 2 percentage points, gets a mechanism investigation.
 
 - An amendment is a dated section appended here, committed **before** reading the data it concerns, with its
   reason.
-- Expected amendments: F1 values, the F2 hash, the Pillar 3 protocol (after A3), and the hftbacktest conversion
-  details.
+- Expected amendments: DL pilot results, F1 values, the F2 hash, the Pillar 3 protocol (after A3), and the
+  hftbacktest conversion.
 - An amendment after a data read is labelled post hoc and cannot support a claim.
 
 ---
 
-## 15. Known limitations (stated now)
+## 15. Known limitations
 
 - There is no live trading (no ground truth for our own fills or our own impact).
-- Bybit history contains no metaorders of ours. P2 scores responses to market flow, which bound causal impact
-  rather than measure it.
-- Only 20 book levels are stored, so liquidity beyond them is validated only through an external reference
-  (§7) or not at all.
-- 2024 vs 2025 regime differences (§2).
+- Pillar 2 scores responses to market flow, which agree or disagree empirically with impact models but do not
+  identify causal impact.
+- The ob200 archive gives 200 levels. Whether they reach 1% from the mid is measured, not assumed.
+- Liquidation completeness is not documented by the provider.
+- The V1 / V2 blocks begin with only 1 history day (§2).
 - Pillar 3 depends on A3.

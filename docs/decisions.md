@@ -81,3 +81,25 @@ recorded in `docs/REVIEW_PLAN.md` and `docs/REVIEW_LOG.md`; the ones Part A depe
 - **Reason:** 2024 is the only data that no impact fitting or analysis has touched. Val, test and tune are off
   limits, and FIT-b is contaminated.
 - **Status:** awaiting the user's decisions D1–D6. Nothing has been run.
+
+## 2026-12-08 · A1 v0.2 after the user's comments (still a draft)
+
+- **User decisions:**
+  - validate forward in time, on post-calibration data;
+  - keep 2024 only as an optional cross-regime check;
+  - keep the fitted parameters frozen;
+  - preserve val, test and tune for the agent project;
+  - compare published models with original **and** recalibrated parameters, and separate the calibration,
+    structure and state-information effects;
+  - require statistical and economic significance for a weakness;
+  - score interval width;
+  - make empirical claims on independent data only;
+  - keep Hyperliquid as a priority;
+  - complete F1 before any experiment.
+- **Proposals in v0.2:**
+  - V1 = 13 eight-day blocks (91 evaluation days) from 2025-08-21..2026-02-28;
+  - V2 = 12 blocks (84 evaluation days) from 2026-03-01..08-31, reserved for A5;
+  - 2026-09-01 onward untouched;
+  - blocks stratified by archive size only, seed 20261208, plus the most active block;
+  - sample sizes from the power analysis (F-26).
+- **Pending:** approval of D1–D7, including the downloads (about 38.8 GB of archives, deleted after processing).
