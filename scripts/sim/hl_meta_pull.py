@@ -13,7 +13,9 @@ Outputs (gitignored data dir): roles.jsonl, vaults.jsonl, subaccounts.jsonl, twa
 usage: hl_meta_pull.py <hl_btc_dir> <out_dir> [limit_addresses] [limit_twap_users]
 """
 import collections
+import http.client
 import json
+import os
 import pathlib
 import sys
 import time
@@ -28,6 +30,7 @@ _hist = collections.deque()
 
 
 def spend(w):
+    w = min(w, BUDGET)                     # a single request heavier than the budget would never be admitted
     while True:
         now = time.time()
         while _hist and now - _hist[0][0] > 60:
@@ -51,7 +54,10 @@ def info(body, weight):
                 time.sleep(min(300, 30 * (k + 1)))
                 continue
             raise
-        except (urllib.error.URLError, TimeoutError, ConnectionError):
+        except (urllib.error.URLError, TimeoutError, ConnectionError, http.client.IncompleteRead,
+                http.client.HTTPException, OSError, ValueError):
+            # truncated or malformed responses are retried too (2026-12-09: an IncompleteRead in vaultDetails
+            # stopped the run at 6,404 / 6,614 roles)
             time.sleep(min(300, 30 * (k + 1)))
     raise RuntimeError(f"gave up on {body.get('type')}")
 
@@ -63,6 +69,22 @@ def done_set(path, key):
             if line.strip():
                 s.add(json.loads(line)[key])
     return s
+
+
+def atomic_write(path, text):
+    tmp = path.with_suffix(path.suffix + ".tmp")
+    tmp.write_text(text)
+    os.replace(tmp, path)
+
+
+def safe_info(out, body, weight):
+    """info() that never stops the run: a persistent failure is logged and returned as None (a sentinel row is
+    written by the caller), so a restart moves past the item."""
+    try:
+        return info(body, weight)
+    except Exception as e:                 # noqa: BLE001 - logged, the item is marked failed
+        log(out, f"FAILED {body.get('type')} {body.get('user') or body.get('vaultAddress')}: {type(e).__name__}")
+        return {"_failed": type(e).__name__}
 
 
 def log(out, msg):
@@ -96,14 +118,27 @@ def main(hl_dir, out_dir, lim_a=None, lim_t=None):
     # phase 1
     roles_p, vaults_p = out / "roles.jsonl", out / "vaults.jsonl"
     done = done_set(roles_p, "address")
+    vdone = done_set(vaults_p, "address")
+    if roles_p.exists():                       # backfill vault details missed by an interrupted run
+        for line in roles_p.read_text().splitlines():
+            rr = json.loads(line)
+            r = rr["role"]
+            if isinstance(r, dict) and r.get("role") == "vault" and rr["address"] not in vdone:
+                v = safe_info(out, {"type": "vaultDetails", "vaultAddress": rr["address"]}, 20)
+                if isinstance(v, dict):
+                    v = {k: x for k, x in v.items() if k not in ("portfolio", "followers")}
+                with open(vaults_p, "a") as f:
+                    f.write(json.dumps({"address": rr["address"], "details": v}) + "\n")
+                vdone.add(rr["address"])
+                log(out, f"vault backfill {rr['address']}")
     for i, a in enumerate(addrs):
         if a in done:
             continue
-        r = info({"type": "userRole", "user": a}, 60)
+        r = safe_info(out, {"type": "userRole", "user": a}, 60)
         with open(roles_p, "a") as f:
             f.write(json.dumps({"address": a, "rank": i, "role": r}) + "\n")
         if isinstance(r, dict) and r.get("role") == "vault":
-            v = info({"type": "vaultDetails", "vaultAddress": a}, 20)
+            v = safe_info(out, {"type": "vaultDetails", "vaultAddress": a}, 20)
             if isinstance(v, dict):
                 v = {k: x for k, x in v.items() if k not in ("portfolio", "followers")}
             with open(vaults_p, "a") as f:
@@ -121,7 +156,9 @@ def main(hl_dir, out_dir, lim_a=None, lim_t=None):
     subs_p = out / "subaccounts.jsonl"
     done = done_set(subs_p, "master")
     for m in sorted(masters - done):
-        s = info({"type": "subAccounts", "user": m}, 20)
+        s = safe_info(out, {"type": "subAccounts", "user": m}, 20)
+        if isinstance(s, dict):            # failed: sentinel row, no subs
+            s = []
         slim = [{"name": x.get("name"), "subAccountUser": x.get("subAccountUser"), "master": x.get("master")}
                 for x in (s or [])]
         with open(subs_p, "a") as f:
@@ -133,9 +170,10 @@ def main(hl_dir, out_dir, lim_a=None, lim_t=None):
         p = out / "twap" / f"{a}.json"
         if p.exists():
             continue
-        h = info({"type": "twapHistory", "user": a}, 20)
-        spend(len(h or []) // 20)
-        p.write_text(json.dumps(h))
+        h = safe_info(out, {"type": "twapHistory", "user": a}, 20)
+        if isinstance(h, list):
+            spend(len(h) // 20)
+        atomic_write(p, json.dumps(h))     # a failed item is stored as {"_failed": ...}; readers skip non-lists
         if i % 100 == 0:
             log(out, f"phase3 {i}/{len(twap_users)}")
     log(out, "phase3 done")

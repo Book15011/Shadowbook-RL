@@ -1,6 +1,7 @@
 # References
 
-Bibliographic details were checked against arXiv and Crossref records on 2026-12-09. The full check notes, the
+Bibliographic details were checked against arXiv and Crossref records on 2026-12-09 (items 14–16 against JSTOR,
+NIST and ProQuest records, the same day). The full check notes, the
 corrections to the list as first given, and the Donier & Bonart answer are in `docs/references_check.md`.
 
 **Methods-only rule.** A paper whose numerical results could steer a decision that is not yet frozen is read as a
@@ -36,7 +37,8 @@ opens the values only after the relevant freeze. Status today:
    491–503. doi:10.1080/14697688.2026.2615106. arXiv:2502.16246 (v2). *Methods-only.*
 8. **Zarinelli, E., Treccani, M., Farmer, J. D., & Lillo, F. (2015).** Beyond the square root: Evidence for
    logarithmic dependence of market impact on size and participation rate. *Market Microstructure and Liquidity*,
-   1(2), 1550004. doi:10.1142/S2382626615500045. arXiv:1412.2152.
+   1(2), 1550004. doi:10.1142/S2382626615500045. arXiv:1412.2152. Also used for the joint size × participation
+   comparison of Hyperliquid metaorders with the simulator's regime (Amendment 5, 5.28).
 
 ## Market impact: models
 
@@ -56,18 +58,27 @@ opens the values only after the relevant freeze. Status today:
 
 ## Evaluation and causal inference
 
-14. **Gneiting, T., & Raftery, A. E. (2007).** Strictly proper scoring rules, prediction, and estimation. *Journal
+14. **Holm, S. (1979).** A simple sequentially rejective multiple test procedure. *Scandinavian Journal of
+    Statistics*, 6(2), 65–70. JSTOR 4615733. Used for the two secondary Pillar 3 tests (Amendment 5, 5.9).
+15. **NIST/SEMATECH.** *e-Handbook of Statistical Methods*, §4.1.4.3 "Weighted Least Squares Regression".
+    https://www.itl.nist.gov/div898/handbook/pmd/section1/pmd143.htm (accessed 2026-12-09). Used to justify the
+    noise-weighted loss (Amendment 5, 5.9). Cited with the access date, since the online handbook has no single
+    publication year.
+16. **Perold, A. F. (1988).** The implementation shortfall: Paper versus reality. *The Journal of Portfolio
+    Management*, 14(3), 4–9 (Spring 1988). Used for TWAP cost against intended size (Amendment 5, 5.5 and 5.27).
+    The volume and issue were checked against the ProQuest record; the page range and DOI were not verified.
+17. **Gneiting, T., & Raftery, A. E. (2007).** Strictly proper scoring rules, prediction, and estimation. *Journal
     of the American Statistical Association*, 102(477), 359–378. doi:10.1198/016214506000001437.
-15. **Bojinov, I., & Shephard, N. (2019).** Time series experiments and causal estimands: Exact randomization tests
+18. **Bojinov, I., & Shephard, N. (2019).** Time series experiments and causal estimands: Exact randomization tests
     and trading. *Journal of the American Statistical Association*, 114(528), 1665–1682.
     doi:10.1080/01621459.2018.1527225. arXiv:1706.07840.
 
 ## Future work (not in the current scope)
 
-16. **Huang, W., Lehalle, C.-A., & Rosenbaum, M. (2015).** Simulating and analyzing order book data: The
+19. **Huang, W., Lehalle, C.-A., & Rosenbaum, M. (2015).** Simulating and analyzing order book data: The
     queue-reactive model. *Journal of the American Statistical Association*, 110(509), 107–122.
     doi:10.1080/01621459.2014.982278. arXiv:1312.0563.
-17. **Bacry, E., Mastromatteo, I., & Muzy, J.-F. (2015).** Hawkes processes in finance. *Market Microstructure and
+20. **Bacry, E., Mastromatteo, I., & Muzy, J.-F. (2015).** Hawkes processes in finance. *Market Microstructure and
     Liquidity*, 1(1), 1550005. doi:10.1142/S2382626615500057. arXiv:1502.04592.
 
 ## What the Donier papers say about long-term relaxation (checked against arXiv v3 / v4)

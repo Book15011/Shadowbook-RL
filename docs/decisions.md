@@ -288,3 +288,79 @@ Jun–Aug is listed here:
 - Power analysis: `scripts/sim/p3_calib.py` -> `results/sim/p3_power.json` (Apr-May only; rules in the script before the run). P-1 powered; P-2/P-3 and 2-h decay not powered in any option; rule picks Option A. Noise-weighted loss proposed as primary.
 - References verified (`docs/references.md`, `docs/references_check.md`). Tokyo shuffle paper transcribed methods-only (`docs/tse_shuffle_methods.md`); its values file `results/sim/tse_shuffle_values.json` is unread by the main session.
 - Amendment 5 remains a DRAFT (`docs/p3_amendment_draft.md`) awaiting user review; nothing from Jun-Aug computed.
+
+### 2026-12-09 (evening) — the user's Pillar 3 decisions; amendment v3 (not frozen)
+
+- **Decisions (user):**
+  - the HL April–May state reference for the primary tests (the Bybit reference only in V0);
+  - P-1 is the sole primary test at full α; P-2 / P-3 are secondary with Holm over the two (Holm 1979),
+    pre-registered as underpowered;
+  - the noise-weighted loss is primary, as a calibration-stage amendment (NIST/SEMATECH WLS), with a variance floor
+    fixed on April–May (the 5% quantile of b), weights identical across models, the Kish n_eff reported, and
+    unweighted MAE / RMSE / bias also reported;
+  - the last trade stays the arrival price; the threshold breach is deviation D-1; a frozen bias-corrected last
+    trade (2 × 2 groups) is a sensitivity;
+  - the amplitude discrepancy is diagnosed (taker share, pre-start drift, TWAPs against intended size; Perold 1988)
+    before any recalibration;
+  - representativeness against the Bybit benchmark on joint distributions (Zarinelli et al. 2015), with an
+    institutional-regime stratum fixed before the holdout;
+  - decay claims at 5–30 min only; 2 h with its power; 1 day dropped;
+  - Option A is conditional on the final power analysis; the pre-set rule is applied mechanically;
+  - the identity shuffle, Almgren comparisons and P-weak / P-strong are retained;
+  - freeze conditions: amendment 5.31.
+- **Done for these** (calibration data only; nothing from June onward was read):
+  - `scripts/sim/hl_arrival_bias.py`: the 2 × 2 groups and the frozen corrections (`results/sim/hl_arrival_bias.json`).
+  - `scripts/sim/p3_calib.py` v2: the testing structure, floored weights, Kish n_eff, unweighted metrics, exclusion
+    sensitivities, amplitude diagnostics, the TWAP-intent shortfall, the institutional stratum and its power.
+  - `scripts/sim/p3_bybit_benchmark.py`: the benchmark regime from the F2 FIT-a extracts.
+  - The Donier & Bonart decay wording was softened in `docs/sim_validation_literature.md` (no frozen value changes),
+    and in the amendment. Holm (1979), NIST/SEMATECH WLS and Perold (1988) were added to `docs/references.md`.
+- **One addition beyond the user's text:** the slow-decay trigger (5.18, 5.25) moves from 2 h / 1 day to 5 / 30 min,
+  to follow the new claim horizons. A proposed amplitude MMI of 0.25 decides whether the institutional stratum is
+  powered for amplitude (5.28). Both are for the user to confirm.
+- **Metadata pull:** it stopped at 18:23 on an `http.client.IncompleteRead` (6,404 / 6,614 roles). The retry now
+  also catches truncated or malformed responses, and a restart backfills vault details missed by an interrupted
+  run. Resumed at 19:36.
+
+### 2026-12-09 (night) — independent review of the Pillar 3 code (before the final calibration run)
+
+- **Reviewer:** a fresh agent, Apr–May only, sealed files not opened. It ran `p3_calib.py` on the complete mapping.
+- **No result-changing bug.** Verified: weights, cross-fit, the two-way bootstrap, the A + B / K scaling, the z
+  constants, the taker-share key, causality and data bounds, the holdout rule, Perold IS, the D2-bc inversion, and
+  the comparability of the benchmark participation.
+- **Fixed:**
+  - TWAPs: `stopped` is now incomplete / failed; triggered TWAPs and first fills > 60 s after the announcement are
+    excluded and counted; only records announced in April–May are read; unreadable or non-list files are counted;
+    the TWAP section reports nothing until the `twapHistory` pull is complete.
+  - Inputs (including the Bybit benchmark and the metadata files) are hashed at the start of the run; the run
+    asserts that the mapping is complete.
+  - Coordinated accounts (exact shared starts and ends across masters) are merged into one bootstrap cluster.
+  - The new-structure check's August leg uses P-1 at α and P-2 / P-3 at Holm's α/2.
+  - `hl_arrival_bias.py`: the pre-set rule now runs over the pre-set groups only. The frozen D2-bc corrections are
+    computed in `p3_calib.py` on the analysis populations (master level, exclusions applied), with the pooled mean
+    as the fallback when the 60-s flow is zero.
+  - `hl_meta_pull.py`: a persistent failure is logged and stored as a sentinel instead of stopping the run;
+    atomic writes; the weight budget is clamped.
+  - Coverage is reported by two-sided volume too.
+- **Open for the user:** the noise-weighted loss is sensitive to price jumps that b does not model (about 1% of
+  metaorders carry half of Σ w y²; one master moves P-2's calibration mean from about −0.02 to −0.10). The
+  amendment (5.9) gives the options: keep the squared loss with influence diagnostics, or a Huber loss on the
+  standardised residual with c frozen on April–May. Its calibration power is in `p3_power.json`.
+
+### 2026-12-09 (night) — final power analysis (complete mapping); Option A; confirmation data download
+
+- **Mapping complete:** 6,614 roles plus 1,381 sub-accounts from the expansion; 91.7% of taker volume, 95.0% of
+  two-sided volume (target ≥ 90% met; no deviation D-7).
+- **Final power analysis** (`p3_calib.py` after the review fixes; Apr–May only): P-1 powered (MDE 0.017 for
+  June–August against MMI 0.035); P-2 / P-3 not (0.31 at Holm's α/2); 2-h decay not (0.57). **The pre-set rule,
+  applied mechanically, selects Option A.** The new-structure check also gives A. A does not depend on the open
+  loss decision: under the Huber variant P-2 / P-3 MDE is 0.24, and the decay criterion fails under any loss.
+- **Download (authorised by the user's rule: "only if the rule selects A"):** Hyperliquid BTC fills and books for
+  2025-12-15..2026-03-31 (107 days, about 2.5 GB kept), with the same script as April–August, into
+  `data/hl_btc_confirm/`. The fetch log records counts only. Nothing in it is read before an A5 candidate is
+  confirmed.
+- **Institutional stratum:** amplitude MDE 0.52 for June–August, above the proposed 0.25. Under that MMI,
+  Pillar 3 cannot validate the amplitude for the simulator's regime; P-1 is powered inside the stratum.
+- The TWAP-intent rows (5.27) and TWAP D2-bc corrections wait for the `twapHistory` pull to finish. The final
+  `results/sim/p3_power.json` is written then. Up to the TWAP section the run is deterministic and reproduces the
+  values above.

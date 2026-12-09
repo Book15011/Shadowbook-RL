@@ -64,3 +64,27 @@ Rule: explain each strategy's or agent's behaviour before building the next one.
 - No illustrative or invented numbers in any document.
 - Claim "more consistent with independent evidence," never "correct."
 - Exogenous drift must never be counted as our own impact; never replay an observed response and add predicted impact on top of it.
+
+## Pillar 3 updates (the user's decisions, 2026-12-09; details in `docs/p3_amendment_draft.md`)
+
+- **Testing:** P-1 (E3 vs SQ-cal) is the sole primary confirmatory test, at full α. P-2 (E3 vs NE) and P-3 (E2 vs
+  NE) are secondary, with Holm over the two. They are pre-registered as expected to be underpowered;
+  non-significance does not mean equivalence.
+- **Loss:** noise-weighted, (y − ŷ)² / max(b, b_floor), with the floor fixed on April–May. Unweighted MAE, RMSE
+  and bias are also reported.
+- **Arrival price:** the last trade stays primary. The threshold breach is a logged deviation. A frozen,
+  bias-corrected last trade is a sensitivity.
+- **Amplitude discrepancy:** before any recalibration, diagnose it by taker share, by pre-start drift, and with
+  TWAPs against intended size (all populations; Perold 1988).
+- **Representativeness:** compare with the Bybit benchmark on joint distributions (Zarinelli et al. 2015). Fix an
+  institutional-regime stratum before the holdout and compute power inside it. If it is underpowered, state that
+  Pillar 3 cannot validate amplitude for our regime.
+- **Decay:** claims at 5–30 min only; 2 h reported with its power; 1 day dropped. Long-run permanence stays
+  bracketed in the simulator ensemble, not validated.
+- **Holdout:** Option A stays conditional on the final power analysis after the account mapping; the pre-set rule
+  is applied mechanically. Dec 2025–Mar 2026 is downloaded only if it selects A.
+- **Retained:** the identity shuffle (April–May only), the Almgren comparisons, and P-weak / P-strong.
+- **Scope:** no generative simulator and no RL-based market participants.
+- **Freeze:** after the full mapping (≥ 90% of taker volume), the power rerun, the market-maker sensitivity runs,
+  and the user's review of the final amendment. Then it is committed and pushed before any June–August outcome is
+  computed.

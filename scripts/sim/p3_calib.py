@@ -49,11 +49,21 @@ Power (rules written before the run):
       (ii) the August (K = 1) MDE <= MMI_cost (alpha 0.05) and the 2-h retention MDE <= 0.15 (alpha 0.05).
     Otherwise Option A. If A also misses the targets, it is still chosen as the higher-power option, and the MDEs
     are reported.
-usage: p3_calib.py <hl_btc_dir> <hl_meta_dir> <repo_root> <out_json> <table_npz>
+v2 additions (user decisions 2026-12-09, before the final run): P-1 is the sole primary test (full alpha); P-2 /
+P-3 secondary with Holm over two; weights w = 1 / max(b, b_floor) with b_floor the 5% quantile of b on April-May;
+Kish effective n; unweighted MAE / RMSE / bias; exclusion sensitivity samples; amplitude by taker share and
+pre-start drift; representativeness vs the Bybit benchmark and an institutional-regime stratum with its own power;
+TWAPs with intent: Perold implementation shortfall against the intended size (completed, incomplete / failed and
+missing-intent populations; opportunity cost on the unfilled part at the planned end).
+The A/B rule above is applied mechanically; its check under the new testing structure is reported alongside.
+usage: p3_calib.py <hl_btc_dir> <hl_meta_dir> <repo_root> <out_json> <table_npz> <bybit_benchmark_npz>
 """
+import collections
+import glob
 import hashlib
 import json
 import math
+import os
 import sys
 import time
 from datetime import datetime, timezone
@@ -72,7 +82,9 @@ H = (10, 300, 1800, 7200, 86400)
 PRE = (300, 1800, 3600)
 PART = {"P-weak": 0.25, "P-strong": 1.0}
 RHO_REF, BETA, HL_P, FLOOR = 0.1, 0.5, 20.0, 2.0
-Z = {"a05": 1.959964, "aH": 2.393980, "p80": 0.841621}     # two-sided 0.05, two-sided 0.05/3, 80% power
+Z = {"a05": 1.959964, "aH2": 2.241403, "aH": 2.393980, "p80": 0.841621}  # 2-sided 0.05, 0.05/2, 0.05/3; 80%
+AMP_MMI = 0.25                          # proposed: smallest amplitude deviation (E2 amplitude units) worth detecting
+B_FLOOR_Q = 0.05                        # variance floor: the 5% quantile of b on the April-May primary sample
 GLX, GLW = np.polynomial.legendre.leggauss(8)
 
 
@@ -81,12 +93,29 @@ def md5(p):
         return hashlib.md5(fh.read()).hexdigest()
 
 
+def kish(w):
+    w = np.asarray(w, dtype=float)
+    return float(w.sum() ** 2 / np.sum(w ** 2)) if len(w) else 0.0
+
+
 def gsum(x, st):
     return np.add.reduceat(x, st) if len(st) else np.zeros(0)
 
 
-def main(d, meta, root, outp, tabp):
+def main(d, meta, root, outp, tabp, benchp):
     t_start = time.time()
+    inputs_md5 = {q: md5(f"{root}/{q}") for q in ("results/sim/f2_frozen.json", "results/sim/f1_values.json",
+                                                   "src/envs/impact_state.py", "src/envs/market_impact.py",
+                                                   "scripts/sim/p3_calib.py")}
+    inputs_md5["bybit_benchmark_npz"] = md5(benchp)
+    for q in ("roles.jsonl", "subaccounts.jsonl", "vaults.jsonl"):
+        inputs_md5[f"hl_meta/{q}"] = md5(f"{meta}/{q}") if os.path.exists(f"{meta}/{q}") else None
+    hh = hashlib.md5()
+    for q in sorted(glob.glob(f"{meta}/twap/*.json")):
+        hh.update(os.path.basename(q).encode())
+        with open(q, "rb") as fh:
+            hh.update(fh.read())
+    inputs_md5["hl_meta/twap_dir"] = hh.hexdigest()
     sys.path.insert(0, root)
     from src.envs import impact_state as IS
     from src.envs.market_impact import day_sigma
@@ -114,6 +143,7 @@ def main(d, meta, root, outp, tabp):
     BK = con.execute(f"""SELECT epoch_ms(time) t, (bids[1].px + asks[1].px) / 2 mid, asks[1].px - bids[1].px spr,
         (list_sum(list_transform(bids, x -> x.sz)) + list_sum(list_transform(asks, x -> x.sz))) / 2 dep
         FROM read_parquet('{B}') ORDER BY t""").fetchnumpy()
+    MF = con.execute("SELECT t, aid, sz FROM f JOIN ad USING (address) WHERE NOT crossed").fetchnumpy()
     con.close()
     bt = BK["t"].astype(np.int64)
     assert bt.min() >= S0 and bt.max() < CAL_END
@@ -135,18 +165,39 @@ def main(d, meta, root, outp, tabp):
         role[r["address"]] = ro.get("role")
         if ro.get("role") == "subAccount":
             master_of[r["address"]] = ro["data"]["master"]
+    # expansion (5.4): every sub-account listed by subAccounts for a master found above, including addresses that
+    # were not in the userRole list
+    n_exp = 0
+    if os.path.exists(f"{meta}/subaccounts.jsonl"):
+        for line in open(f"{meta}/subaccounts.jsonl"):
+            r = json.loads(line)
+            for x in r.get("subs") or []:
+                u = (x or {}).get("subAccountUser")
+                if u and u not in master_of:
+                    master_of[u] = r["master"]
+                    n_exp += 1
     mstr = np.array([master_of.get(a, a) for a in addr], dtype=object)
+    plog = f"{meta}/progress.log"
+    plog_s = open(plog).read() if os.path.exists(plog) else ""
+    pull_done = "phase2 done" in plog_s           # roles + sub-account expansion complete (the mapping)
+    twap_done = "phase3 done" in plog_s           # twapHistory complete
     mnames, a2m = np.unique(mstr, return_inverse=True)
-    known = np.array([a in role for a in addr])
+    known = np.array([(a in role) or (a in master_of) for a in addr])
     is_vault_m = np.zeros(len(mnames), bool)
     for i, a in enumerate(addr):
         if role.get(a) == "vault" or role.get(mstr[i]) == "vault":
             is_vault_m[a2m[i]] = True
     vol_a = np.bincount(aid, sz, minlength=len(addr))
+    vol2 = np.bincount(MK["aid"].astype(np.int64), MK["mk"].astype(float) + MK["tk"].astype(float),
+                       minlength=len(addr))
+    assert pull_done or os.environ.get("P3_ALLOW_PARTIAL") == "1", "account mapping incomplete (5.31)"
     out["mapping"] = {"roles_fetched": len(role), "addresses_in_btc_apr_may": int(len(addr)),
                       "taker_volume_share_with_role": round(float(vol_a[known].sum() / vol_a.sum()), 4),
+                      "two_sided_volume_share_with_role": round(float(vol2[known].sum() / vol2.sum()), 4),
                       "subaccounts_mapped": int(sum(1 for a in addr if a in master_of)),
-                      "vault_masters": int(is_vault_m.sum()), "note": "metadata pull still running: provisional"}
+                      "vault_masters": int(is_vault_m.sum()), "subaccounts_added_by_expansion": n_exp,
+                      "mapping_complete": pull_done, "twap_history_complete": twap_done,
+                      "note": "final" if pull_done else "metadata pull still running: provisional"}
     mas = a2m[aid]
 
     # ---- market-making masters (calibration only)
@@ -409,6 +460,16 @@ def main(d, meta, root, outp, tabp):
     others = csmo[np.searchsorted(tmo, t1, "right")] - csmo[np.searchsorted(tmo, t0, "left")] - eps * Q
     omega = eps * others / np.maximum(vexec, 1e-12)
     e3_lvl = {h: kk * m_hl * (lvl_P + lvl_T * fe ** h) for h in H}
+    # the master's maker volume during [t0, t_end] -> the metaorder's taker share
+    mkey = a2m[MF["aid"].astype(np.int64)].astype(np.int64) * (1 << 41) + MF["t"].astype(np.int64)
+    om = np.argsort(mkey, kind="stable")
+    mkey = mkey[om]
+    mcs = np.r_[0.0, np.cumsum(MF["sz"].astype(float)[om])]
+    k1 = np.searchsorted(mkey, gm.astype(np.int64) * (1 << 41) + t1, "right")
+    k0 = np.searchsorted(mkey, gm.astype(np.int64) * (1 << 41) + t0, "left")
+    maker_in = mcs[k1] - mcs[k0]
+    taker_share = Q / (Q + maker_in)
+    del MF, mkey, mcs
 
     # ---- sample definition
     keep = valid & ok_p0 & (gday > days[0]) & (~is_vault_m[gm]) & (~is_mm[gm]) & (~near_pause) & np.isfinite(sig)
@@ -421,6 +482,42 @@ def main(d, meta, root, outp, tabp):
                      "final_with_p0": int(keep.sum()), "masters": int(len(np.unique(gm[keep]))),
                      "liquidation_or_vault_fills_removed": int((liq | ncv).sum())}
     K_ = np.nonzero(keep)[0]
+    # coordinated accounts: masters sharing an exact (t0, t1) with another master at least twice are one
+    # bootstrap cluster (union-find); exclusions stay at master level
+    par = {}
+
+    def root_(x):
+        while par.get(x, x) != x:
+            par[x] = par.get(par[x], par[x])
+            x = par[x]
+        return x
+    oo = K_[np.lexsort((t1[K_], t0[K_]))]
+    brk = np.r_[True, (t0[oo][1:] != t0[oo][:-1]) | (t1[oo][1:] != t1[oo][:-1])]
+    gst = np.nonzero(brk)[0]
+    gen = np.r_[gst[1:], len(oo)]
+    pc = collections.Counter()
+    n_shared_groups, n_shared_mo = 0, 0
+    for a_, c_ in zip(gst, gen):
+        ms = np.unique(gm[oo[a_:c_]])
+        if len(ms) > 1:
+            n_shared_groups += 1
+            n_shared_mo += c_ - a_
+            for i_ in range(len(ms)):
+                for j_ in range(i_ + 1, len(ms)):
+                    pc[(int(ms[i_]), int(ms[j_]))] += 1
+    for (ma, mb), cnt in pc.items():
+        if cnt >= 2:
+            ra, rb = root_(ma), root_(mb)
+            if ra != rb:
+                par[max(ra, rb)] = min(ra, rb)
+    gcl = np.array([root_(int(m)) for m in gm], dtype=np.int64)
+    out["clusters"] = {"rule": "masters sharing an exact (t0, t1) with another master >= 2 times form one cluster",
+                       "metaorders_in_shared_exact_groups": int(n_shared_mo), "shared_exact_groups": int(n_shared_groups),
+                       "masters_primary": int(len(np.unique(gm[K_]))), "clusters_primary": int(len(np.unique(gcl[K_])))}
+    ucl, ccl = np.unique(gcl[K_], return_counts=True)
+    big_cl = ucl[np.argsort(-ccl)[:3]]
+    out["clusters"]["largest3"] = [{"metaorders": int(np.sum(gcl[K_] == c)), "masters": int(len(np.unique(gm[K_][gcl[K_] == c])))}
+                                   for c in big_cl]
     month = np.where(t0 < int(datetime(2026, 5, 1, tzinfo=timezone.utc).timestamp() * 1000), 4, 5)
     qd = lambda x: [round(float(v), 4) for v in np.nanpercentile(x[K_], [10, 50, 90])]
     out["descriptive_p10_p50_p90"] = {
@@ -436,77 +533,260 @@ def main(d, meta, root, outp, tabp):
                               "mean_E2_over_b_weighted": round(float(np.sum(pred["E2"][K_] / b[K_]) /
                                                                      np.sum(1 / b[K_])), 4)}
 
-    # ---- power: cross-fit losses
+    # ---- D2-bc corrections c_g on the primary sample (master level, exclusions applied; review finding 7)
+    csf = np.r_[0.0, np.cumsum(ss * sz)]
+
+    def arr_groups(tstart, eps_):
+        """Mean signed D2 error vs the book mid at the last snapshot <= 10 s before each start, by last-trade
+        aggressor x 60-s net taker flow (both relative to the side); fallback for flow == 0: the pooled mean."""
+        jb_ = np.searchsorted(bt, tstart, "left") - 1
+        ok_ = (jb_ >= 0) & ((tstart - bt[np.maximum(jb_, 0)]) <= 10000)
+        Tb, bm_, ee = bt[jb_[ok_]], bmid[jb_[ok_]], eps_[ok_]
+        it_ = np.searchsorted(tt, Tb, "left") - 1
+        ok2 = (it_ >= 0) & ((Tb - tt[np.maximum(it_, 0)]) <= 10000)
+        Tb, bm_, ee, it_ = Tb[ok2], bm_[ok2], ee[ok2], it_[ok2]
+        err = ee * (px[it_] / bm_ - 1) * 1e4
+        agg = ss[it_] * ee
+        fl = np.sign(csf[np.searchsorted(tt, Tb, "left")] - csf[np.searchsorted(tt, Tb - 60000, "left")]) * ee
+        dd = Tb // 86400000
+
+        def st(m):
+            if m.sum() < 2:
+                return {"n": int(m.sum())}
+            u = np.unique(dd[m])
+            dm = np.array([err[m][dd[m] == k].mean() for k in u])
+            return {"n": int(m.sum()), "c_bps": float(err[m].mean()),
+                    "se_day": float(dm.std(ddof=1) / np.sqrt(len(u))) if len(u) > 1 else None}
+        res = {"pooled_fallback": st(np.ones(len(err), bool)), "share_flow_zero": float(np.mean(fl == 0))
+               if len(fl) else None}
+        for la, lm in (("with", agg > 0), ("against", agg < 0)):
+            for fa, fm in (("with", fl > 0), ("against", fl < 0)):
+                res[f"lt_{la}_flow_{fa}"] = st(lm & fm)
+        return res
+    out["arrival_D2bc_primary"] = arr_groups(t0[K_], eps[K_])
+
+    # ---- power: cross-fit losses. Testing structure (user, 2026-12-09): P-1 is the sole primary test at full
+    #      alpha; P-2 / P-3 are secondary with Holm over the two. Weights: w = 1 / max(b, b_floor), identical for
+    #      every model; b_floor fixed here on April-May.
     rng = np.random.default_rng(SEED)
-    yk, bk_, mk_m, dk = y[K_], b[K_], gm[K_], gday[K_]
-    mo = month[K_]
-    xq = (Q / V)[K_]
-    shapes = {k: pred[k][K_] for k in ("E2", "E3", "AL-pub", "P-weak", "P-strong", "SQ-pub", "E3-bybitref")}
-
-    def fold(tr_, te_, w):
-        pr = {"E0": np.zeros(te_.sum())}
-        for k, x in shapes.items():
-            a = np.sum(w[tr_] * x[tr_] * yk[tr_]) / np.sum(w[tr_] * x[tr_] ** 2)
-            pr[k] = a * x[te_]
-        cuts = np.quantile(xq[tr_], [0.2, 0.4, 0.6, 0.8])
-        btr, bte = np.searchsorted(cuts, xq[tr_], "right"), np.searchsorted(cuts, xq[te_], "right")
-        means = np.array([np.sum(w[tr_][btr == k] * yk[tr_][btr == k]) / np.sum(w[tr_][btr == k]) for k in range(5)])
-        pr["NE"] = means[bte]
-        pr["SQ-cal"] = pr["E2"]
-        return pr
-
+    mo_all = month
+    b_floor = float(np.quantile(b[K_], B_FLOOR_Q))
+    wN = 1.0 / np.maximum(b, b_floor)
+    out["weights"] = {"rule": f"w = 1 / max(b, b_floor); b_floor = the {B_FLOOR_Q} quantile of b on the April-May "
+                              "primary sample; the same weights for every model",
+                      "b_floor_bps2": b_floor, "share_of_sample_at_floor": float(np.mean(b[K_] <= b_floor)),
+                      "kish_n_eff_primary": kish(wN[K_]), "n_primary": int(len(K_)),
+                      "kish_n_eff_unfloored": kish(1.0 / b[K_])}
     comps = {"P-1 E3 vs SQ-cal": ("SQ-cal", "E3"), "P-2 E3 vs NE": ("NE", "E3"), "P-3 E2 vs NE": ("NE", "E2"),
              "E2 vs E0 (MMI reference)": ("E0", "E2"), "E3 vs AL-pub(amp)": ("AL-pub", "E3"),
-             "P-weak vs E2": ("E2", "P-weak"), "P-strong vs E2": ("E2", "P-strong")}
-    res_p = {}
-    for lname, wfun in (("noise_weighted", lambda: 1.0 / bk_), ("unweighted_bps2", lambda: np.ones(len(K_)))):
-        w = wfun()
-        Dm = np.zeros((len(K_), len(comps)))
-        Lsum = {}
+             "P-weak vs E2": ("E2", "P-weak"), "P-strong vs E2": ("E2", "P-strong"),
+             "P-weak vs AL-pub(amp)": ("AL-pub", "P-weak"), "P-strong vs AL-pub(amp)": ("AL-pub", "P-strong")}
+    SH = ("E2", "E3", "AL-pub", "P-weak", "P-strong", "SQ-pub", "E3-bybitref")
+
+    def power_cost(sel, weighted=True, R=2000, huber_c=None):
+        idx = np.nonzero(sel)[0]
+        yk, mk_m, dk, mo = y[idx], gcl[idx], gday[idx], mo_all[idx]
+        xq = (Q / V)[idx]
+        w = wN[idx] if weighted else np.ones(len(idx))
+        shapes = {k: pred[k][idx] for k in SH}
+        Dm = np.zeros((len(idx), len(comps)))
+        Lsum, res_ = {}, {}
+        amps = {}
         for a_, b_ in ((4, 5), (5, 4)):
             tr_, te_ = mo == a_, mo == b_
-            pr = fold(tr_, te_, w)
-            Lf = {k: (yk[te_] - v) ** 2 * (w[te_] if lname == "noise_weighted" else 1.0) for k, v in pr.items()}
+            pr = {"E0": np.zeros(te_.sum())}
+            for k, x in shapes.items():
+                a = np.sum(w[tr_] * x[tr_] * yk[tr_]) / np.sum(w[tr_] * x[tr_] ** 2)
+                amps.setdefault(k, []).append(float(a))
+                pr[k] = a * x[te_]
+            cuts = np.quantile(xq[tr_], [0.2, 0.4, 0.6, 0.8])
+            btr, bte = np.searchsorted(cuts, xq[tr_], "right"), np.searchsorted(cuts, xq[te_], "right")
+            means = np.array([np.sum(w[tr_][btr == k] * yk[tr_][btr == k]) / np.sum(w[tr_][btr == k])
+                              for k in range(5)])
+            pr["NE"] = means[bte]
+            pr["SQ-cal"] = pr["E2"]
+            if huber_c is None:
+                Lf = {k: (yk[te_] - v) ** 2 * w[te_] for k, v in pr.items()}
+            else:                                   # Huber loss on the standardised residual u = (y - yhat) sqrt(w)
+                Lf = {}
+                for k, v in pr.items():
+                    u_ = np.abs(yk[te_] - v) * np.sqrt(w[te_])
+                    Lf[k] = np.where(u_ <= huber_c, u_ ** 2, 2 * huber_c * u_ - huber_c ** 2)
             for j, (cn, (bb, mm)) in enumerate(comps.items()):
                 Dm[te_, j] = Lf[bb] - Lf[mm]
             for k, v in Lf.items():
                 Lsum[k] = Lsum.get(k, 0.0) + float(v.sum())
-        ug, gi_ = np.unique(mk_m, return_inverse=True)
-        ud, di_ = np.unique(dk, return_inverse=True)
+            for k, v in pr.items():
+                res_.setdefault(k, np.zeros(len(idx)))[te_] = yk[te_] - v
+        gi_ = np.unique(mk_m, return_inverse=True)[1]
+        di_ = np.unique(dk, return_inverse=True)[1]
 
-        def boot(sel, R=2000):
-            g_, d_ = gi_[sel], di_[sel]
-            ugs, gg = np.unique(g_, return_inverse=True)
-            uds, dd = np.unique(d_, return_inverse=True)
-            Dsel = Dm[sel]
+        def boot(sub):
+            gg = np.unique(gi_[sub], return_inverse=True)[1]
+            dd = np.unique(di_[sub], return_inverse=True)[1]
+            ng_, nd_ = gg.max() + 1, dd.max() + 1
+            Dsel = Dm[sub]
             reps = np.empty((R, Dm.shape[1]))
             for r in range(R):
-                cg = np.bincount(rng.integers(0, len(ugs), len(ugs)), minlength=len(ugs))
-                cd = np.bincount(rng.integers(0, len(uds), len(uds)), minlength=len(uds))
+                cg = np.bincount(rng.integers(0, ng_, ng_), minlength=ng_)
+                cd = np.bincount(rng.integers(0, nd_, nd_), minlength=nd_)
                 wt = cg[gg] * cd[dd]
                 reps[r] = wt @ Dsel / max(wt.sum(), 1)
             return reps.var(0, ddof=1)
-        v4, v5, v45 = boot(mo == 4), boot(mo == 5), boot(np.ones(len(K_), bool))
+        v4, v5, v45 = boot(mo == 4), boot(mo == 5), boot(np.ones(len(idx), bool))
         v1 = (v4 + v5) / 2
         A = np.maximum(2 * v45 - v1, 0.0)
         Bc = np.maximum(v1 - A, 0.0)
         mean_d = Dm.mean(0)
         mmi = 0.25 * mean_d[list(comps).index("E2 vs E0 (MMI reference)")]
-        rec = {"mean_loss_crossfit": {k: v / len(K_) for k, v in Lsum.items()}, "MMI_cost": float(mmi),
+        # leave-one-cluster-out influence on mean d, and the equal-weight per-cluster mean (5.9 per-master report)
+        ncl = gi_.max() + 1
+        n_g = np.bincount(gi_, minlength=ncl).astype(float)
+        infl = {}
+        for j, cn in enumerate(comps):
+            S_g = np.bincount(gi_, Dm[:, j], minlength=ncl)
+            d_wo = (Dm[:, j].sum() - S_g) / np.maximum(len(idx) - n_g, 1)
+            dlt = d_wo - mean_d[j]
+            top = np.argsort(-np.abs(dlt))[:3]
+            infl[cn] = {"equal_weight_per_cluster_mean_d": float(np.mean(S_g / np.maximum(n_g, 1))),
+                        "top3_leave_one_cluster_out_shift": [float(dlt[t]) for t in top],
+                        "top3_cluster_n": [int(n_g[t]) for t in top]}
+        u0 = (yk ** 2) * w
+        o_ = np.sort(u0)[::-1]
+        tail = {"share_of_sum_w_y2_top1pct": float(o_[:max(1, len(o_) // 100)].sum() / o_.sum()),
+                "n_abs_u_gt_10": int(np.sum(np.sqrt(u0) > 10))}
+        rec = {"influence": infl, "tail_concentration_E0": tail, "n": int(len(idx)), "clusters": int(gi_.max() + 1), "masters": int(len(np.unique(gm[idx]))),
+               "days": int(di_.max() + 1),
+               "kish_n_eff_eval": kish(w), "MMI_cost": float(mmi),
+               "amplitudes_by_fold_Apr_May": {k: v for k, v in amps.items()},
+               "mean_loss_crossfit": {k: v / len(idx) for k, v in Lsum.items()},
+               "unweighted_metrics_bps": {k: {"MAE": float(np.mean(np.abs(v))), "RMSE": float(np.sqrt(np.mean(v ** 2))),
+                                              "bias_mean_y_minus_pred": float(np.mean(v))} for k, v in res_.items()},
                "comparisons": {}}
         for j, cn in enumerate(comps):
             seK = {K: float(np.sqrt(A[j] + Bc[j] / K)) for K in (1, 2, 3, 3.5)}
             rec["comparisons"][cn] = {
                 "cal_crossfit_mean_d": float(mean_d[j]), "se_2months": float(np.sqrt(v45[j])),
                 "se_by_months": {str(K): v for K, v in seK.items()},
-                "MDE_alphaH_80": {str(K): (Z["aH"] + Z["p80"]) * v for K, v in seK.items()},
-                "MDE_alpha05_80": {str(K): (Z["a05"] + Z["p80"]) * v for K, v in seK.items()}}
-        rec["n"] = int(len(K_))
-        res_p[lname] = rec
+                "MDE_alpha05_80": {str(K): (Z["a05"] + Z["p80"]) * v for K, v in seK.items()},
+                "MDE_holm2_80": {str(K): (Z["aH2"] + Z["p80"]) * v for K, v in seK.items()},
+                "MDE_alphaH_80": {str(K): (Z["aH"] + Z["p80"]) * v for K, v in seK.items()}}
+        return rec
+
+    base_ok = valid & ok_p0 & (gday > days[0]) & (~near_pause) & np.isfinite(sig)
+    samples = {"primary": keep, "mm_kept": base_ok & (~is_vault_m[gm]), "vault_kept": base_ok & (~is_mm[gm]),
+               "mm_and_vault_kept": base_ok}
+    res_p = {"noise_weighted": power_cost(keep), "unweighted_bps2": power_cost(keep, weighted=False)}
+    # robustness variant for the user's decision (not adopted): Huber loss on u = (y - yhat) sqrt(w), with c the 99%
+    # quantile of |u| under E0 on the April-May primary sample
+    huber_c = float(np.quantile(np.abs(y[K_]) * np.sqrt(wN[K_]), 0.99))
+    res_p["noise_weighted_huber99_proposal"] = power_cost(keep, huber_c=huber_c)
+    res_p["noise_weighted_huber99_proposal"]["huber_c"] = huber_c
+    res_p["sensitivity_exclusions"] = {k: power_cost(v, R=1000) for k, v in samples.items() if k != "primary"}
+
+    # ---- amplitude discrepancy diagnostics (user item 5; descriptive, not causal): noise-weighted E2 amplitude
+    def amp(sel, R=1000):
+        idx = np.nonzero(sel)[0]
+        if len(idx) < 50:
+            return {"n": int(len(idx))}
+        x, yy, ww = pred["E2"][idx], y[idx], wN[idx]
+        gg = np.unique(gcl[idx], return_inverse=True)[1]
+        dd = np.unique(gday[idx], return_inverse=True)[1]
+        ng_, nd_ = gg.max() + 1, dd.max() + 1
+        reps = np.empty(R)
+        for r in range(R):
+            m_ = np.bincount(rng.integers(0, ng_, ng_), minlength=ng_)[gg] * \
+                np.bincount(rng.integers(0, nd_, nd_), minlength=nd_)[dd]
+            reps[r] = np.sum(m_ * ww * x * yy) / np.sum(m_ * ww * x * x)
+        return {"n": int(len(idx)), "masters": int(ng_), "amplitude": float(np.sum(ww * x * yy) / np.sum(ww * x * x)),
+                "se_two_way": float(reps.std(ddof=1)), "kish_n_eff": kish(ww)}
+    pre30 = pre[1800]
+    dcut = np.quantile(pre30[K_], [1 / 3, 2 / 3])
+    dterc = np.searchsorted(dcut, pre30, "right")
+    tsb = np.where(taker_share >= 0.8, "aggressive_ge_0.8", np.where(taker_share >= 0.2, "mixed_0.2_0.8", "passive_lt_0.2"))
+    ad = {"all": amp(keep), "pre30_drift_cuts_bps": [float(c) for c in dcut]}
+    for t_ in ("aggressive_ge_0.8", "mixed_0.2_0.8", "passive_lt_0.2"):
+        ad[f"taker_share_{t_}"] = amp(keep & (tsb == t_))
+    for j in range(3):
+        ad[f"pre30_tercile_{j}"] = amp(keep & (dterc == j))
+        ad[f"aggressive_x_pre30_tercile_{j}"] = amp(keep & (tsb == "aggressive_ge_0.8") & (dterc == j))
+    ad["taker_share_p10_p50_p90"] = [float(v) for v in np.percentile(taker_share[K_], [10, 50, 90])]
+    out["amplitude_diagnostics"] = ad
+
+    def amp_power(sel, R=1000):
+        """MDE of the noise-weighted E2 amplitude for K holdout months, two-way bootstrap, A + B / K scaling."""
+        idx = np.nonzero(sel)[0]
+        if len(idx) < 200:
+            return {"n": int(len(idx))}
+        x, yy, ww, mo = pred["E2"][idx], y[idx], wN[idx], mo_all[idx]
+        gg0 = np.unique(gcl[idx], return_inverse=True)[1]
+        dd0 = np.unique(gday[idx], return_inverse=True)[1]
+
+        def bv(sub):
+            gg = np.unique(gg0[sub], return_inverse=True)[1]
+            dd = np.unique(dd0[sub], return_inverse=True)[1]
+            ng_, nd_ = gg.max() + 1, dd.max() + 1
+            xs, ys, ws = x[sub], yy[sub], ww[sub]
+            reps = np.empty(R)
+            for r in range(R):
+                m_ = np.bincount(rng.integers(0, ng_, ng_), minlength=ng_)[gg] *                     np.bincount(rng.integers(0, nd_, nd_), minlength=nd_)[dd]
+                reps[r] = np.sum(m_ * ws * xs * ys) / np.sum(m_ * ws * xs * xs)
+            return reps.var(ddof=1)
+        v4, v5, v45 = bv(mo == 4), bv(mo == 5), bv(np.ones(len(idx), bool))
+        v1 = (v4 + v5) / 2
+        A = max(2 * v45 - v1, 0.0)
+        Bc = max(v1 - A, 0.0)
+        return {"n": int(len(idx)), "se_2months": float(np.sqrt(v45)),
+                "MDE_alpha05_80": {str(K): float((Z["a05"] + Z["p80"]) * np.sqrt(A + Bc / K)) for K in (1, 2, 3, 3.5)}}
+
+    # ---- representativeness vs the Bybit benchmark regime; institutional stratum (user item 6)
+    BM = np.load(benchp)
+    bqv, bet, bqd = BM["qv"], BM["eta"], BM["qdep"]
+    qv_lo, qv_hi = np.percentile(bqv, [5, 95])
+    et_lo, et_hi = np.percentile(bet, [5, 95])
+    qv_k = Q / V
+    qdep_hl = Q / np.maximum(st0["depth5m"], 1e-6)
+    inst = keep & (qv_k >= qv_lo) & (qv_k <= qv_hi) & (eta >= et_lo) & (eta <= et_hi) & (Tsec >= 60) & (Tsec <= 1800)
+    pc = lambda x: [float(v) for v in np.percentile(x, [5, 25, 50, 75, 95])]
+    dq = np.quantile(np.log10(bqv), np.linspace(0, 1, 11))
+    de = np.quantile(np.log10(bet), np.linspace(0, 1, 11))
+    cell_b = np.clip(np.searchsorted(dq, np.log10(bqv), "right") - 1, 0, 9) * 10 + \
+        np.clip(np.searchsorted(de, np.log10(bet), "right") - 1, 0, 9)
+    lq, le = np.log10(np.maximum(qv_k[K_], 1e-12)), np.log10(np.maximum(eta[K_], 1e-12))
+    inbox = (lq >= dq[0]) & (lq <= dq[-1]) & (le >= de[0]) & (le <= de[-1])
+    cell_h = np.clip(np.searchsorted(dq, lq, "right") - 1, 0, 9) * 10 + np.clip(np.searchsorted(de, le, "right") - 1, 0, 9)
+    hcnt = np.bincount(cell_h[inbox], minlength=100)
+    out["representativeness"] = {
+        "benchmark": "Bybit FIT-a, parents of 5 / 20 / 50 BTC over one 300-s episode at every gap-free 5-min bucket "
+                     "(scripts/sim/p3_bybit_benchmark.py)",
+        "benchmark_p5_25_50_75_95": {"Q_over_VD": pc(bqv), "participation": pc(bet), "Q_over_depth20": pc(bqd),
+                                     "duration_s": [300.0] * 5},
+        "hl_primary_p5_25_50_75_95": {"Q_over_VD": pc(qv_k[K_]), "participation": pc(eta[K_]),
+                                      "Q_over_depth20": pc(qdep_hl[K_]), "duration_s": pc(Tsec[K_]),
+                                      "taker_share": pc(taker_share[K_])},
+        "depth_note": "20 levels span about 2 bps on Bybit (tick 0.1) and about 20 bps on HL (tick 1): Q / depth is "
+                      "not comparable across venues",
+        "maker_taker_note": "HL hidden metaorders are taker runs by construction; taker_share = Q / (Q + the master's "
+                            "maker BTC in [t0, t_end]). The benchmark's maker share is policy-dependent (Pillar 1).",
+        "share_of_benchmark_mass_in_cells_with_ge20_hl": float(np.mean(hcnt[cell_b] >= 20)),
+        "share_of_hl_inside_benchmark_range_joint": float(np.mean(inbox)),
+        "stratum_rule": "institutional regime: Q/V_D and participation within the benchmark's [p5, p95], duration "
+                        "in [60, 1800] s",
+        "stratum_bounds": {"Q_over_VD": [float(qv_lo), float(qv_hi)], "participation": [float(et_lo), float(et_hi)],
+                           "duration_s": [60, 1800]},
+        "stratum_n": int(inst.sum()), "stratum_masters": int(len(np.unique(gm[inst]))),
+        "stratum_amplitude": amp(inst), "stratum_amplitude_power": amp_power(inst),
+        "amplitude_power_all": amp_power(keep),
+        "amplitude_MMI_proposed": AMP_MMI,
+        "reading": "the stratum is powered for amplitude if the Jun-Aug (K = 3) amplitude MDE at alpha 0.05 is <= "
+                   "AMP_MMI; otherwise Pillar 3 cannot validate amplitude for the simulator's regime (user, 2026-12-09)"}
+    out["power_institutional"] = power_cost(inst) if inst.sum() >= 200 else {"n": int(inst.sum()),
+                                                                            "note": "too few for a power analysis"}
     out["power_cost"] = res_p
+    mo = mo_all[K_]
 
     # ---- power: decay retention
-    ugm, gim = np.unique(gm[K_], return_inverse=True)
+    ugm, gim = np.unique(gcl[K_], return_inverse=True)
     udd, dim = np.unique(gday[K_], return_inverse=True)
     dec = {}
     peak = E2_Y * base[K_]
@@ -562,7 +842,142 @@ def main(d, meta, root, outp, tabp):
         dec[str(h)] = rec
     out["power_decay"] = dec
 
-    # ---- holdout decision (rule in the docstring)
+    # ---- TWAPs with intent (user item 5): Perold (1988) implementation shortfall against the INTENDED size
+    def amp_arr(x, yy, ww, g, d, R=1000):
+        if len(x) < 50:
+            return {"n": int(len(x))}
+        gg = np.unique(g, return_inverse=True)[1]
+        dd = np.unique(d, return_inverse=True)[1]
+        ng_, nd_ = gg.max() + 1, dd.max() + 1
+        reps = np.empty(R)
+        for r in range(R):
+            m_ = np.bincount(rng.integers(0, ng_, ng_), minlength=ng_)[gg] * \
+                np.bincount(rng.integers(0, nd_, nd_), minlength=nd_)[dd]
+            reps[r] = np.sum(m_ * ww * x * yy) / np.sum(m_ * ww * x * x)
+        return {"n": int(len(x)), "masters": int(ng_), "amplitude": float(np.sum(ww * x * yy) / np.sum(ww * x * x)),
+                "se_two_way": float(reps.std(ddof=1)), "kish_n_eff": kish(ww)}
+
+    recs_tw, nfiles = {}, 0
+    PRIO = {"finished": 3, "terminated": 3, "error": 3, "stopped": 3, "activated": 1, "waitingForTrigger": 0}
+    n_unreadable, n_trigger = 0, 0
+    for fpath in glob.glob(f"{meta}/twap/*.json"):
+        nfiles += 1
+        try:
+            with open(fpath) as fh:
+                L_ = json.load(fh)
+        except (OSError, ValueError):
+            n_unreadable += 1
+            continue
+        if not isinstance(L_, list):
+            n_unreadable += 1
+            continue
+        for x in L_:
+            if not isinstance(x, dict):
+                continue
+            st_ = x.get("state") or {}
+            if not (S0 - 86400000 <= int(st_.get("timestamp") or 0) < CAL_END):
+                continue                           # only TWAPs announced in (or just before) April-May are kept
+            if st_.get("coin") == "BTC" and x.get("twapId") is not None:
+                k_ = int(x["twapId"])
+                # several records per TWAP are possible (status changes): keep the terminal one
+                pr_new = PRIO.get(str((x.get("status") or {}).get("status")), 0)
+                pr_old = PRIO.get(str((recs_tw.get(k_, {}).get("status") or {}).get("status")), -1)
+                if pr_new >= pr_old:
+                    recs_tw[k_] = x
+    itw = np.nonzero(tw > 0)[0]
+    itw = itw[np.lexsort((tt[itw], tw[itw]))]
+    idv = tw[itw]
+    stt = np.r_[0, np.nonzero(np.diff(idv.astype(np.int64)))[0] + 1] if len(itw) else np.zeros(0, int)
+    ent = np.r_[stt[1:], len(itw)]
+    T_ = {k: [] for k in ("pop", "y", "pred", "b", "master", "day", "fill_ratio", "fee_bps", "status", "ta", "eps")}
+    status_counts = {}
+    for a_, c_ in zip(stt, ent):
+        ii = itw[a_:c_]
+        tid = int(idv[a_])
+        m_ = int(mas[ii[0]])
+        if is_vault_m[m_] or is_mm[m_]:
+            continue
+        side = float(ss[ii[0]])
+        r_ = recs_tw.get(tid)
+        tf = tt[ii]
+        if r_ is None:
+            pop, ta, S_int, te = "missing_intent", int(tf[0]), float(sz[ii].sum()), int(tf[-1])
+            stat = "missing"
+        else:
+            stt_ = r_["state"]
+            stat = str((r_.get("status") or {}).get("status"))
+            pop = ("completed" if stat == "finished" else
+                   "incomplete_failed" if stat in ("terminated", "error", "stopped") else "status_other")
+            if stt_.get("trigger") is not None:      # triggered TWAPs: the timestamp is creation, not the start
+                n_trigger += 1
+                status_counts["excluded_triggered"] = status_counts.get("excluded_triggered", 0) + 1
+                continue
+            ta = int(stt_.get("timestamp", tf[0]))
+            if tf[0] - ta > 60000:                   # first fill > 60 s after the announcement: start unclear
+                status_counts["excluded_late_first_fill"] = status_counts.get("excluded_late_first_fill", 0) + 1
+                continue
+            S_int = float(stt_["sz"])
+            te = ta + int(float(stt_.get("minutes", 0)) * 60000)
+        status_counts[stat] = status_counts.get(stat, 0) + 1
+        if ta < S0 + 86400000 or te >= CAL_END or S_int <= 0:
+            continue
+        if any((te + 3600000 >= pa) and (ta - 3600000 <= pb) for pa, pb in pauses):
+            continue
+        j0 = np.searchsorted(tt, ta, "left") - 1
+        if j0 < 0 or ta - tt[j0] > 10000:
+            continue
+        pd_ = px[j0]
+        Se = float(sz[ii].sum())
+        Su = max(S_int - Se, 0.0) if pop != "missing_intent" else 0.0
+        pe = p_at(te) if Su > 0 else pd_
+        cost = np.sum(side * (px[ii] - pd_) * sz[ii]) + side * (pe - pd_) * Su
+        k_ = ta // 86400000
+        sgc, vcc = csv[k_][0], csv[k_][1]
+        tau_ = np.r_[(tf - tt[j0]) / 1000.0, [(te - tt[j0]) / 1000.0] if Su > 0 else []]
+        w_ = np.r_[sz[ii], [Su] if Su > 0 else []] / S_int
+        o_ = np.argsort(tau_, kind="stable")
+        tau_, w_ = tau_[o_], w_[o_]
+        cwt = np.cumsum(w_)
+        S2_ = float(np.sum(w_ * tau_ * (w_ + 2 * (cwt[-1] - cwt))))
+        T_["pop"].append(pop)
+        T_["y"].append(cost / (pd_ * S_int) * 1e4 - sprd.get(k_ - 1, np.nan) / 2 * (Se / S_int))
+        T_["pred"].append((2 / 3) * E2_Y * sgc * np.sqrt(S_int / vcc) * 1e4)
+        T_["b"].append(float(sig_s2(np.array([ta]))[0]) * S2_ * 1e8 + E_D2)
+        T_["master"].append(m_)
+        T_["day"].append(int(k_))
+        T_["fill_ratio"].append(Se / S_int)
+        T_["fee_bps"].append(float(fee[ii].sum() / np.sum(px[ii] * sz[ii]) * 1e4))
+        T_["status"].append(stat)
+        T_["ta"].append(ta)
+        T_["eps"].append(side)
+    T_ = {k: np.array(v) for k, v in T_.items()}
+    twr = {"twap_history_files": nfiles, "twap_history_complete": twap_done, "unreadable_files": n_unreadable,
+           "triggered_excluded": n_trigger, "btc_twap_records": len(recs_tw), "status_counts_apr_may_ids": status_counts,
+           "definition": "IS = [sum eps (p_k - p_d) q_k + eps (p(t_end_planned) - p_d) (S_int - S_exec)] / (p_d S_int), "
+                         "p_d = the last trade before the announcement (<= 10 s); minus half the causal spread on the "
+                         "executed share; fees separate. Missing intent: execution-only, against the first fill."}
+    if not twap_done:
+        twr["note"] = "twapHistory pull incomplete: TWAP results not reported in this run"
+    elif len(T_["y"]):
+        wT = 1.0 / np.maximum(T_["b"], b_floor)
+        twr["arrival_D2bc_twap"] = arr_groups(np.array(T_["ta"]), np.array(T_["eps"]))
+        for pop in ("completed", "incomplete_failed", "status_other", "missing_intent"):
+            mm_ = T_["pop"] == pop
+            twr[pop] = {"n": int(mm_.sum()),
+                        "fill_ratio_p10_p50_p90": [float(v) for v in np.percentile(T_["fill_ratio"][mm_], [10, 50, 90])]
+                        if mm_.sum() else None,
+                        "IS_bps_p10_p50_p90": [float(v) for v in np.percentile(T_["y"][mm_], [10, 50, 90])]
+                        if mm_.sum() else None,
+                        "fee_bps_p50": float(np.median(T_["fee_bps"][mm_])) if mm_.sum() else None,
+                        "E2_amplitude": amp_arr(T_["pred"][mm_], T_["y"][mm_], wT[mm_], T_["master"][mm_],
+                                                T_["day"][mm_])}
+        both = np.isin(T_["pop"], ["completed", "incomplete_failed"])
+        twr["completed_plus_incomplete_E2_amplitude"] = amp_arr(T_["pred"][both], T_["y"][both], wT[both],
+                                                                T_["master"][both], T_["day"][both])
+    out["twap_intent"] = twr
+
+    # ---- holdout decision: the PRE-SET rule (docstring), applied mechanically (user item 8); the same check
+    #      under the new testing structure is reported alongside
     pw = res_p["noise_weighted"]
     mmi = pw["MMI_cost"]
     prim = ["P-1 E3 vs SQ-cal", "P-2 E3 vs NE", "P-3 E2 vs NE"]
@@ -572,10 +987,17 @@ def main(d, meta, root, outp, tabp):
     a1 = all(pw["comparisons"][c]["MDE_alphaH_80"]["3"] <= mmi for c in prim)
     a2 = all(pw["comparisons"][c]["MDE_alpha05_80"]["3.5"] <= mmi for c in prim) and \
         dec["7200"]["weighted"]["MDE_R_alpha05_80"]["3.5"] <= 0.15
+    cmp_ = pw["comparisons"]
+    n1 = cmp_[prim[0]]["MDE_alpha05_80"]["2"] <= mmi and all(cmp_[c]["MDE_holm2_80"]["2"] <= mmi for c in prim[1:])
+    n2 = cmp_[prim[0]]["MDE_alpha05_80"]["1"] <= mmi and all(cmp_[c]["MDE_holm2_80"]["1"] <= mmi for c in prim[1:]) and \
+        dec["7200"]["weighted"]["MDE_R_alpha05_80"]["1"] <= 0.15
     out["holdout_decision"] = {"B_jun_jul_primary_power": c1, "B_august_confirmation_power": c2,
                                "A_jun_aug_primary_power": a1, "A_dec_mar_confirmation_power": a2,
                                "choice": "B" if (c1 and c2) else "A",
-                               "note": "assumes holdout months carry as many qualifying metaorders as Apr-May"}
+                               "new_structure_check": {"B_jun_jul": bool(n1), "B_august": bool(n2),
+                                                       "would_choose": "B" if (n1 and n2) else "A"},
+                               "note": "pre-set rule applied mechanically; assumes holdout months carry as many "
+                                       "qualifying metaorders as Apr-May"}
 
     # ---- liquidations (descriptive; all are taker fills in this mirror)
     li = np.nonzero(liq)[0]
@@ -590,9 +1012,7 @@ def main(d, meta, root, outp, tabp):
     # ---- identity-shuffle cost estimate
     out["shuffle_estimate"] = {"reconstruction_s": round(t_recon, 1),
                                "est_minutes_50_shuffles_x_2_specs": round(100 * (t_recon + 30) / 60, 0)}
-    out["inputs_md5"] = {p: md5(f"{root}/{p}") for p in ("results/sim/f2_frozen.json", "results/sim/f1_values.json",
-                                                          "src/envs/impact_state.py", "src/envs/market_impact.py",
-                                                          "scripts/sim/p3_calib.py")}
+    out["inputs_md5"] = inputs_md5                 # hashed at the start of the run
     out["secs"] = round(time.time() - t_start, 1)
     with open(outp, "w") as fh:
         json.dump(out, fh, indent=1, allow_nan=True, default=float)
@@ -601,10 +1021,13 @@ def main(d, meta, root, outp, tabp):
                         m_hl=m_hl, m_bb=m_bb, omega=omega, dnext=dnext, s2=s2,
                         **{f"pred_{k}": v for k, v in pred.items()}, **{f"r_{h}": v for h, v in resp.items()},
                         **{f"pre_{h}": v for h, v in pre.items()}, **{f"e3lvl_{h}": v for h, v in e3_lvl.items()},
-                        z_hl=z_hl, valid=valid, near_pause=near_pause)
-    print(json.dumps({k: v for k, v in out.items() if k not in ("rules", "power_cost", "power_decay")}, indent=1,
+                        z_hl=z_hl, valid=valid, near_pause=near_pause, taker_share=taker_share, inst=inst,
+                        wN=wN, depth5m=st0["depth5m"])
+    print(json.dumps({k: v for k, v in out.items() if k not in ("rules", "power_cost", "power_decay",
+                                                                "power_institutional", "representativeness",
+                                                                "amplitude_diagnostics", "twap_intent")}, indent=1,
                      default=float)[:5000])
 
 
 if __name__ == "__main__":
-    main(*sys.argv[1:6])
+    main(*sys.argv[1:7])

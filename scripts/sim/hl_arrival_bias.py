@@ -13,7 +13,9 @@ Estimators:
   D4  D2 minus its aggressor sign x half the quoted spread at the previous snapshot (bounce-corrected last trade)
 Groups: metaorder side; pre-start flow (sign of net taker volume in the 60 s before T, relative to eps: with /
 against / none); the last trade's aggressor relative to eps.
-Decision rule (written before the run): the D2 directional bias is economically meaningful if, in the pooled sample
+2x2 groups (added 2026-12-09, after the first run): last trade with / against x flow with / against; their D2
+means are frozen as the per-group correction of the bias-corrected last trade (a sensitivity estimator).
+Decision rule (written before the first run): the D2 directional bias is economically meaningful if, in the pooled sample
 or in any group with n >= 500, |mean signed error| >= min(0.25 bp, 10% of the median E2-predicted cost of the same
 starts). Inference: SE of the mean from day means (days as clusters).
 usage: hl_arrival_bias.py <hl_btc_dir> <repo_root> <out_json>
@@ -96,6 +98,9 @@ def main(d, root, outp):
         groups = {"all": np.ones(len(T), bool), "buy": eps > 0, "sell": eps < 0, "flow_with": flow > 0,
                   "flow_against": flow < 0, "flow_none": flow == 0, "last_trade_with": agg * eps > 0,
                   "last_trade_against": agg * eps < 0}
+        for la, lm in (("with", agg * eps > 0), ("against", agg * eps < 0)):
+            for fa, fm in (("with", flow > 0), ("against", flow < 0)):
+                groups[f"lt_{la}_flow_{fa}"] = lm & fm
 
         def stat(x, dd):
             if len(x) < 2:
@@ -116,8 +121,13 @@ def main(d, root, outp):
             err = eps * (e / bm - 1) * 1e4
             rec[k] = {"available": round(float(okk[k].mean()), 4),
                       **{gname: stat(err[okk[k] & gm], dayn[okk[k] & gm]) for gname, gm in groups.items()}}
-        big = [v for gname, v in rec["D2"].items() if isinstance(v, dict) and v["n"] >= 500]
+        big = [v for gname, v in rec["D2"].items()          # the pre-set family only (the 2x2 cells came later)
+               if isinstance(v, dict) and v["n"] >= 500 and not gname.startswith("lt_")]
         rec["D2_meaningful_bias"] = bool(any(abs(v["mean_signed_bps"]) >= thr for v in big))
+        # address-level 2x2 check of the bias-corrected last trade (D2-bc): mid = D2 / (1 + eps * c_g * 1e-4).
+        # The FROZEN c_g come from scripts/sim/p3_calib.py on the analysis populations (master level, exclusions
+        # applied; independent review 2026-12-09); these address-level values are a cross-check.
+        rec["D2_correction_2x2_bps"] = {g: rec["D2"][g]["mean_signed_bps"] for g in groups if g.startswith("lt_")}
         out[lab] = rec
     json.dump(out, open(outp, "w"), indent=1)
     print(json.dumps({k: (v if k != "rule" else "...") for k, v in out.items()}, indent=1)[:6000])

@@ -125,9 +125,15 @@ arXiv PDF.
 - **Impact surface (p. 13):** I_exec ∝ Q^δ / μ_V^{δ′} with δ ≈ 0.5 and δ′ ≈ 0.4.
 
 **Decay:**
-- The paper cites post-impact decay of about 1/3 on average, so permanent ≈ 2/3 of peak (p. 5).
-- For **isolated** metaorders, impact falls "far below the 2/3 threshold" and is "consistent with a decay all the
-  way to zero" (p. 15). Their permanent impact is "probably zero" (p. 16, item 7).
+- The paper cites earlier literature for post-impact decay of about 1/3 on average, so permanent ≈ 2/3 of peak
+  (p. 5). This is not their own measurement.
+- For **isolated** metaorders, impact falls "far below the 2/3 threshold" (p. 15). This is a qualitative result
+  with clear limits:
+  - it covers about 3% of metaorders, selected as "isolated" (labelled "uninformed");
+  - it is shown over roughly 30 minutes only (their Fig. 12);
+  - there are no error bands and no fitted asymptote, and the wording is hedged ("probably zero", p. 16, item 7);
+  - the isolation rule uses the market's net flow over [t0, t0 + 10T], which includes the post-execution period.
+  - Wording softened on 2026-12-09 after the references check (`docs/references_check.md`). No F1 value changes.
 - No numeric decay values are given in the text.
 
 **Our mapping:**
@@ -265,6 +271,6 @@ duration matched (10–60 min). No interval is available, so this is the weaker 
 | Bitcoin speed exponent (P4) | δ′ | ≈ 0.4 | no CI |
 | Equity size shape (P4) | power vs log | E_RMS 6.70 vs 2.80 (log better) | — |
 | Equity surface (P4) | δ, γ1 | 0.52 ± 0.01, 0.54 ± 0.01 | 1 SE |
-| Decay (P4) | permanent / peak | ≈ 2/3 (equities); isolated BTC metaorders → 0 | no CI |
+| Decay (P4) | permanent / peak | ≈ 2/3 (equities); isolated BTC metaorders (≈ 3% selected): qualitative relaxation toward 0 within ≈ 30 min | no CI |
 | Talos maker rate (P4) | median, 10–60 min TWAP | 88% (5–10%), 69% (10–15%) | none |
 | Albers 2025 (P4) | — | not accessed | — |
