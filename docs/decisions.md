@@ -364,3 +364,21 @@ Jun–Aug is listed here:
 - The TWAP-intent rows (5.27) and TWAP D2-bc corrections wait for the `twapHistory` pull to finish. The final
   `results/sim/p3_power.json` is written then. Up to the TWAP section the run is deterministic and reproduces the
   values above.
+
+### 2026-12-09 (late night) — final calibration run; amendment v4 sent for the user's review
+
+- **The metadata pull finished** with no failed item: `twapHistory` for all 2,560 TWAP accounts. 219 accounts hit
+  the API's 2,000-record limit; 97 of them lose their April–May records, so those TWAPs have no intent (4,536
+  TWAPs, 64 masters, reported as their own population).
+- **The confirmation download finished:** 107 days of fills and books (2025-12-15..2026-03-31), in
+  `data/hl_btc_confirm/`. Only file counts were checked; nothing in it has been read.
+- **Final run** (`scripts/sim/p3_calib.py`, md5 8136a1f1…; `results/sim/p3_power.json`). Every value outside the
+  TWAP section equals the check run exactly. The pre-set rule still selects A.
+- **TWAP results:** completed 0.28 (SE 0.11), incomplete / failed 0.36 (SE 0.22), pooled 0.31 (SE 0.09). Survivorship
+  does not explain the low amplitude. The TWAP D2-bc corrections are frozen in 5.17.
+- **Clusters:** the three largest hold 16,413 metaorders (2 masters), 5,798 (1 master) and 4,112 (502 masters).
+- **Amendment v4** (`docs/p3_amendment_draft.md`): freeze conditions 1–4 met. Sent to the user for review, with the
+  open points: the primary loss, the amplitude MMI (0.25), and the slow-decay trigger at 5 / 30 min. **Not frozen.**
+  No June–August outcome has been computed.
+- **Process note:** the first launch of the final run was started twice by an ssh retry; both copies were killed
+  before writing output, and the run was relaunched once through a `flock` single-instance launcher.

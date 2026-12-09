@@ -1,14 +1,15 @@
 ### Amendment 5 (DRAFT, 2026-12-09): Pillar 3 protocol (Hyperliquid); written before any Jun–Aug 2026 outcome
 
-**Status:** draft v3 for the user's final review (decisions of 2026-12-09 included: testing structure, loss,
-arrival price, amplitude diagnostics, representativeness, decay horizons, retained experiments). It becomes frozen
-only when the freeze conditions in 5.31 are met, the user approves, and it is appended to the prereg, committed and
-pushed. Until then nothing in Jun–Aug is computed beyond what `docs/decisions.md` (2026-12-09, "holdout
+**Status:** draft v4, the final candidate for the user's review (decisions of 2026-12-09 included: testing
+structure, loss, arrival price, amplitude diagnostics, representativeness, decay horizons, retained experiments).
+Freeze conditions 1–4 in 5.31 are met; the final calibration values are in `results/sim/p3_power.json`. It becomes
+frozen only when the user approves, and it is appended to the prereg, committed and pushed. Until then nothing in Jun–Aug is computed beyond what `docs/decisions.md` (2026-12-09, "holdout
 information already examined") lists.
 
 **Approvals (user, 2026-12-09):** the methodology of the data-checks proposal, with the refinements below. No
-further market-data downloads, except Dec 2025–Mar 2026 if the pre-set rule selects Option A (5.21). The metadata API pull (account roles, sub-accounts, vault details, TWAP intent) is
-approved.
+further market-data downloads, except Dec 2025–Mar 2026 if the pre-set rule selects Option A (5.21). The rule
+selected A; that download is complete (107 days, unread). The metadata API pull (account roles, sub-accounts,
+vault details, TWAP intent) is approved; it is complete.
 
 #### 5.1 Data and split
 - **Source:** Hydromancer's Hugging Face mirror of Reservoir. Hyperliquid main-dex BTC perp fills (both rows of
@@ -190,6 +191,10 @@ holdout as chosen in 5.21):
   - **Coordinated accounts:** masters that share an exact (t₀, t_end) with another master at least twice form one
     cluster (union-find, on calibration). Exclusions stay at master level. Found by the independent review: some
     exact-start groups span hundreds of masters, almost all on one side.
+  - **Result on April–May:** 441 shared-exact groups (4,434 metaorders); the 3,986 primary masters form 3,447
+    clusters. The three largest clusters hold 16,413 metaorders (2 masters), 5,798 (1 master) and 4,112
+    (502 masters). Merging treats coordinated masters as one resampling unit, so it does not count them as
+    independent evidence.
 - **Influence (reported with every primary and secondary result):** the leave-one-cluster-out shift of the mean
   differential (the three largest), and the equal-weight per-cluster mean.
 - **Open for the user (found by the independent review):** the noise model b has no jump or regime-shift term.
@@ -345,16 +350,16 @@ Apr–Aug 2026.
   - **On the analysis population the bias is larger** than on the address-level check: pooled +0.037 bp (SE
     0.009), above the 0.034 bp threshold. This is reported with D-1.
 
-| Last trade × 60-s flow (relative to the metaorder side) | Hidden: n | Hidden: c_g (SE) |
-|---|---|---|
-| with × with | 2,101 | +0.035 (0.008) |
-| with × against | 2,412 | +0.072 (0.009) |
-| against × with | 1,974 | −0.027 (0.007) |
-| against × against | 3,394 | +0.049 (0.019) |
-| pooled (fallback) | 9,881 | +0.037 (0.009) |
+| Last trade × 60-s flow (relative to the metaorder side) | Hidden: n | Hidden: c_g (SE) | TWAPs: n | TWAPs: c_g (SE) |
+|---|---|---|---|---|
+| with × with | 2,101 | +0.035 (0.008) | 758 | +0.030 (0.009) |
+| with × against | 2,412 | +0.072 (0.009) | 586 | +0.053 (0.011) |
+| against × with | 1,974 | −0.027 (0.007) | 607 | −0.027 (0.009) |
+| against × against | 3,394 | +0.049 (0.019) | 562 | −0.034 (0.008) |
+| pooled (fallback) | 9,881 | +0.037 (0.009) | 2,513 | +0.007 (0.004) |
 
-  - The TWAP corrections are added from the final run (`twap_intent.arrival_D2bc_twap`). Exact values:
-    `p3_power.json` (`arrival_D2bc_primary`).
+  - Exact values: `p3_power.json` (`arrival_D2bc_primary`; `twap_intent.arrival_D2bc_twap`). For TWAPs the
+    pooled bias is small (+0.007 bp) because the cells offset; the cell corrections are still applied in D2-bc.
 - **Pillar 2 targets:** both R-raw and R-ctl remain available after the pressure-model correction. Every F2 cell
   has a `raw` and a `ctl` entry (`f2_frozen.json`), and A4 scores both.
 
@@ -390,7 +395,8 @@ Apr–Aug 2026.
     flow of others is post-treatment and is shown descriptively only.
   - **(d) Pre-start drift:** 30-minute signed drift terciles.
 - **Inference:** two-way master × day bootstrap CIs. MDEs per horizon from April–May (5.21).
-- **Trigger for the A5 candidate "slow decay"** (5.25), restricted to the claim horizons:
+- **Trigger for the A5 candidate "slow decay"** (5.25), restricted to the claim horizons (moved there with
+  decision D-5; proposed, for the user to confirm):
   - R(5 min) or R(30 min) is below E3's predicted retention by more than 0.15;
   - the two-way 95% CI excludes E3's value;
   - the same direction holds in the isolated subset.
@@ -635,15 +641,37 @@ Apr–Aug 2026.
 | Pre-drift tercile 1 / 2 / 3, all | about 17,060 each | — | 0.29 (0.09) / 0.34 (0.10) / 0.52 (0.14) |
 | Pre-drift tercile 1 / 2 / 3, aggressive-dominant | 12,074 / 11,930 / 10,728 | — | 0.25 (0.09) / 0.31 (0.11) / 0.44 (0.13) |
 
-  - The TWAP rows are added when the `twapHistory` pull is complete.
-- **Reading:** these analyses help explain the discrepancy. **They do not isolate causal impact.** The amplitude
-  is not higher in the aggressive-dominant stratum. It rises with pre-start drift, which is consistent with
-  selection on the price path.
+- **TWAPs with intent** (complete `twapHistory` pull; `p3_power.json`, `twap_intent`). Cost is the implementation
+  shortfall against the intended size (5.5); the E2 amplitude uses the intended size and planned duration:
+
+| TWAP population | n | Masters | Fill ratio p50 (p10–p90) | IS, bp: p50 (p10, p90) | Fee p50, bp | E2 amplitude (SE) | Kish n_eff |
+|---|---|---|---|---|---|---|---|
+| Completed (finished) | 5,374 | 911 | 1.00 (1.00–1.00) | +0.12 (−19.0, +18.6) | 4.3 | 0.28 (0.11) | 1,173 |
+| Incomplete / failed (terminated, error) | 5,266 | 796 | 0.20 (0.02–0.74) | +1.03 (−40.8, +45.3) | 4.3 | 0.36 (0.22) | 878 |
+| Completed + incomplete, pooled | 10,640 | 1,229 | — | — | — | **0.31 (0.09)** | 1,866 |
+| Missing intent (execution only, against the first fill) | 4,536 | 64 | not defined | +0.26 (−13.7, +15.0) | 3.8 | 0.20 (0.21) | 361 |
+| Other status | 0 | — | — | — | — | — | — |
+
+  - **Counts** (BTC TWAP ids filled in April–May, after the vault and market-maker exclusions): finished 5,560,
+    terminated 4,415, error 1,082, no record 4,670. 12 were excluded for a first fill more than 60 s after the
+    announcement; none were triggered. The rest of the drop to the n above is the shared sample rules: the
+    first calibration day (spread lookback), a planned end after May, the venue-pause windows, and no last trade
+    within 10 s before the announcement.
+  - **Missing intent** is concentrated: 4,536 TWAPs from 64 masters. Of the 2,560 pulled accounts, 219 hit the
+    API's 2,000-record limit, and 97 of them have their oldest returned record after 1 April 2026, so their
+    April–May records were cut off. Their intended size is unknown, so they are scored on executed size.
+- **Reading:** these analyses help explain the discrepancy. **They do not isolate causal impact.**
+  - The amplitude is not higher in the aggressive-dominant stratum.
+  - It rises with pre-start drift, which is consistent with selection on the price path.
+  - **Survivorship does not explain it:** charging incomplete TWAPs the opportunity cost of their unfilled part
+    gives 0.36 (SE 0.22), and pooling them with completed TWAPs gives 0.31 (SE 0.09). Both are close to the
+    completed-only 0.28 and to the hidden-metaorder 0.39.
 
 #### 5.28 Representativeness and the institutional-regime stratum (user, 2026-12-09)
 - **Why:** impact depends jointly on size and participation (Zarinelli et al. 2015), so the Hyperliquid sample is
   compared with the simulator's target regime on **joint** distributions, not on Q alone.
-- **Bybit benchmark** (`scripts/sim/p3_bybit_benchmark.py`, FIT-a only):
+- **Bybit benchmark** (`scripts/sim/p3_bybit_benchmark.py`, FIT-a only; output `results/sim/p3_bybit_benchmark.npz`,
+  md5 b6f270f1558c0487c88383dd2d382b52, also hashed in `p3_power.json` `inputs_md5`):
   - parent orders of 5, 20 and 50 BTC executed over one 300-s episode;
   - started at every gap-free 5-minute bucket of every FIT-a day (66,930 orders, 78 days).
 - **Compared:** Q / V_D, duration, participation, Q / one-side 20-level depth, and maker / taker share.
@@ -685,20 +713,25 @@ execution speed:
 | D-4 | E3's state is evaluated at t₀ and held, instead of at each fill (5.16) | calibration stage, 2026-12-09 |
 | D-5 | Decay claims are limited to 5–30 min; 2 h is reported with its power; 1 day is dropped (5.18) | user, 2026-12-09 |
 | D-6 | The pre-set holdout rule (5.21) was written for the earlier testing structure. It is applied as written; the new-structure check (P-1 at α, P-2 / P-3 at Holm's α/2, in both legs) is reported alongside | user, 2026-12-09 |
-| D-8 | Bootstrap clusters: coordinated masters (sharing exact starts and ends at least twice) are merged into one cluster (5.9) | independent review, 2026-12-09 |
 | D-7 | Mapping coverage: not needed. The final mapping covers 91.7% of taker volume and 95.0% of two-sided volume | 2026-12-09 |
+| D-8 | Bootstrap clusters: coordinated masters (sharing exact starts and ends at least twice) are merged into one cluster (5.9) | independent review, 2026-12-09 |
 
 #### 5.31 Freeze conditions (user, 2026-12-09)
 The amendment is frozen only after all of these:
 1. The metadata pull is complete. The account mapping reaches at least 90% of taker volume, or the shortfall is
-   logged as D-7.
+   logged as D-7. **Met:** the pull is complete, with no failed item (roles, sub-accounts, vaults, and
+   `twapHistory` for all 2,560 TWAP accounts); 91.7% of taker volume.
 2. `scripts/sim/p3_calib.py` is rerun on the full mapping (the final power analysis). The pre-set rule is applied
-   mechanically, and Dec 2025–Mar 2026 is downloaded only if it selects A.
-3. The market-maker and vault with / without sensitivity runs are reported.
+   mechanically, and Dec 2025–Mar 2026 is downloaded only if it selects A. **Met:** the final run
+   (`results/sim/p3_power.json`, inputs hashed in `inputs_md5`) reproduces the check run's power values exactly
+   and adds the TWAP section. The rule selects A; the 107 days are downloaded and unread.
+3. The market-maker and vault with / without sensitivity runs are reported. **Met** (5.3, 5.21).
 4. An independent code review has been run, and its findings are resolved or recorded. Done on 2026-12-09
    (`docs/decisions.md`): no result-changing bug. Fixed: the TWAP status mapping and triggered TWAPs, the
    holdout-period TWAP records, input hashing at the start of the run, coordinated-account clusters, the
    new-structure check's August leg, the arrival-check family and the D2-bc population, and pull robustness. Open:
    the loss's tail sensitivity (5.9, for the user).
 5. The user reviews the final amendment. On approval it is appended to `docs/sim_validation_prereg.md`, and
-   committed and pushed **before any June–August outcome is computed**.
+   committed and pushed **before any June–August outcome is computed**. **Pending**, together with the three open
+   points: the primary loss (squared, or Huber; 5.9), the amplitude MMI of 0.25 (5.28), and the slow-decay trigger
+   at 5 / 30 min (5.18).

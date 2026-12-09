@@ -21,15 +21,15 @@ Update them at the end of every task.
   (R), then A4.
 - **A3:** go via the free Hugging Face mirror (no AWS), with the pilot done (`docs/a3_feasibility.md`, addendum).
   Pillar 3 window 2026-04..08 (Sep–Dec untouched). Apr–Aug BTC downloaded (153 days, 3.2 GB fills + 51 MB books;
-  `results/sim/hl_integrity.json`). Pillar 3 amendment: `docs/p3_amendment_draft.md` v3 (the user's decisions of
-  2026-12-09 in; NOT frozen). Freeze conditions are in its 5.31: full mapping (≥ 90% of taker volume), a power
-  rerun (`scripts/sim/p3_calib.py`, Apr–May only), the A/B rule applied mechanically (download Dec 2025–Mar 2026
-  only if it picks A), the market-maker sensitivity runs, an independent review, then the user's approval.
+  `results/sim/hl_integrity.json`). Pillar 3 amendment: `docs/p3_amendment_draft.md` v4 (final candidate; NOT
+  frozen). Freeze conditions 1–4 of its 5.31 are met (complete mapping, final power run
+  `results/sim/p3_power.json`, sensitivity runs, independent review); it waits for the user's approval and three
+  open points (primary loss, amplitude MMI, decay trigger). No June–August outcome before the freeze.
   Barone & Lillo values (`results/sim/f1_addendum_barone_lillo.json`) and the Tokyo shuffle values
   (`results/sim/tse_shuffle_values.json`) stay unread by the main session until their freeze / diagnostic.
-  Metadata pull: `scripts/sim/hl_meta_pull.py` -> `data/hl_meta/` (resumable). The final power analysis picked
-  Option A, so HL BTC 2025-12-15..2026-03-31 is downloaded to `data/hl_btc_confirm/` (A5 confirmation only;
-  unread).
+  Metadata pull: `scripts/sim/hl_meta_pull.py` -> `data/hl_meta/` (complete). The final power analysis picked
+  Option A, so HL BTC 2025-12-15..2026-03-31 is downloaded to `data/hl_btc_confirm/` (107 days, complete; A5
+  confirmation only; unread).
 - **E3 has a short-timescale transient only (14%, 60 s half-life) and no slow-decay component.** Pillar 3 tests
   decay at 5–30 min; long-run permanence is bracketed in the simulator ensemble, not validated.
 - No validation run may start before the user has approved A1.

@@ -285,9 +285,10 @@ holdout under Amendment 5, 5.18).
 
 **F-35 · The noise-weighted E2 amplitude on HL is well below 1, and rises with pre-start drift.** 0.39 (SE 0.11)
 overall; 0.34 (SE 0.10) in aggressive-dominant metaorders (taker share ≥ 0.8); 0.29 / 0.34 / 0.52 by 30-min
-pre-start drift tercile. In the institutional-regime stratum: 0.70 (SE 0.20).
-*Source:* `p3_power.json` (`amplitude_diagnostics`, `representativeness`). *Status:* **tentative.** It is descriptive, not causal; the
-TWAP-intent rows are pending.
+pre-start drift tercile. In the institutional-regime stratum: 0.70 (SE 0.20). Native TWAPs scored against their
+intended size give the same picture (F-39), so survivorship does not explain the low amplitude.
+*Source:* `p3_power.json` (`amplitude_diagnostics`, `representativeness`, `twap_intent`). *Status:* **tentative.**
+It is descriptive, not causal.
 
 **F-36 · HL metaorders are much smaller than the simulator's target orders.** Median Q / V_D 3.9 × 10⁻⁶ against
 2.1 × 10⁻⁴ for the Bybit benchmark (5 / 20 / 50 BTC over 300 s); median participation 0.26% against 7.9%. 31% of
@@ -305,3 +306,14 @@ On the master-level analysis population: pooled +0.037 bp (SE 0.009), with 2 × 
 **F-38 · Hyperliquid liquidations in the mirror are all taker fills.** 141,576 liquidation trades (1.06% of taker
 BTC volume); 95,755 events; 1,655 cascade clusters (60 s); no backstop transfer is identifiable.
 *Source:* `p3_power.json` (`liquidations`). *Status:* **confirmed** (April–May).
+
+**F-39 · Native TWAPs: half are not completed, and including them barely moves the amplitude.** BTC TWAPs filled
+in April–May, with intent from `twapHistory` (vaults and market makers excluded):
+- 5,374 completed: E2 amplitude 0.28 (SE 0.11);
+- 5,266 terminated or failed, median fill ratio 0.20: 0.36 (SE 0.22), with the unfilled part charged its
+  opportunity cost at the planned end (Perold 1988);
+- the two pooled (10,640 TWAPs, 1,229 masters): 0.31 (SE 0.09).
+
+4,536 TWAPs (64 masters) have no intent record: 97 accounts hit the API's 2,000-record limit before reaching
+April. The TWAP D2 arrival bias is small pooled (+0.007 bp, SE 0.004); its 2 × 2 cells run from −0.034 to +0.053 bp.
+*Source:* `p3_power.json` (`twap_intent`). *Status:* **confirmed** (April–May; descriptive).
