@@ -233,3 +233,22 @@ recorded in `docs/REVIEW_PLAN.md` and `docs/REVIEW_LOG.md`; the ones Part A depe
   TWAPs. Rate limits (userRole weight 60, 1200 per minute) make mapping every address infeasible (about 51 h).
   Proposed in the amendment: map by volume rank.
 - No impact or cost values were computed.
+
+### 2026-12-09 — Pillar 3: holdout (Jun–Aug 2026) information already examined, logged before the amendment
+
+The user approved the methodology with refinements, the metadata API pull and F2 in parallel. The Pillar 3 split is
+Apr–May calibration / Jun–Aug holdout. Before the amendment is frozen, everything the main session has seen from
+Jun–Aug is listed here:
+- **Per-day counts** (fetch log, `hl_integrity.json`): rows, addresses, crossed / TWAP / liquidation rows, first and
+  last timestamps, book snapshot counts, the largest gap between trades. No prices.
+- **Trading pauses** (`hl_checks2.json`): the 15 pauses over 60 s dated in Jun–Aug, with gap length, the trade
+  price change across each pause (all within ±1.12 bps) and the book-mid change from the snapshot before to the one
+  after (up to 10.47 bps on 2026-06-06 and −8.94 bps on 2026-06-27). These are the resumption price jumps.
+- **Pooled Apr–Aug distributions:** spread, 20-level reach, and |trade-based mid − book mid| (§ "data checks"
+  entry above). Pooled; not split by month.
+- **Sizing:** counts of addresses and TWAPs, and the volume ranks of addresses (for choosing whom to map).
+- **API pull:** the address list is ranked by Apr–Aug volume, metadata only.
+- **Not seen:** no metaorder was reconstructed in Jun–Aug, and no metaorder cost, price path, drift or impact was
+  computed on any Hyperliquid data. The pilot metaorder counts are from 2026-04-15..21 (calibration).
+- **The A3 contamination log** (f80cac5) still applies: the A3 agent saw Barone & Lillo's headline impact numbers;
+  the main session has not.

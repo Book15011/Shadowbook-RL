@@ -10,3 +10,4 @@ models/l3_checkpoints/
 data/raw*
 .pytest_cache/
 data/hl_btc
+data/hl_meta
