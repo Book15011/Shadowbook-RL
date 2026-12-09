@@ -209,3 +209,27 @@ recorded in `docs/REVIEW_PLAN.md` and `docs/REVIEW_LOG.md`; the ones Part A depe
 - **No impact values computed.** The Pillar 3 amendment (child definition, master accounts, split, power) comes
   before any outcome is read.
 
+
+### 2026-12-09 — A3: data checks for the Pillar 3 amendment (points 1–5 of the user's review)
+
+- **Trade pairing** (`scripts/sim/hl_checks2.py`, `results/sim/hl_checks2.json`): all 61,612,834 trade_ids have
+  exactly two rows: one crossed and one not, with the same price, size and timestamp, and opposite sides.
+  There are 0 self-trades. (The earlier wording "trade IDs unique" meant unique among crossed rows.)
+- **Gaps over 60 s:** 25 in Apr–Aug, all between 07:17 and 09:45 UTC, 21 of them on Saturdays; the longest is
+  229 s. In every gap the BTC book was frozen (mid range 0.0 bps over all snapshots inside) while blocks were still
+  produced. For the two longest gaps SQD shows 0 BTC fills and only 214 / 72 fills across all coins. Read as
+  venue trading pauses, not missing data. The two days missing a book snapshot fall inside these pauses.
+- **1-minute books:**
+  - the spread is p50 0.15 / p99 0.42 bps;
+  - 20 levels reach a median 2.9 bps (p5 2.37);
+  - a trade-based mid (last buy and last sell within 10 s) exists at 97.3% of snapshots and differs from the book
+    mid by p50 0.0 / p90 0.33 / p99 1.28 bps.
+- **API probe** (`scripts/sim/hl_api_probe.py`, 12 addresses, about 15 requests):
+  - `userRole` returns sub-account → master; 3 of the top 5 BTC makers are sub-accounts, and one master owns both a
+    top maker and a top taker;
+  - `twapHistory` returns the intended size, minutes, randomize flag and final status, capped at 2000 records per
+    user.
+- **Sizing:** 61,796 addresses have at least 10 taker orders on some day; 2,560 BTC TWAP users placed 43,022
+  TWAPs. Rate limits (userRole weight 60, 1200 per minute) make mapping every address infeasible (about 51 h).
+  Proposed in the amendment: map by volume rank.
+- No impact or cost values were computed.
