@@ -193,3 +193,19 @@ recorded in `docs/REVIEW_PLAN.md` and `docs/REVIEW_LOG.md`; the ones Part A depe
   - master-account mapping;
   - the calibration / holdout split within Apr–Aug, and the holdout length from calibration-only power;
   - the download of the remaining Apr–Aug days (about 4.1 GB stored).
+
+### 2026-12-09 — A3: Apr–Aug 2026 BTC download done (user: "Yes, download all")
+
+- **Run:** `hl_fetch_btc.py 2026-04-01 2026-08-31`, resumable; the 7 pilot days were skipped. Exit 0, no errors.
+- **Stored:** 153 days of fills (3.2 GB) and books (51 MB) in `data/hl_btc/` (gitignored). Nothing after 2026-08-31.
+- **Integrity** (`scripts/sim/hl_integrity.py`, counts and timestamps only, no prices or costs;
+  `results/sim/hl_integrity.json`):
+  - no missing days;
+  - on every day, crossed rows = half the rows, crossed trade_ids are unique, and every row lies inside its UTC day;
+  - 61,612,834 trades in total (per day: min 96,095, median 364,588, max 1,209,646);
+  - the largest gap between trades is 229 s (2026-08-15);
+  - books have 1440 one-minute snapshots per day, with at least 20 levels a side and no empty side, except
+    2026-04-25 and 2026-05-23, which miss one snapshot each (largest gap 125 s and 133 s). Kept; noted only.
+- **No impact values computed.** The Pillar 3 amendment (child definition, master accounts, split, power) comes
+  before any outcome is read.
+

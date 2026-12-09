@@ -19,8 +19,8 @@ Update them at the end of every task.
 - **Next:** F2 (calibration-data freeze: bucket cuts, SQ-cal / AL-cal / NE fits, the pressure model, conformal
   quantiles, P2-B expected inconclusive share), then the smoke run, the blind review and A4.
 - **A3:** go via the free Hugging Face mirror (no AWS), with the pilot done (`docs/a3_feasibility.md`, addendum).
-  Pillar 3 window 2026-04..08 (Sep–Dec untouched). Next: the Pillar 3 amendment (child definition, split, power),
-  then the remaining downloads.
+  Pillar 3 window 2026-04..08 (Sep–Dec untouched). Apr–Aug BTC downloaded (153 days, 3.2 GB fills + 51 MB books;
+  `results/sim/hl_integrity.json`). Next: the Pillar 3 amendment (child definition, split, power).
 - No validation run may start before the user has approved A1.
 
 ## Hard rules
