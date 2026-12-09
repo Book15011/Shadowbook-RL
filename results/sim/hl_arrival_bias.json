@@ -1,0 +1,457 @@
+{
+ "days": [
+  "2026-04-01",
+  "2026-05-31",
+  61
+ ],
+ "note": "address-level hidden metaorders (primary cell); calibration days only; no realised costs",
+ "rule": "(written before the run): the D2 directional bias is economically meaningful if, in the pooled sample\nor in any group with n >= 500, |mean signed error| >= min(0.25 bp, 10% of the median E2-predicted cost of the same\nstarts). Inference: SE of the mean from day means (days as clusters).\nusage: hl_arrival_bias.py <hl_btc_dir> <repo_root> <out_json>",
+ "hidden_primary": {
+  "n_snapshots_within_10s": 18124,
+  "median_E2_pred_cost_bps": 0.342,
+  "threshold_bps": 0.0342,
+  "share_flow_with_against_none": [
+   0.4424,
+   0.5576,
+   0.0
+  ],
+  "share_last_trade_with": 0.4646,
+  "D1": {
+   "available": 0.9896,
+   "all": {
+    "n": 17936,
+    "mean_signed_bps": 0.0492,
+    "se_day_clustered": 0.012,
+    "mean_abs_bps": 0.2018,
+    "rmse_bps": 0.5238
+   },
+   "buy": {
+    "n": 9138,
+    "mean_signed_bps": 0.0159,
+    "se_day_clustered": 0.0091,
+    "mean_abs_bps": 0.1848,
+    "rmse_bps": 0.4803
+   },
+   "sell": {
+    "n": 8798,
+    "mean_signed_bps": 0.0838,
+    "se_day_clustered": 0.0192,
+    "mean_abs_bps": 0.2194,
+    "rmse_bps": 0.5655
+   },
+   "flow_with": {
+    "n": 7932,
+    "mean_signed_bps": 0.0029,
+    "se_day_clustered": 0.0066,
+    "mean_abs_bps": 0.1773,
+    "rmse_bps": 0.4743
+   },
+   "flow_against": {
+    "n": 10004,
+    "mean_signed_bps": 0.086,
+    "se_day_clustered": 0.0187,
+    "mean_abs_bps": 0.2211,
+    "rmse_bps": 0.56
+   },
+   "flow_none": null,
+   "last_trade_with": {
+    "n": 8318,
+    "mean_signed_bps": -0.0991,
+    "se_day_clustered": 0.0087,
+    "mean_abs_bps": 0.1721,
+    "rmse_bps": 0.4621
+   },
+   "last_trade_against": {
+    "n": 9618,
+    "mean_signed_bps": 0.1775,
+    "se_day_clustered": 0.0179,
+    "mean_abs_bps": 0.2274,
+    "rmse_bps": 0.5719
+   }
+  },
+  "D2": {
+   "available": 1.0,
+   "all": {
+    "n": 18124,
+    "mean_signed_bps": 0.0189,
+    "se_day_clustered": 0.0055,
+    "mean_abs_bps": 0.1433,
+    "rmse_bps": 0.3148
+   },
+   "buy": {
+    "n": 9229,
+    "mean_signed_bps": 0.014,
+    "se_day_clustered": 0.006,
+    "mean_abs_bps": 0.137,
+    "rmse_bps": 0.308
+   },
+   "sell": {
+    "n": 8895,
+    "mean_signed_bps": 0.024,
+    "se_day_clustered": 0.0091,
+    "mean_abs_bps": 0.1497,
+    "rmse_bps": 0.3216
+   },
+   "flow_with": {
+    "n": 8018,
+    "mean_signed_bps": 0.0051,
+    "se_day_clustered": 0.0043,
+    "mean_abs_bps": 0.1334,
+    "rmse_bps": 0.2859
+   },
+   "flow_against": {
+    "n": 10106,
+    "mean_signed_bps": 0.0299,
+    "se_day_clustered": 0.0089,
+    "mean_abs_bps": 0.1511,
+    "rmse_bps": 0.3359
+   },
+   "flow_none": null,
+   "last_trade_with": {
+    "n": 8420,
+    "mean_signed_bps": 0.0381,
+    "se_day_clustered": 0.0064,
+    "mean_abs_bps": 0.1347,
+    "rmse_bps": 0.3072
+   },
+   "last_trade_against": {
+    "n": 9704,
+    "mean_signed_bps": 0.0024,
+    "se_day_clustered": 0.0089,
+    "mean_abs_bps": 0.1507,
+    "rmse_bps": 0.3211
+   }
+  },
+  "D3": {
+   "available": 1.0,
+   "all": {
+    "n": 18124,
+    "mean_signed_bps": 0.0497,
+    "se_day_clustered": 0.0111,
+    "mean_abs_bps": 0.1792,
+    "rmse_bps": 0.4702
+   },
+   "buy": {
+    "n": 9229,
+    "mean_signed_bps": 0.0354,
+    "se_day_clustered": 0.009,
+    "mean_abs_bps": 0.1631,
+    "rmse_bps": 0.4264
+   },
+   "sell": {
+    "n": 8895,
+    "mean_signed_bps": 0.0644,
+    "se_day_clustered": 0.0175,
+    "mean_abs_bps": 0.1959,
+    "rmse_bps": 0.5117
+   },
+   "flow_with": {
+    "n": 8018,
+    "mean_signed_bps": 0.0059,
+    "se_day_clustered": 0.0061,
+    "mean_abs_bps": 0.1538,
+    "rmse_bps": 0.4008
+   },
+   "flow_against": {
+    "n": 10106,
+    "mean_signed_bps": 0.0844,
+    "se_day_clustered": 0.0173,
+    "mean_abs_bps": 0.1994,
+    "rmse_bps": 0.5187
+   },
+   "flow_none": null,
+   "last_trade_with": {
+    "n": 8420,
+    "mean_signed_bps": -0.0304,
+    "se_day_clustered": 0.0072,
+    "mean_abs_bps": 0.1505,
+    "rmse_bps": 0.4059
+   },
+   "last_trade_against": {
+    "n": 9704,
+    "mean_signed_bps": 0.1192,
+    "se_day_clustered": 0.0167,
+    "mean_abs_bps": 0.2041,
+    "rmse_bps": 0.5196
+   }
+  },
+  "D4": {
+   "available": 1.0,
+   "all": {
+    "n": 18124,
+    "mean_signed_bps": 0.0237,
+    "se_day_clustered": 0.0061,
+    "mean_abs_bps": 0.1052,
+    "rmse_bps": 0.3461
+   },
+   "buy": {
+    "n": 9229,
+    "mean_signed_bps": 0.0114,
+    "se_day_clustered": 0.0075,
+    "mean_abs_bps": 0.0968,
+    "rmse_bps": 0.3358
+   },
+   "sell": {
+    "n": 8895,
+    "mean_signed_bps": 0.0364,
+    "se_day_clustered": 0.012,
+    "mean_abs_bps": 0.1139,
+    "rmse_bps": 0.3565
+   },
+   "flow_with": {
+    "n": 8018,
+    "mean_signed_bps": 0.0016,
+    "se_day_clustered": 0.0058,
+    "mean_abs_bps": 0.0931,
+    "rmse_bps": 0.3206
+   },
+   "flow_against": {
+    "n": 10106,
+    "mean_signed_bps": 0.0412,
+    "se_day_clustered": 0.0113,
+    "mean_abs_bps": 0.1148,
+    "rmse_bps": 0.3651
+   },
+   "flow_none": null,
+   "last_trade_with": {
+    "n": 8420,
+    "mean_signed_bps": -0.0394,
+    "se_day_clustered": 0.0082,
+    "mean_abs_bps": 0.0921,
+    "rmse_bps": 0.3363
+   },
+   "last_trade_against": {
+    "n": 9704,
+    "mean_signed_bps": 0.0784,
+    "se_day_clustered": 0.011,
+    "mean_abs_bps": 0.1166,
+    "rmse_bps": 0.3544
+   }
+  },
+  "D2_meaningful_bias": true
+ },
+ "twap": {
+  "n_snapshots_within_10s": 2444,
+  "median_E2_pred_cost_bps": 0.332,
+  "threshold_bps": 0.0332,
+  "share_flow_with_against_none": [
+   0.5475,
+   0.4525,
+   0.0
+  ],
+  "share_last_trade_with": 0.5303,
+  "D1": {
+   "available": 0.9885,
+   "all": {
+    "n": 2416,
+    "mean_signed_bps": -0.0052,
+    "se_day_clustered": 0.0092,
+    "mean_abs_bps": 0.1488,
+    "rmse_bps": 0.3893
+   },
+   "buy": {
+    "n": 1265,
+    "mean_signed_bps": -0.0155,
+    "se_day_clustered": 0.0122,
+    "mean_abs_bps": 0.1512,
+    "rmse_bps": 0.3941
+   },
+   "sell": {
+    "n": 1151,
+    "mean_signed_bps": 0.0061,
+    "se_day_clustered": 0.0143,
+    "mean_abs_bps": 0.1461,
+    "rmse_bps": 0.384
+   },
+   "flow_with": {
+    "n": 1323,
+    "mean_signed_bps": -0.0189,
+    "se_day_clustered": 0.0114,
+    "mean_abs_bps": 0.1468,
+    "rmse_bps": 0.3844
+   },
+   "flow_against": {
+    "n": 1093,
+    "mean_signed_bps": 0.0114,
+    "se_day_clustered": 0.0154,
+    "mean_abs_bps": 0.1512,
+    "rmse_bps": 0.3952
+   },
+   "flow_none": null,
+   "last_trade_with": {
+    "n": 1277,
+    "mean_signed_bps": -0.0925,
+    "se_day_clustered": 0.0123,
+    "mean_abs_bps": 0.1505,
+    "rmse_bps": 0.399
+   },
+   "last_trade_against": {
+    "n": 1139,
+    "mean_signed_bps": 0.0926,
+    "se_day_clustered": 0.0127,
+    "mean_abs_bps": 0.1469,
+    "rmse_bps": 0.3782
+   }
+  },
+  "D2": {
+   "available": 1.0,
+   "all": {
+    "n": 2444,
+    "mean_signed_bps": 0.0047,
+    "se_day_clustered": 0.005,
+    "mean_abs_bps": 0.1176,
+    "rmse_bps": 0.2175
+   },
+   "buy": {
+    "n": 1282,
+    "mean_signed_bps": 0.0046,
+    "se_day_clustered": 0.007,
+    "mean_abs_bps": 0.1168,
+    "rmse_bps": 0.2113
+   },
+   "sell": {
+    "n": 1162,
+    "mean_signed_bps": 0.0048,
+    "se_day_clustered": 0.0075,
+    "mean_abs_bps": 0.1184,
+    "rmse_bps": 0.2242
+   },
+   "flow_with": {
+    "n": 1338,
+    "mean_signed_bps": 0.0019,
+    "se_day_clustered": 0.0065,
+    "mean_abs_bps": 0.1176,
+    "rmse_bps": 0.2156
+   },
+   "flow_against": {
+    "n": 1106,
+    "mean_signed_bps": 0.008,
+    "se_day_clustered": 0.0082,
+    "mean_abs_bps": 0.1175,
+    "rmse_bps": 0.2198
+   },
+   "flow_none": null,
+   "last_trade_with": {
+    "n": 1296,
+    "mean_signed_bps": 0.0394,
+    "se_day_clustered": 0.0069,
+    "mean_abs_bps": 0.1209,
+    "rmse_bps": 0.2231
+   },
+   "last_trade_against": {
+    "n": 1148,
+    "mean_signed_bps": -0.0346,
+    "se_day_clustered": 0.0064,
+    "mean_abs_bps": 0.1138,
+    "rmse_bps": 0.2111
+   }
+  },
+  "D3": {
+   "available": 1.0,
+   "all": {
+    "n": 2444,
+    "mean_signed_bps": 0.0038,
+    "se_day_clustered": 0.0071,
+    "mean_abs_bps": 0.1335,
+    "rmse_bps": 0.3348
+   },
+   "buy": {
+    "n": 1282,
+    "mean_signed_bps": -0.0045,
+    "se_day_clustered": 0.0109,
+    "mean_abs_bps": 0.137,
+    "rmse_bps": 0.3329
+   },
+   "sell": {
+    "n": 1162,
+    "mean_signed_bps": 0.013,
+    "se_day_clustered": 0.011,
+    "mean_abs_bps": 0.1298,
+    "rmse_bps": 0.337
+   },
+   "flow_with": {
+    "n": 1338,
+    "mean_signed_bps": -0.004,
+    "se_day_clustered": 0.0102,
+    "mean_abs_bps": 0.1341,
+    "rmse_bps": 0.3378
+   },
+   "flow_against": {
+    "n": 1106,
+    "mean_signed_bps": 0.0133,
+    "se_day_clustered": 0.0118,
+    "mean_abs_bps": 0.1329,
+    "rmse_bps": 0.3312
+   },
+   "flow_none": null,
+   "last_trade_with": {
+    "n": 1296,
+    "mean_signed_bps": -0.0321,
+    "se_day_clustered": 0.0101,
+    "mean_abs_bps": 0.1315,
+    "rmse_bps": 0.3404
+   },
+   "last_trade_against": {
+    "n": 1148,
+    "mean_signed_bps": 0.0443,
+    "se_day_clustered": 0.0115,
+    "mean_abs_bps": 0.1358,
+    "rmse_bps": 0.3284
+   }
+  },
+  "D4": {
+   "available": 1.0,
+   "all": {
+    "n": 2444,
+    "mean_signed_bps": -0.0056,
+    "se_day_clustered": 0.0075,
+    "mean_abs_bps": 0.0776,
+    "rmse_bps": 0.276
+   },
+   "buy": {
+    "n": 1282,
+    "mean_signed_bps": -0.0081,
+    "se_day_clustered": 0.0106,
+    "mean_abs_bps": 0.0763,
+    "rmse_bps": 0.2999
+   },
+   "sell": {
+    "n": 1162,
+    "mean_signed_bps": -0.0028,
+    "se_day_clustered": 0.0083,
+    "mean_abs_bps": 0.079,
+    "rmse_bps": 0.2469
+   },
+   "flow_with": {
+    "n": 1338,
+    "mean_signed_bps": -0.011,
+    "se_day_clustered": 0.0096,
+    "mean_abs_bps": 0.0791,
+    "rmse_bps": 0.3025
+   },
+   "flow_against": {
+    "n": 1106,
+    "mean_signed_bps": 0.001,
+    "se_day_clustered": 0.0086,
+    "mean_abs_bps": 0.0757,
+    "rmse_bps": 0.2399
+   },
+   "flow_none": null,
+   "last_trade_with": {
+    "n": 1296,
+    "mean_signed_bps": -0.0423,
+    "se_day_clustered": 0.011,
+    "mean_abs_bps": 0.0859,
+    "rmse_bps": 0.3177
+   },
+   "last_trade_against": {
+    "n": 1148,
+    "mean_signed_bps": 0.0359,
+    "se_day_clustered": 0.0066,
+    "mean_abs_bps": 0.0682,
+    "rmse_bps": 0.2196
+   }
+  },
+  "D2_meaningful_bias": true
+ }
+}

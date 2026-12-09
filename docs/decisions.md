@@ -280,3 +280,11 @@ Jun–Aug is listed here:
     The draft proposes P-1 E3 vs SQ-cal, P-2 E3 vs NE and P-3 E2 vs NE, with E2 vs SQ-cal under the strict
     zero-refit variant as a secondary.
 - **Metadata pull:** running (`data/hl_meta/progress.log`).
+
+### 2026-12-09 (later) — Pillar 3 pre-freeze checks (calibration only)
+
+- Arrival-price directional check: `scripts/sim/hl_arrival_bias.py` -> `results/sim/hl_arrival_bias.json`. D2 (last trade) has the smallest directional bias (max group +0.038 bp) and lowest RMSE; it stays primary.
+- Liquidations: every liquidation fill in the mirror is a taker fill against the book; no backstop transfer is identifiable.
+- Power analysis: `scripts/sim/p3_calib.py` -> `results/sim/p3_power.json` (Apr-May only; rules in the script before the run). P-1 powered; P-2/P-3 and 2-h decay not powered in any option; rule picks Option A. Noise-weighted loss proposed as primary.
+- References verified (`docs/references.md`, `docs/references_check.md`). Tokyo shuffle paper transcribed methods-only (`docs/tse_shuffle_methods.md`); its values file `results/sim/tse_shuffle_values.json` is unread by the main session.
+- Amendment 5 remains a DRAFT (`docs/p3_amendment_draft.md`) awaiting user review; nothing from Jun-Aug computed.

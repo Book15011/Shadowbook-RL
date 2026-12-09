@@ -1,0 +1,655 @@
+{
+ "paper": {
+  "arxiv_id": "2502.16246",
+  "version": "v2",
+  "v2_submitted": "2025-08-04",
+  "v1_submitted": "2025-02-22",
+  "title": "The \"double\" square-root law: Evidence for the mechanical origin of market impact using Tokyo Stock Exchange data",
+  "authors": [
+   "Guillaume Maitrier",
+   "Gregoire Loeper",
+   "Kiyoshi Kanazawa",
+   "Jean-Philippe Bouchaud"
+  ],
+  "pdf_md5": "1bc15e71e5283dc362567a265c98be5d"
+ },
+ "notes": [
+  "SEALED RESULTS - do not open until protocol frozen.",
+  "No uncertainty (SE/CI/test/R2) is reported anywhere in the paper.",
+  "kind: author_stated | transcriber_figure_read (approximate reading of plotted data) | literature_cited (not this paper's result).",
+  "Page numbers are PDF pages (= printed pages)."
+ ],
+ "values": [
+  {
+   "key": "f_mode_range",
+   "value": {
+    "low": 0.001,
+    "high": 0.01
+   },
+   "uncertainty": "none stated",
+   "units": "fraction of V_D (f=Q/V_D)",
+   "source": "p.4 Fig.1 caption; p.5",
+   "kind": "author_stated",
+   "notes": "broad maximum of the f distribution"
+  },
+  {
+   "key": "f_large_rare",
+   "value": 0.1,
+   "uncertainty": "qualitative",
+   "units": "fraction of V_D",
+   "source": "p.5",
+   "kind": "author_stated",
+   "notes": "some metaorders reach 10% of V_D but are relatively rare"
+  },
+  {
+   "key": "f_small_rare",
+   "value": 0.0001,
+   "uncertainty": "qualitative",
+   "units": "fraction of V_D",
+   "source": "p.5",
+   "kind": "author_stated",
+   "notes": "metaorders below 0.01% of V_D have very small probability"
+  },
+  {
+   "key": "f_typical_institutional_range",
+   "value": {
+    "low": 0.001,
+    "high": 0.1
+   },
+   "uncertainty": "n/a",
+   "units": "fraction of V_D",
+   "source": "p.5",
+   "kind": "author_stated",
+   "notes": "range described as typical of AQR/CFM, citing [34,36]"
+  },
+  {
+   "key": "mean_dt_children_at_f_1e-4",
+   "value": 25,
+   "uncertainty": "Fig.1 shaded ±1 SD (no number)",
+   "units": "seconds",
+   "source": "p.5; Fig.1 top",
+   "kind": "author_stated"
+  },
+  {
+   "key": "mean_dt_children_at_f_1e-2",
+   "value": 150,
+   "uncertainty": "Fig.1 shaded ±1 SD (no number)",
+   "units": "seconds",
+   "source": "p.5; Fig.1 top",
+   "kind": "author_stated",
+   "notes": "then saturates or decreases slightly at larger f"
+  },
+  {
+   "key": "T_typical_at_f_1e-4",
+   "value": 200,
+   "uncertainty": "approx; authors call it indicative only",
+   "units": "seconds",
+   "source": "p.5",
+   "kind": "author_stated"
+  },
+  {
+   "key": "T_typical_at_f_1e-1",
+   "value": 90,
+   "uncertainty": "approx; authors call it indicative only",
+   "units": "minutes",
+   "source": "p.5",
+   "kind": "author_stated"
+  },
+  {
+   "key": "T_max_remark",
+   "value": "up to a full day",
+   "uncertainty": "n/a",
+   "units": "-",
+   "source": "p.5",
+   "kind": "author_stated",
+   "notes": "conflicts with session-bounded metaorder definition"
+  },
+  {
+   "key": "N_typical_f_le_1pct",
+   "value": 10,
+   "uncertainty": "approx; Fig.1 shaded ±1 SD",
+   "units": "child orders",
+   "source": "p.5",
+   "kind": "author_stated",
+   "notes": "rises steeply for larger f"
+  },
+  {
+   "key": "N_vs_f_powerlaw_exponent",
+   "value": 0.3,
+   "uncertainty": "none stated",
+   "units": "exponent",
+   "source": "p.4 Fig.1 caption",
+   "kind": "author_stated",
+   "notes": "valid for f >= 1e-3"
+  },
+  {
+   "key": "best_quote_volume_fraction",
+   "value": 0.0001,
+   "uncertainty": "stated as typical",
+   "units": "fraction of V_D",
+   "source": "p.5",
+   "kind": "author_stated",
+   "notes": "most liquid stocks"
+  },
+  {
+   "key": "execution_profile_shape",
+   "value": "approximately linear in (t-t1)/T; possibly more aggressive at start/end",
+   "uncertainty": "Fig.2 error bars labelled Mean ± STD",
+   "units": "-",
+   "source": "p.5 Fig.2",
+   "kind": "author_stated"
+  },
+  {
+   "key": "execution_profile_first_bin",
+   "value": 0.23,
+   "uncertainty": "figure error bar",
+   "units": "fraction of Q",
+   "source": "Fig.2",
+   "kind": "transcriber_figure_read"
+  },
+  {
+   "key": "execution_profile_last_bin",
+   "value": 0.86,
+   "uncertainty": "figure error bar",
+   "units": "fraction of Q",
+   "source": "Fig.2",
+   "kind": "transcriber_figure_read"
+  },
+  {
+   "key": "fast_share_of_executed_MO_intro",
+   "value": {
+    "low": 0.5,
+    "high": 0.6
+   },
+   "uncertainty": "none stated",
+   "units": "fraction",
+   "source": "p.3 Sec.1",
+   "kind": "author_stated"
+  },
+  {
+   "key": "MO_against_fast_volume_share_intro",
+   "value": "nearly half",
+   "uncertainty": "none stated",
+   "units": "fraction of exchanged volume",
+   "source": "p.3 Sec.1",
+   "kind": "author_stated",
+   "notes": "differs from p.6 figure of 60-70% (order-count basis)"
+  },
+  {
+   "key": "Nfast_over_ND_mode",
+   "value": 0.08,
+   "uncertainty": "none stated",
+   "units": "fraction",
+   "source": "p.6; Fig.3(b)",
+   "kind": "author_stated"
+  },
+  {
+   "key": "Vfast_over_VD_mode",
+   "value": {
+    "low": 0.5,
+    "high": 0.6
+   },
+   "uncertainty": "none stated",
+   "units": "fraction",
+   "source": "p.6; Fig.3(a)",
+   "kind": "author_stated"
+  },
+  {
+   "key": "slow_volume_share",
+   "value": 0.5,
+   "uncertainty": "qualitative (roughly one half)",
+   "units": "fraction",
+   "source": "p.6",
+   "kind": "author_stated"
+  },
+  {
+   "key": "MO_executed_against_fast_fraction",
+   "value": {
+    "low": 0.6,
+    "high": 0.7
+   },
+   "uncertainty": "range",
+   "units": "fraction",
+   "source": "p.6",
+   "kind": "author_stated"
+  },
+  {
+   "key": "tau_short_term_typical",
+   "value": 30,
+   "uncertainty": "descriptive",
+   "units": "minutes",
+   "source": "p.6",
+   "kind": "author_stated"
+  },
+  {
+   "key": "tau_market_maker_typical",
+   "value": "< 1",
+   "uncertainty": "descriptive",
+   "units": "minutes",
+   "source": "p.6",
+   "kind": "author_stated"
+  },
+  {
+   "key": "fig3_n_sessions",
+   "value": 40000,
+   "uncertainty": "approx (around)",
+   "units": "stock-sessions",
+   "source": "p.7 Fig.3 caption",
+   "kind": "author_stated",
+   "notes": "sample size"
+  },
+  {
+   "key": "i0",
+   "value": 4,
+   "uncertainty": "approx (≈); none",
+   "units": "child-order rank",
+   "source": "p.8 Eq.(2)",
+   "kind": "author_stated"
+  },
+  {
+   "key": "fig4_fit_red_prefactor",
+   "value": 2.0,
+   "uncertainty": "none stated",
+   "units": "dimensionless",
+   "source": "p.8 Fig.4 legend",
+   "kind": "author_stated",
+   "notes": "y = 2.0((x+4)^0.5 - 2); y = Δp/(σ_D sqrt(q/V_D)), x = i"
+  },
+  {
+   "key": "fig4_fit_red_i0",
+   "value": 4,
+   "uncertainty": "none stated",
+   "units": "rank",
+   "source": "p.8 Fig.4 legend",
+   "kind": "author_stated"
+  },
+  {
+   "key": "fig4_fit_red_exponent",
+   "value": 0.5,
+   "uncertainty": "none stated",
+   "units": "exponent",
+   "source": "p.8 Fig.4 legend",
+   "kind": "author_stated"
+  },
+  {
+   "key": "fig4_fit_black_prefactor",
+   "value": 0.7,
+   "uncertainty": "none stated",
+   "units": "dimensionless",
+   "source": "p.8 Fig.4 legend",
+   "kind": "author_stated",
+   "notes": "y = 0.7 x^0.7 (i0 = 0)"
+  },
+  {
+   "key": "fig4_fit_black_exponent",
+   "value": 0.7,
+   "uncertainty": "none stated",
+   "units": "exponent",
+   "source": "p.8 Fig.4 legend and caption",
+   "kind": "author_stated"
+  },
+  {
+   "key": "beta_general_fit",
+   "value": 0.48,
+   "uncertainty": "none stated",
+   "units": "propagator decay exponent",
+   "source": "p.8",
+   "kind": "author_stated",
+   "notes": "fit of (i+i0)^(1-β) - i0^(1-β)"
+  },
+  {
+   "key": "one_minus_beta_i0_zero",
+   "value": 0.7,
+   "uncertainty": "none stated",
+   "units": "exponent",
+   "source": "p.8",
+   "kind": "author_stated",
+   "notes": "fit described as clearly worse at small i"
+  },
+  {
+   "key": "fit_valid_up_to_i",
+   "value": 50,
+   "uncertainty": "qualitative",
+   "units": "rank",
+   "source": "p.8",
+   "kind": "author_stated",
+   "notes": "beyond this impact saturates (another regime)"
+  },
+  {
+   "key": "first_child_impact_exponent",
+   "value": 0.5,
+   "uncertainty": "none stated",
+   "units": "exponent of E[Δp(1)ε]/σ_D vs q/V_D",
+   "source": "p.8 Fig.4 inset legend (y ~ x^0.5)",
+   "kind": "author_stated"
+  },
+  {
+   "key": "large_i_profile_exponent",
+   "value": 0.5,
+   "uncertainty": "qualitative",
+   "units": "exponent in i (i >> i0)",
+   "source": "p.9",
+   "kind": "author_stated"
+  },
+  {
+   "key": "Nfactor_N2",
+   "value": 0.31,
+   "uncertainty": "analytic (sqrt3 - sqrt2 = 0.318)",
+   "units": "dimensionless",
+   "source": "p.9 Eq.(3)",
+   "kind": "author_stated",
+   "notes": "for i0=4"
+  },
+  {
+   "key": "Nfactor_Ninf",
+   "value": 1.0,
+   "uncertainty": "analytic",
+   "units": "dimensionless",
+   "source": "p.9 Eq.(3)",
+   "kind": "author_stated"
+  },
+  {
+   "key": "fig4_i_max_plotted",
+   "value": 200,
+   "uncertainty": "approx",
+   "units": "rank",
+   "source": "Fig.4",
+   "kind": "transcriber_figure_read"
+  },
+  {
+   "key": "fig4_inset_qVD_range",
+   "value": {
+    "low": 1e-05,
+    "high": 0.01
+   },
+   "uncertainty": "approx",
+   "units": "q/V_D",
+   "source": "Fig.4 inset",
+   "kind": "transcriber_figure_read"
+  },
+  {
+   "key": "fig5_left_prefactor",
+   "value": 0.5,
+   "uncertainty": "none stated",
+   "units": "dimensionless",
+   "source": "p.10 Fig.5 left legend",
+   "kind": "author_stated",
+   "notes": "y = 0.5 x^0.5; y = I(q,V_T=q)/σ_b, x = q/V_b"
+  },
+  {
+   "key": "fig5_left_exponent",
+   "value": 0.5,
+   "uncertainty": "none stated",
+   "units": "exponent",
+   "source": "p.10 Fig.5 left legend",
+   "kind": "author_stated"
+  },
+  {
+   "key": "fig5_right_prefactor",
+   "value": 0.3,
+   "uncertainty": "none stated",
+   "units": "dimensionless",
+   "source": "p.10 Fig.5 right legend",
+   "kind": "author_stated",
+   "notes": "y = 0.3 x^0.6"
+  },
+  {
+   "key": "fig5_right_exponent",
+   "value": 0.6,
+   "uncertainty": "none stated",
+   "units": "exponent",
+   "source": "p.10 Fig.5 right legend",
+   "kind": "author_stated"
+  },
+  {
+   "key": "fig5_right_small_q_plateau",
+   "value": "plateau at very small q (possibly tick-size effect)",
+   "uncertainty": "qualitative",
+   "units": "-",
+   "source": "p.10",
+   "kind": "author_stated"
+  },
+  {
+   "key": "fig5_no_immediate_impact_trades",
+   "value": "impact builds up over time, compatible with sqrt(q); below all-trades at small q, converging at large q (last clause fig-read)",
+   "uncertainty": "qualitative",
+   "units": "-",
+   "source": "p.10; Fig.5",
+   "kind": "author_stated"
+  },
+  {
+   "key": "Y_real_fig6",
+   "value": 0.8,
+   "uncertainty": "none stated; fitting method not stated",
+   "units": "dimensionless (I(Q)/σ_D vs Q/V_D)",
+   "source": "p.11 Fig.6 left legend",
+   "kind": "author_stated",
+   "notes": "y = 0.8 sqrt(x)"
+  },
+  {
+   "key": "Y_synthetic_fig6",
+   "value": 0.8,
+   "uncertainty": "none stated; fitting method not stated",
+   "units": "dimensionless",
+   "source": "p.11 Fig.6 right legend",
+   "kind": "author_stated",
+   "notes": "y = 0.8 sqrt(x)"
+  },
+  {
+   "key": "Y_diff_real_minus_synthetic",
+   "value": 0.0,
+   "uncertainty": "none stated; no statistical test",
+   "units": "dimensionless",
+   "source": "p.11 Fig.6 legends + caption",
+   "kind": "author_stated",
+   "notes": "caption describes the square-root fit as exactly the same"
+  },
+  {
+   "key": "impact_T_independence",
+   "value": "I(Q) independent of T for real and synthetic metaorders",
+   "uncertainty": "qualitative; no test",
+   "units": "-",
+   "source": "p.11 text and Fig.6 caption",
+   "kind": "author_stated"
+  },
+  {
+   "key": "synthetic_vs_real_size",
+   "value": "synthetic metaorders generally smaller in size than real ones",
+   "uncertainty": "qualitative; no number",
+   "units": "-",
+   "source": "p.11 Fig.6 caption",
+   "kind": "author_stated"
+  },
+  {
+   "key": "other_markets_shuffle",
+   "value": "other constructions on Paris and London stocks gave similar results",
+   "uncertainty": "qualitative",
+   "units": "-",
+   "source": "p.11",
+   "kind": "author_stated",
+   "notes": "details deferred to ref [41] arXiv:2503.18199"
+  },
+  {
+   "key": "fig6_QVD_axis_range",
+   "value": {
+    "low": 2e-05,
+    "high": 0.1
+   },
+   "uncertainty": "approx",
+   "units": "Q/V_D",
+   "source": "Fig.6",
+   "kind": "transcriber_figure_read"
+  },
+  {
+   "key": "fig6_small_Q_scatter",
+   "value": "large scatter of bin means for Q/V_D below ~3e-4 in both panels (wider in real panel); synthetic 10 s class sits below the curve around 1e-4 to 1e-3",
+   "uncertainty": "-",
+   "units": "-",
+   "source": "Fig.6",
+   "kind": "transcriber_figure_read"
+  },
+  {
+   "key": "fig6_large_Q",
+   "value": "bin means follow the curve over ~1e-3 to 5e-2 in both panels; some points below at the largest Q/V_D",
+   "uncertainty": "-",
+   "units": "-",
+   "source": "Fig.6",
+   "kind": "transcriber_figure_read"
+  },
+  {
+   "key": "mu_p_range",
+   "value": {
+    "low": 1.4,
+    "high": 2.4
+   },
+   "uncertainty": "range across stocks",
+   "units": "exponent",
+   "source": "p.12; Fig.7 inset",
+   "kind": "author_stated"
+  },
+  {
+   "key": "mu_p_single_stock",
+   "value": 1.8,
+   "uncertainty": "none stated",
+   "units": "exponent",
+   "source": "p.12 Fig.7 legend",
+   "kind": "author_stated",
+   "notes": "psi(x) = x^-1.8"
+  },
+  {
+   "key": "mu_p_histogram_mode",
+   "value": 1.8,
+   "uncertainty": "approx",
+   "units": "exponent",
+   "source": "Fig.7 inset",
+   "kind": "transcriber_figure_read"
+  },
+  {
+   "key": "refill_length_max_plotted",
+   "value": 2000,
+   "uncertainty": "approx",
+   "units": "child orders",
+   "source": "Fig.7",
+   "kind": "transcriber_figure_read"
+  },
+  {
+   "key": "K_volume_dependence",
+   "value": "weak",
+   "uncertainty": "qualitative",
+   "units": "-",
+   "source": "p.13",
+   "kind": "author_stated"
+  },
+  {
+   "key": "C_threshold_wary_vs_aggressive",
+   "value": 0.02,
+   "uncertainty": "descriptive",
+   "units": "fraction of σ_D",
+   "source": "p.13",
+   "kind": "author_stated"
+  },
+  {
+   "key": "kappa_wary_cluster",
+   "value": 0.5,
+   "uncertainty": "none stated",
+   "units": "exponent",
+   "source": "p.13; Fig.8 reference line",
+   "kind": "author_stated",
+   "notes": "for C_l >~ 0.02"
+  },
+  {
+   "key": "kappa_aggressive",
+   "value": "larger than wary group",
+   "uncertainty": "qualitative",
+   "units": "exponent",
+   "source": "p.13",
+   "kind": "author_stated",
+   "notes": "for C_l <~ 0.02"
+  },
+  {
+   "key": "C_illustration_first_exec",
+   "value": 0.02,
+   "uncertainty": "arithmetic",
+   "units": "fraction of σ_D",
+   "source": "p.13",
+   "kind": "author_stated",
+   "notes": "2% of σ_D after 1st execution"
+  },
+  {
+   "key": "C_illustration_10th_exec_kappa1",
+   "value": 0.002,
+   "uncertainty": "arithmetic",
+   "units": "fraction of σ_D",
+   "source": "p.13",
+   "kind": "author_stated",
+   "notes": "0.2% after 10th execution when κ=1"
+  },
+  {
+   "key": "low_C_liquidity_share",
+   "value": "low-C traders provide the largest fraction of consumed liquidity",
+   "uncertainty": "qualitative",
+   "units": "-",
+   "source": "p.13; Fig.9",
+   "kind": "author_stated"
+  },
+  {
+   "key": "fig8_C_max",
+   "value": 0.09,
+   "uncertainty": "approx",
+   "units": "C",
+   "source": "Fig.8",
+   "kind": "transcriber_figure_read"
+  },
+  {
+   "key": "fig8_kappa_max",
+   "value": 1.35,
+   "uncertainty": "approx",
+   "units": "kappa",
+   "source": "Fig.8",
+   "kind": "transcriber_figure_read"
+  },
+  {
+   "key": "fig9_liquidity_fraction_range",
+   "value": {
+    "low": 0.001,
+    "high": 0.14
+   },
+   "uncertainty": "approx",
+   "units": "fraction",
+   "source": "Fig.9",
+   "kind": "transcriber_figure_read"
+  },
+  {
+   "key": "lit_delta_TSE",
+   "value": 0.5,
+   "uncertainty": "n/a",
+   "units": "exponent",
+   "source": "p.2 citing [15]",
+   "kind": "literature_cited"
+  },
+  {
+   "key": "lit_LLOB_crossover_factor",
+   "value": 300,
+   "uncertainty": "n/a",
+   "units": "ratio",
+   "source": "p.2 citing [23]",
+   "kind": "literature_cited"
+  },
+  {
+   "key": "lit_slow_volume_factor",
+   "value": 300,
+   "uncertainty": "n/a",
+   "units": "ratio (V_D / slow volume)",
+   "source": "p.7 citing [23]",
+   "kind": "literature_cited"
+  },
+  {
+   "key": "lit_post_execution_decay_exponent",
+   "value": 0.5,
+   "uncertainty": "n/a",
+   "units": "exponent of t^-1/2",
+   "source": "p.2 citing [21,22]",
+   "kind": "literature_cited"
+  }
+ ]
+}
