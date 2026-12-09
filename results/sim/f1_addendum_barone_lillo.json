@@ -1,0 +1,2909 @@
+{
+ "paper": "Barone & Lillo, arXiv:2606.15715v2 (30 Nov 2026)",
+ "pdf_accessed": true,
+ "notes": "Uncertainties exactly as printed; '(x)' = s.e. in parentheses in source tables; brackets in Table A3 = day+address clustered s.e.",
+ "values": [
+  {
+   "section": "0. Sample counts after filters",
+   "key": "n_hidden_metaorders_main",
+   "description": "Hidden metaorders, 30-min gap, >=10 children, <=24h",
+   "value": 4271097,
+   "uncertainty": null,
+   "units": "count",
+   "source": "Table A5 p.37 (abstract/p.10: ~4.3 million)"
+  },
+  {
+   "section": "0. Sample counts after filters",
+   "key": "n_visible_metaorders_main",
+   "description": "Visible metaorders (native TWAP, >=5 children, <=24h)",
+   "value": 465000,
+   "uncertainty": "approximate as printed",
+   "units": "count",
+   "source": "p.3, p.10"
+  },
+  {
+   "section": "0. Sample counts after filters",
+   "key": "n_hidden_removed_by_24h_cap",
+   "description": "Hidden metaorders removed by the 24h duration cap",
+   "value": 28904,
+   "uncertainty": null,
+   "units": "count",
+   "source": "p.10"
+  },
+  {
+   "section": "0. Sample counts after filters",
+   "key": "share_hidden_removed_by_24h_cap_count",
+   "description": "Share by count removed by 24h cap",
+   "value": 0.007,
+   "uncertainty": null,
+   "units": "fraction",
+   "source": "p.10"
+  },
+  {
+   "section": "0. Sample counts after filters",
+   "key": "share_hidden_removed_by_24h_cap_notional",
+   "description": "Share of notional removed by 24h cap",
+   "value": 0.015,
+   "uncertainty": null,
+   "units": "fraction",
+   "source": "p.10"
+  },
+  {
+   "section": "0. Sample counts after filters",
+   "key": "n_hidden_gap5",
+   "description": "Hidden metaorders with 5-min gap",
+   "value": 3822299,
+   "uncertainty": null,
+   "units": "count",
+   "source": "Table A5 p.37"
+  },
+  {
+   "section": "0. Sample counts after filters",
+   "key": "n_hidden_gap15",
+   "description": "Hidden metaorders with 15-min gap",
+   "value": 4181883,
+   "uncertainty": null,
+   "units": "count",
+   "source": "Table A5 p.37"
+  },
+  {
+   "section": "0. Sample counts after filters",
+   "key": "n_hidden_gap60",
+   "description": "Hidden metaorders with 60-min gap",
+   "value": 4320027,
+   "uncertainty": null,
+   "units": "count",
+   "source": "Table A5 p.37"
+  },
+  {
+   "section": "0. Sample counts after filters",
+   "key": "n_allfills_runs_fmo_gt_0.8",
+   "description": "All-fills runs with market-order fraction > 0.8",
+   "value": 3131916,
+   "uncertainty": null,
+   "units": "count",
+   "source": "Table A6 p.38"
+  },
+  {
+   "section": "0. Sample counts after filters",
+   "key": "n_common_support_hidden",
+   "description": "Hidden metaorders on H1 common support (Table 1)",
+   "value": 2243704,
+   "uncertainty": null,
+   "units": "count",
+   "source": "p.15, Table 1 p.16"
+  },
+  {
+   "section": "0. Sample counts after filters",
+   "key": "n_common_support_visible",
+   "description": "Visible metaorders on H1 common support (Table 1)",
+   "value": 179660,
+   "uncertainty": null,
+   "units": "count",
+   "source": "p.15, Table 1 p.16"
+  },
+  {
+   "section": "0. Sample counts after filters",
+   "key": "n_grid_cells_populated",
+   "description": "Populated cells of 25x25 (eta,F) grid",
+   "value": 557,
+   "uncertainty": null,
+   "units": "count",
+   "source": "p.15"
+  },
+  {
+   "section": "0. Sample counts after filters",
+   "key": "n_grid_cells_both_positive",
+   "description": "Cells where both groups have positive mean I_tmp",
+   "value": 470,
+   "uncertainty": null,
+   "units": "count",
+   "source": "p.15"
+  },
+  {
+   "section": "0. Sample counts after filters",
+   "key": "n_table2_obs",
+   "description": "Observations in Table 2 (permanent impact), eta>=0.0076",
+   "value": 2660000,
+   "uncertainty": "approximate as printed",
+   "units": "count",
+   "source": "Table 2 p.18"
+  },
+  {
+   "section": "0. Sample counts after filters",
+   "key": "n_table2_day_clusters",
+   "description": "Day clusters in Table 2",
+   "value": 225,
+   "uncertainty": null,
+   "units": "count",
+   "source": "Table 2 p.18"
+  },
+  {
+   "section": "0. Sample counts after filters",
+   "key": "n_tableA1_hidden_thousands",
+   "description": "Hidden metaorders in Table A1/Table 2 sample",
+   "value": 2481,
+   "uncertainty": null,
+   "units": "thousands",
+   "source": "Table A1 p.33; Table A2 p.34"
+  },
+  {
+   "section": "0. Sample counts after filters",
+   "key": "n_tableA1_visible_thousands",
+   "description": "Visible metaorders in Table A1/Table 2 sample",
+   "value": 181,
+   "uncertainty": null,
+   "units": "thousands",
+   "source": "Table A1 p.33; Table A2 p.34"
+  },
+  {
+   "section": "0. Sample counts after filters",
+   "key": "n_h3_hidden_adoption",
+   "description": "Hidden metaorders in H3 adoption regression",
+   "value": 2302449,
+   "uncertainty": null,
+   "units": "count",
+   "source": "Table A4 p.36 (p.19: ~2.3 million)"
+  },
+  {
+   "section": "0. Sample counts after filters",
+   "key": "n_h3_hidden_flow",
+   "description": "Hidden metaorders in H3 concurrent-flow regression",
+   "value": 2134204,
+   "uncertainty": null,
+   "units": "count",
+   "source": "Table A4 p.36"
+  },
+  {
+   "section": "0. Sample counts after filters",
+   "key": "n_h4_visible_events",
+   "description": "Visible metaorders in book event study",
+   "value": 183743,
+   "uncertainty": null,
+   "units": "count",
+   "source": "Table 3 p.22"
+  },
+  {
+   "section": "0. Sample counts after filters",
+   "key": "n_h4_placebo_events",
+   "description": "Placebo events in book event study",
+   "value": 1837370,
+   "uncertainty": null,
+   "units": "count",
+   "source": "Table 3 p.22"
+  },
+  {
+   "section": "0. Sample counts after filters",
+   "key": "n_h4_event_minutes",
+   "description": "Event-minute observations",
+   "value": 181600000.0,
+   "uncertainty": "approximate as printed",
+   "units": "count",
+   "source": "Table 3 p.22"
+  },
+  {
+   "section": "0. Sample counts after filters",
+   "key": "n_entities_with_metaorder",
+   "description": "Entities with >=1 metaorder",
+   "value": 48398,
+   "uncertainty": null,
+   "units": "count",
+   "source": "p.24"
+  },
+  {
+   "section": "0. Sample counts after filters",
+   "key": "n_entities_hidden_only",
+   "description": "Entities with only hidden metaorders",
+   "value": 34774,
+   "uncertainty": null,
+   "units": "count",
+   "source": "p.24"
+  },
+  {
+   "section": "0. Sample counts after filters",
+   "key": "n_entities_visible_only",
+   "description": "Entities with only visible metaorders",
+   "value": 6450,
+   "uncertainty": null,
+   "units": "count",
+   "source": "p.24"
+  },
+  {
+   "section": "0. Sample counts after filters",
+   "key": "n_entities_both",
+   "description": "Entities with both",
+   "value": 7174,
+   "uncertainty": null,
+   "units": "count",
+   "source": "p.24"
+  },
+  {
+   "section": "0. Sample counts after filters",
+   "key": "n_top1pct_addresses_by_count_table2",
+   "description": "Top-1% addresses by number of metaorders (Table 2 sample)",
+   "value": 248,
+   "uncertainty": null,
+   "units": "count",
+   "source": "App. B p.35"
+  },
+  {
+   "section": "0. Sample counts after filters",
+   "key": "n_top1pct_addresses_by_value_h3",
+   "description": "Top-1% addresses by traded value (H3 sample)",
+   "value": 206,
+   "uncertainty": null,
+   "units": "count",
+   "source": "App. B p.35"
+  },
+  {
+   "section": "0. Sample counts after filters",
+   "key": "fig3_panel_counts_hidden",
+   "description": "Hidden metaorders per Fig.3 panel a..i",
+   "value": [
+    255324,
+    325399,
+    624965,
+    368378,
+    408917,
+    384513,
+    486893,
+    415227,
+    176392
+   ],
+   "uncertainty": null,
+   "units": "count",
+   "source": "Fig.3 caption p.14"
+  },
+  {
+   "section": "0. Sample counts after filters",
+   "key": "fig3_panel_counts_visible",
+   "description": "Visible metaorders per Fig.3 panel a..i",
+   "value": [
+    21152,
+    8873,
+    3988,
+    95454,
+    56988,
+    37842,
+    89382,
+    33591,
+    16128
+   ],
+   "uncertainty": null,
+   "units": "count",
+   "source": "Fig.3 caption p.14"
+  },
+  {
+   "section": "1. Descriptive statistics (not impact)",
+   "key": "twap_outcome_completed",
+   "description": "Share of TWAPs (trading at least once) run to completion",
+   "value": 0.51,
+   "uncertainty": null,
+   "units": "fraction",
+   "source": "p.9"
+  },
+  {
+   "section": "1. Descriptive statistics (not impact)",
+   "key": "twap_outcome_cancelled",
+   "description": "Share cancelled by trader",
+   "value": 0.34,
+   "uncertainty": null,
+   "units": "fraction",
+   "source": "p.9"
+  },
+  {
+   "section": "1. Descriptive statistics (not impact)",
+   "key": "twap_outcome_protocol_stopped",
+   "description": "Share stopped by protocol",
+   "value": 0.15,
+   "uncertainty": null,
+   "units": "fraction",
+   "source": "p.9"
+  },
+  {
+   "section": "1. Descriptive statistics (not impact)",
+   "key": "twap_5to9_children_share",
+   "description": "TWAPs with 5-9 children among those with >=5",
+   "value": 0.1,
+   "uncertainty": null,
+   "units": "fraction",
+   "source": "p.10"
+  },
+  {
+   "section": "1. Descriptive statistics (not impact)",
+   "key": "median_Q_hidden",
+   "description": "Median notional, hidden",
+   "value": 8500,
+   "uncertainty": "approx ('about 8.5 thousand')",
+   "units": "USD",
+   "source": "p.10"
+  },
+  {
+   "section": "1. Descriptive statistics (not impact)",
+   "key": "median_Q_visible",
+   "description": "Median notional, visible",
+   "value": 9100,
+   "uncertainty": "approx",
+   "units": "USD",
+   "source": "p.10"
+  },
+  {
+   "section": "1. Descriptive statistics (not impact)",
+   "key": "p95_Q_hidden",
+   "description": "95th pct notional, hidden",
+   "value": 256000,
+   "uncertainty": "approx",
+   "units": "USD",
+   "source": "p.10"
+  },
+  {
+   "section": "1. Descriptive statistics (not impact)",
+   "key": "p95_Q_visible",
+   "description": "95th pct notional, visible",
+   "value": 496000,
+   "uncertainty": "approx ('near')",
+   "units": "USD",
+   "source": "p.10"
+  },
+  {
+   "section": "1. Descriptive statistics (not impact)",
+   "key": "median_F_hidden",
+   "description": "Median volume-time duration F, hidden",
+   "value": 0.009,
+   "uncertainty": "approx",
+   "units": "fraction",
+   "source": "p.10"
+  },
+  {
+   "section": "1. Descriptive statistics (not impact)",
+   "key": "median_F_visible",
+   "description": "Median F, visible",
+   "value": 0.012,
+   "uncertainty": "approx",
+   "units": "fraction",
+   "source": "p.10"
+  },
+  {
+   "section": "1. Descriptive statistics (not impact)",
+   "key": "p95_F_hidden",
+   "description": "95th pct F, hidden",
+   "value": 0.16,
+   "uncertainty": null,
+   "units": "fraction",
+   "source": "p.10"
+  },
+  {
+   "section": "1. Descriptive statistics (not impact)",
+   "key": "p95_F_visible",
+   "description": "95th pct F, visible",
+   "value": 0.23,
+   "uncertainty": null,
+   "units": "fraction",
+   "source": "p.10"
+  },
+  {
+   "section": "1. Descriptive statistics (not impact)",
+   "key": "median_eta_hidden",
+   "description": "Median participation, hidden",
+   "value": 0.034,
+   "uncertainty": "approx",
+   "units": "fraction",
+   "source": "p.10"
+  },
+  {
+   "section": "1. Descriptive statistics (not impact)",
+   "key": "median_eta_visible",
+   "description": "Median participation, visible",
+   "value": 0.0045,
+   "uncertainty": "approx",
+   "units": "fraction",
+   "source": "p.10"
+  },
+  {
+   "section": "1. Descriptive statistics (not impact)",
+   "key": "p75_eta_hidden",
+   "description": "75th pct participation, hidden",
+   "value": 0.2,
+   "uncertainty": "approx",
+   "units": "fraction",
+   "source": "p.10"
+  },
+  {
+   "section": "1. Descriptive statistics (not impact)",
+   "key": "p75_eta_visible",
+   "description": "75th pct participation, visible",
+   "value": 0.053,
+   "uncertainty": "approx",
+   "units": "fraction",
+   "source": "p.10"
+  },
+  {
+   "section": "1. Descriptive statistics (not impact)",
+   "key": "median_N_hidden",
+   "description": "Median child count, hidden",
+   "value": 16,
+   "uncertainty": null,
+   "units": "count",
+   "source": "p.11"
+  },
+  {
+   "section": "1. Descriptive statistics (not impact)",
+   "key": "p95_N_hidden",
+   "description": "95th pct child count, hidden",
+   "value": 73,
+   "uncertainty": null,
+   "units": "count",
+   "source": "p.11"
+  },
+  {
+   "section": "1. Descriptive statistics (not impact)",
+   "key": "median_N_visible",
+   "description": "Median child count, visible",
+   "value": 30,
+   "uncertainty": null,
+   "units": "count",
+   "source": "p.11"
+  },
+  {
+   "section": "1. Descriptive statistics (not impact)",
+   "key": "p95_N_visible",
+   "description": "95th pct child count, visible",
+   "value": 541,
+   "uncertainty": null,
+   "units": "count",
+   "source": "p.11"
+  },
+  {
+   "section": "1. Descriptive statistics (not impact)",
+   "key": "tail_exp_Q_hidden",
+   "description": "Power-law tail fit p(Q) ~ Q^x, hidden",
+   "value": -1.49,
+   "uncertainty": "not stated",
+   "units": "exponent",
+   "source": "Fig.1a p.11"
+  },
+  {
+   "section": "1. Descriptive statistics (not impact)",
+   "key": "tail_exp_Q_visible",
+   "description": "Tail exponent p(Q), visible",
+   "value": -1.43,
+   "uncertainty": "not stated",
+   "units": "exponent",
+   "source": "Fig.1a p.11"
+  },
+  {
+   "section": "1. Descriptive statistics (not impact)",
+   "key": "tail_exp_F_hidden",
+   "description": "Tail exponent p(F), hidden",
+   "value": -1.55,
+   "uncertainty": "not stated",
+   "units": "exponent",
+   "source": "Fig.1b p.11"
+  },
+  {
+   "section": "1. Descriptive statistics (not impact)",
+   "key": "tail_exp_F_visible",
+   "description": "Tail exponent p(F), visible",
+   "value": -1.4,
+   "uncertainty": "not stated",
+   "units": "exponent",
+   "source": "Fig.1b p.11"
+  },
+  {
+   "section": "1. Descriptive statistics (not impact)",
+   "key": "tail_exp_eta_hidden",
+   "description": "Tail exponent p(eta), hidden",
+   "value": -0.76,
+   "uncertainty": "not stated",
+   "units": "exponent",
+   "source": "Fig.1c p.11"
+  },
+  {
+   "section": "1. Descriptive statistics (not impact)",
+   "key": "tail_exp_eta_visible",
+   "description": "Tail exponent p(eta), visible",
+   "value": -1.0,
+   "uncertainty": "not stated",
+   "units": "exponent",
+   "source": "Fig.1c p.11"
+  },
+  {
+   "section": "1. Descriptive statistics (not impact)",
+   "key": "tail_exp_N_hidden",
+   "description": "Tail exponent p(N), hidden",
+   "value": -2.48,
+   "uncertainty": "not stated",
+   "units": "exponent",
+   "source": "Fig.1d p.11"
+  },
+  {
+   "section": "1. Descriptive statistics (not impact)",
+   "key": "tail_exp_N_visible",
+   "description": "Tail exponent p(N), visible",
+   "value": -1.56,
+   "uncertainty": "not stated",
+   "units": "exponent",
+   "source": "Fig.1d p.11"
+  },
+  {
+   "section": "1. Descriptive statistics (not impact)",
+   "key": "visible_share_taker_volume",
+   "description": "Share of taker volume executed by visible metaorders",
+   "value": 0.038,
+   "uncertainty": null,
+   "units": "fraction",
+   "source": "p.19; App. A.3 p.33"
+  },
+  {
+   "section": "1. Descriptive statistics (not impact)",
+   "key": "pooled_median_sigma_D",
+   "description": "Pooled median Parkinson daily volatility (common support)",
+   "value": 0.049,
+   "uncertainty": "approx ('≃')",
+   "units": "fraction (daily)",
+   "source": "p.16"
+  },
+  {
+   "section": "1. Descriptive statistics (not impact)",
+   "key": "Q_med_h4",
+   "description": "Median executed notional in H4 size interaction",
+   "value": 50000,
+   "uncertainty": "approx",
+   "units": "USD",
+   "source": "p.22"
+  },
+  {
+   "section": "1. Descriptive statistics (not impact)",
+   "key": "first_child_delay_median",
+   "description": "Median delay announcement->first child",
+   "value": 1.5,
+   "uncertainty": null,
+   "units": "s",
+   "source": "p.9"
+  },
+  {
+   "section": "2. Aggregate temporary-impact laws (I_tmp in units of sigma_D)",
+   "key": "visible_powerlaw_alpha",
+   "description": "Visible: log10 I = alpha + beta log10 phi; alpha",
+   "value": -0.738,
+   "uncertainty": "±0.005 (type not stated)",
+   "units": "log10(sigma_D units)",
+   "source": "Fig.2 caption p.12"
+  },
+  {
+   "section": "2. Aggregate temporary-impact laws (I_tmp in units of sigma_D)",
+   "key": "visible_powerlaw_beta",
+   "description": "Visible power-law exponent in phi",
+   "value": 0.316,
+   "uncertainty": "±0.002",
+   "units": "exponent",
+   "source": "Fig.2 caption p.12"
+  },
+  {
+   "section": "2. Aggregate temporary-impact laws (I_tmp in units of sigma_D)",
+   "key": "hidden_arctan_A",
+   "description": "Hidden: log10 I = A arctan(B log10 phi + C) + D; A",
+   "value": 0.238,
+   "uncertainty": "±0.002",
+   "units": "-",
+   "source": "Fig.2 caption p.12"
+  },
+  {
+   "section": "2. Aggregate temporary-impact laws (I_tmp in units of sigma_D)",
+   "key": "hidden_arctan_B",
+   "description": "Hidden arctan B",
+   "value": 3.304,
+   "uncertainty": "±0.090",
+   "units": "-",
+   "source": "Fig.2 caption p.12"
+  },
+  {
+   "section": "2. Aggregate temporary-impact laws (I_tmp in units of sigma_D)",
+   "key": "hidden_arctan_C",
+   "description": "Hidden arctan C",
+   "value": 8.012,
+   "uncertainty": "±0.224",
+   "units": "-",
+   "source": "Fig.2 caption p.12"
+  },
+  {
+   "section": "2. Aggregate temporary-impact laws (I_tmp in units of sigma_D)",
+   "key": "hidden_arctan_D",
+   "description": "Hidden arctan D",
+   "value": -1.419,
+   "uncertainty": "±0.002",
+   "units": "-",
+   "source": "Fig.2 caption p.12"
+  },
+  {
+   "section": "2. Aggregate temporary-impact laws (I_tmp in units of sigma_D)",
+   "key": "hidden_arctan_R2",
+   "description": "R^2 of hidden arctan fit",
+   "value": 0.964,
+   "uncertainty": null,
+   "units": "-",
+   "source": "p.12"
+  },
+  {
+   "section": "2. Aggregate temporary-impact laws (I_tmp in units of sigma_D)",
+   "key": "pooled_surface_Y",
+   "description": "Pooled I_tmp = Y eta^delta F^gamma1; Y",
+   "value": 0.193,
+   "uncertainty": "±0.004",
+   "units": "sigma_D units",
+   "source": "p.13"
+  },
+  {
+   "section": "2. Aggregate temporary-impact laws (I_tmp in units of sigma_D)",
+   "key": "pooled_surface_delta",
+   "description": "Pooled participation exponent delta",
+   "value": 0.12,
+   "uncertainty": "±0.003",
+   "units": "exponent",
+   "source": "p.13"
+  },
+  {
+   "section": "2. Aggregate temporary-impact laws (I_tmp in units of sigma_D)",
+   "key": "pooled_surface_gamma1",
+   "description": "Pooled duration exponent gamma1",
+   "value": 0.3,
+   "uncertainty": "±0.003",
+   "units": "exponent",
+   "source": "p.13"
+  },
+  {
+   "section": "2. Aggregate temporary-impact laws (I_tmp in units of sigma_D)",
+   "key": "pooled_surface_R2",
+   "description": "Pooled surface R^2",
+   "value": 0.89,
+   "uncertainty": null,
+   "units": "-",
+   "source": "p.13"
+  },
+  {
+   "section": "2. Aggregate temporary-impact laws (I_tmp in units of sigma_D)",
+   "key": "sep_fit_hidden_Y",
+   "description": "Separable fit hidden prefactor",
+   "value": 0.206,
+   "uncertainty": "±0.006",
+   "units": "sigma_D units",
+   "source": "p.16"
+  },
+  {
+   "section": "2. Aggregate temporary-impact laws (I_tmp in units of sigma_D)",
+   "key": "sep_fit_visible_Y",
+   "description": "Separable fit visible prefactor",
+   "value": 0.293,
+   "uncertainty": "±0.012",
+   "units": "sigma_D units",
+   "source": "p.16"
+  },
+  {
+   "section": "2. Aggregate temporary-impact laws (I_tmp in units of sigma_D)",
+   "key": "sep_fit_hidden_gamma",
+   "description": "Hidden duration (F) exponent",
+   "value": 0.295,
+   "uncertainty": "±0.005",
+   "units": "exponent",
+   "source": "p.16"
+  },
+  {
+   "section": "2. Aggregate temporary-impact laws (I_tmp in units of sigma_D)",
+   "key": "sep_fit_visible_gamma",
+   "description": "Visible duration (F) exponent",
+   "value": 0.581,
+   "uncertainty": "±0.011",
+   "units": "exponent",
+   "source": "p.16"
+  },
+  {
+   "section": "2. Aggregate temporary-impact laws (I_tmp in units of sigma_D)",
+   "key": "sep_fit_hidden_delta",
+   "description": "Hidden participation exponent",
+   "value": 0.149,
+   "uncertainty": "±0.005",
+   "units": "exponent",
+   "source": "p.16"
+  },
+  {
+   "section": "2. Aggregate temporary-impact laws (I_tmp in units of sigma_D)",
+   "key": "sep_fit_visible_delta",
+   "description": "Visible participation exponent",
+   "value": 0.055,
+   "uncertainty": "±0.011",
+   "units": "exponent",
+   "source": "p.16"
+  },
+  {
+   "section": "2. Aggregate temporary-impact laws (I_tmp in units of sigma_D)",
+   "key": "sep_fit_hidden_R2",
+   "description": "Hidden separable fit R^2",
+   "value": 0.896,
+   "uncertainty": null,
+   "units": "-",
+   "source": "p.16"
+  },
+  {
+   "section": "2. Aggregate temporary-impact laws (I_tmp in units of sigma_D)",
+   "key": "sep_fit_visible_R2",
+   "description": "Visible separable fit R^2",
+   "value": 0.869,
+   "uncertainty": null,
+   "units": "-",
+   "source": "p.16"
+  },
+  {
+   "section": "3. H1 announcer cost (cell comparison and Eq.1 / Table 1)",
+   "key": "cells_hidden_gt_visible",
+   "description": "Share of grid cells with hidden I_tmp > visible",
+   "value": 0.83,
+   "uncertainty": null,
+   "units": "fraction",
+   "source": "p.15"
+  },
+  {
+   "section": "3. H1 announcer cost (cell comparison and Eq.1 / Table 1)",
+   "key": "cells_hidden_gt_visible_bothpos",
+   "description": "Same, among cells with both means positive",
+   "value": 0.81,
+   "uncertainty": null,
+   "units": "fraction",
+   "source": "p.15"
+  },
+  {
+   "section": "3. H1 announcer cost (cell comparison and Eq.1 / Table 1)",
+   "key": "cells_hidden_gt_visible_weighted",
+   "description": "Same, weighted by smaller group count",
+   "value": 0.91,
+   "uncertainty": null,
+   "units": "fraction",
+   "source": "p.15"
+  },
+  {
+   "section": "3. H1 announcer cost (cell comparison and Eq.1 / Table 1)",
+   "key": "median_ratio_hidden_visible",
+   "description": "Median cell ratio I_tmp hidden/visible",
+   "value": 2.3,
+   "uncertainty": "approx",
+   "units": "ratio",
+   "source": "p.15"
+  },
+  {
+   "section": "3. H1 announcer cost (cell comparison and Eq.1 / Table 1)",
+   "key": "median_ratio_F_lt_3e-3",
+   "description": "Median ratio for F<3e-3 (hidden exceeds visible in every positive cell)",
+   "value": 5.0,
+   "uncertainty": "approx",
+   "units": "ratio",
+   "source": "p.16"
+  },
+  {
+   "section": "3. H1 announcer cost (cell comparison and Eq.1 / Table 1)",
+   "key": "median_ratio_F_3e-3_3e-2",
+   "description": "Median ratio for 3e-3<=F<3e-2",
+   "value": 2.9,
+   "uncertainty": "approx",
+   "units": "ratio",
+   "source": "p.16"
+  },
+  {
+   "section": "3. H1 announcer cost (cell comparison and Eq.1 / Table 1)",
+   "key": "median_ratio_F_ge_3e-2",
+   "description": "Median ratio for F>=3e-2",
+   "value": 1.1,
+   "uncertainty": "approx",
+   "units": "ratio",
+   "source": "p.16"
+  },
+  {
+   "section": "3. H1 announcer cost (cell comparison and Eq.1 / Table 1)",
+   "key": "theta_main",
+   "description": "theta: visible-hidden gap in I_tmp at median profile (winsorized)",
+   "value": -0.0202,
+   "uncertainty": "s.e. 0.0009 (clustered by start day)",
+   "units": "sigma_D units",
+   "source": "p.16, Table 1"
+  },
+  {
+   "section": "3. H1 announcer cost (cell comparison and Eq.1 / Table 1)",
+   "key": "theta_unwinsorized",
+   "description": "theta without winsorization",
+   "value": -0.0204,
+   "uncertainty": "not stated",
+   "units": "sigma_D units",
+   "source": "p.16"
+  },
+  {
+   "section": "3. H1 announcer cost (cell comparison and Eq.1 / Table 1)",
+   "key": "theta_main_bps",
+   "description": "theta in bps at pooled median sigma",
+   "value": -10.0,
+   "uncertainty": "s.e. 0.4 (Table A2)",
+   "units": "bps",
+   "source": "p.16; Table A2 p.34"
+  },
+  {
+   "section": "3. H1 announcer cost (cell comparison and Eq.1 / Table 1)",
+   "key": "theta_prestart_control",
+   "description": "theta adding signed pre-start return",
+   "value": -0.0199,
+   "uncertainty": "not stated",
+   "units": "sigma_D units",
+   "source": "p.16"
+  },
+  {
+   "section": "3. H1 announcer cost (cell comparison and Eq.1 / Table 1)",
+   "key": "theta_prestart_control_bps",
+   "description": "same in bps",
+   "value": -9.8,
+   "uncertainty": "approx",
+   "units": "bps",
+   "source": "p.16"
+  },
+  {
+   "section": "3. H1 announcer cost (cell comparison and Eq.1 / Table 1)",
+   "key": "table1_hidden_logQ",
+   "description": "Table 1 hidden slope log Q",
+   "value": 0.00923,
+   "uncertainty": "(0.00038)",
+   "units": "sigma_D per log unit",
+   "source": "Table 1 p.16"
+  },
+  {
+   "section": "3. H1 announcer cost (cell comparison and Eq.1 / Table 1)",
+   "key": "table1_visible_logQ",
+   "description": "Table 1 visible slope log Q",
+   "value": 0.00789,
+   "uncertainty": "(0.00041)",
+   "units": "sigma_D per log unit",
+   "source": "Table 1 p.16"
+  },
+  {
+   "section": "3. H1 announcer cost (cell comparison and Eq.1 / Table 1)",
+   "key": "table1_hidden_logF",
+   "description": "Hidden slope log F",
+   "value": 0.00415,
+   "uncertainty": "(0.00046)",
+   "units": "sigma_D per log unit",
+   "source": "Table 1 p.16"
+  },
+  {
+   "section": "3. H1 announcer cost (cell comparison and Eq.1 / Table 1)",
+   "key": "table1_visible_logF",
+   "description": "Visible slope log F",
+   "value": 0.00567,
+   "uncertainty": "(0.00070)",
+   "units": "sigma_D per log unit",
+   "source": "Table 1 p.16"
+  },
+  {
+   "section": "3. H1 announcer cost (cell comparison and Eq.1 / Table 1)",
+   "key": "table1_hidden_logeta",
+   "description": "Hidden slope log eta",
+   "value": 0.00282,
+   "uncertainty": "(0.00044)",
+   "units": "sigma_D per log unit",
+   "source": "Table 1 p.16"
+  },
+  {
+   "section": "3. H1 announcer cost (cell comparison and Eq.1 / Table 1)",
+   "key": "table1_visible_logeta",
+   "description": "Visible slope log eta (n.s.)",
+   "value": -0.00027,
+   "uncertainty": "(0.00053)",
+   "units": "sigma_D per log unit",
+   "source": "Table 1 p.16"
+  },
+  {
+   "section": "3. H1 announcer cost (cell comparison and Eq.1 / Table 1)",
+   "key": "table1_hidden_logsigma",
+   "description": "Hidden slope log sigma",
+   "value": -0.01604,
+   "uncertainty": "(0.00089)",
+   "units": "sigma_D per log unit",
+   "source": "Table 1 p.16"
+  },
+  {
+   "section": "3. H1 announcer cost (cell comparison and Eq.1 / Table 1)",
+   "key": "table1_visible_logsigma",
+   "description": "Visible slope log sigma (n.s.)",
+   "value": -0.00035,
+   "uncertainty": "(0.00115)",
+   "units": "sigma_D per log unit",
+   "source": "Table 1 p.16"
+  },
+  {
+   "section": "4. Execution dynamics (trajectories and schedules)",
+   "key": "prestart_30min_return_hidden",
+   "description": "Signed 30-min pre-start return, hidden",
+   "value": -9.0,
+   "uncertainty": "not stated",
+   "units": "bps",
+   "source": "p.13"
+  },
+  {
+   "section": "4. Execution dynamics (trajectories and schedules)",
+   "key": "prestart_30min_return_visible",
+   "description": "Signed 30-min pre-start return, visible",
+   "value": 14.3,
+   "uncertainty": "not stated",
+   "units": "bps",
+   "source": "p.13"
+  },
+  {
+   "section": "4. Execution dynamics (trajectories and schedules)",
+   "key": "prestart_24h_gap",
+   "description": "Gap measured 24h before start",
+   "value": -0.2,
+   "uncertainty": "p = 0.68",
+   "units": "bps",
+   "source": "p.13"
+  },
+  {
+   "section": "4. Execution dynamics (trajectories and schedules)",
+   "key": "gammaV_cells",
+   "description": "Visible path exponent A tau^gammaV per Fig.3 panel a..i",
+   "value": [
+    0.76,
+    0.78,
+    0.46,
+    0.67,
+    0.69,
+    0.54,
+    0.71,
+    0.72,
+    0.68
+   ],
+   "uncertainty": "not stated",
+   "units": "exponent",
+   "source": "Fig.3 p.14"
+  },
+  {
+   "section": "4. Execution dynamics (trajectories and schedules)",
+   "key": "hidden_share_first_5pct",
+   "description": "Hidden: volume share in first 1/20 of duration",
+   "value": 0.17,
+   "uncertainty": null,
+   "units": "fraction",
+   "source": "p.13"
+  },
+  {
+   "section": "4. Execution dynamics (trajectories and schedules)",
+   "key": "hidden_share_last_5pct",
+   "description": "Hidden: volume share in last 1/20",
+   "value": 0.18,
+   "uncertainty": null,
+   "units": "fraction",
+   "source": "p.13"
+  },
+  {
+   "section": "4. Execution dynamics (trajectories and schedules)",
+   "key": "hidden_rate_2nd_hundredth",
+   "description": "Execution rate in 2nd hundredth",
+   "value": 1.6,
+   "uncertainty": null,
+   "units": "x uniform",
+   "source": "p.13"
+  },
+  {
+   "section": "4. Execution dynamics (trajectories and schedules)",
+   "key": "hidden_rate_middle",
+   "description": "Execution rate in the middle",
+   "value": 0.66,
+   "uncertainty": null,
+   "units": "x uniform",
+   "source": "p.13"
+  },
+  {
+   "section": "4. Execution dynamics (trajectories and schedules)",
+   "key": "hidden_rate_99th_hundredth",
+   "description": "Execution rate in 99th hundredth",
+   "value": 1.6,
+   "uncertainty": null,
+   "units": "x uniform",
+   "source": "p.13"
+  },
+  {
+   "section": "4. Execution dynamics (trajectories and schedules)",
+   "key": "schedule_a_pooled",
+   "description": "Fit v ~ [tau(1-tau)]^-a, pooled a",
+   "value": 0.24,
+   "uncertainty": "R2 = 0.97",
+   "units": "exponent",
+   "source": "p.13"
+  },
+  {
+   "section": "4. Execution dynamics (trajectories and schedules)",
+   "key": "schedule_a_short",
+   "description": "a for short orders (T<3.7 min)",
+   "value": 0.3,
+   "uncertainty": "not stated",
+   "units": "exponent",
+   "source": "p.13; Fig.4a"
+  },
+  {
+   "section": "4. Execution dynamics (trajectories and schedules)",
+   "key": "schedule_a_medium",
+   "description": "a for medium orders",
+   "value": 0.27,
+   "uncertainty": "not stated",
+   "units": "exponent",
+   "source": "Fig.4b"
+  },
+  {
+   "section": "4. Execution dynamics (trajectories and schedules)",
+   "key": "schedule_a_long",
+   "description": "a for long orders (T>=23 min)",
+   "value": 0.16,
+   "uncertainty": "not stated",
+   "units": "exponent",
+   "source": "p.13; Fig.4c"
+  },
+  {
+   "section": "4. Execution dynamics (trajectories and schedules)",
+   "key": "schedule_a_range_9cells_long",
+   "description": "a range across cells, long orders",
+   "value": "0.15-0.17",
+   "uncertainty": null,
+   "units": "exponent",
+   "source": "App. A.1 p.32"
+  },
+  {
+   "section": "4. Execution dynamics (trajectories and schedules)",
+   "key": "schedule_a_range_9cells_shortmed",
+   "description": "a range across cells, short/medium",
+   "value": "0.22-0.36",
+   "uncertainty": null,
+   "units": "exponent",
+   "source": "App. A.1 p.32"
+  },
+  {
+   "section": "4. Execution dynamics (trajectories and schedules)",
+   "key": "implied_rho_pooled",
+   "description": "Implied kernel exponent rho = 1-2a",
+   "value": 0.5,
+   "uncertainty": "approx",
+   "units": "exponent",
+   "source": "App. A.1 p.32"
+  },
+  {
+   "section": "4. Execution dynamics (trajectories and schedules)",
+   "key": "implied_rho_short_medium",
+   "description": "Implied rho short/medium",
+   "value": "0.4-0.5",
+   "uncertainty": null,
+   "units": "exponent",
+   "source": "App. A.1 p.32"
+  },
+  {
+   "section": "4. Execution dynamics (trajectories and schedules)",
+   "key": "implied_rho_long",
+   "description": "Implied rho long",
+   "value": 0.7,
+   "uncertainty": "approx",
+   "units": "exponent",
+   "source": "App. A.1 p.32"
+  },
+  {
+   "section": "4. Execution dynamics (trajectories and schedules)",
+   "key": "first_trade_share_short",
+   "description": "First trade (tau=0) volume share, short",
+   "value": 0.13,
+   "uncertainty": null,
+   "units": "fraction",
+   "source": "Fig.4a"
+  },
+  {
+   "section": "4. Execution dynamics (trajectories and schedules)",
+   "key": "first_trade_share_medium",
+   "description": "First trade volume share, medium",
+   "value": 0.08,
+   "uncertainty": null,
+   "units": "fraction",
+   "source": "Fig.4b"
+  },
+  {
+   "section": "4. Execution dynamics (trajectories and schedules)",
+   "key": "first_trade_share_long",
+   "description": "First trade volume share, long",
+   "value": 0.06,
+   "uncertainty": null,
+   "units": "fraction",
+   "source": "Fig.4c"
+  },
+  {
+   "section": "4. Execution dynamics (trajectories and schedules)",
+   "key": "last_bar_height_short",
+   "description": "Clipped final bar height, short",
+   "value": 17.3,
+   "uncertainty": null,
+   "units": "x uniform",
+   "source": "Fig.4a"
+  },
+  {
+   "section": "4. Execution dynamics (trajectories and schedules)",
+   "key": "last_bar_height_medium",
+   "description": "Clipped final bar height, medium",
+   "value": 13.1,
+   "uncertainty": null,
+   "units": "x uniform",
+   "source": "Fig.4b"
+  },
+  {
+   "section": "4. Execution dynamics (trajectories and schedules)",
+   "key": "last_bar_height_long",
+   "description": "Clipped final bar height, long",
+   "value": 9.2,
+   "uncertainty": null,
+   "units": "x uniform",
+   "source": "Fig.4c"
+  },
+  {
+   "section": "4. Execution dynamics (trajectories and schedules)",
+   "key": "rate_tau_0.2",
+   "description": "Hidden rate at tau≈0.2",
+   "value": 0.73,
+   "uncertainty": null,
+   "units": "x uniform",
+   "source": "App. A.1 p.32"
+  },
+  {
+   "section": "4. Execution dynamics (trajectories and schedules)",
+   "key": "rate_tau_0.07",
+   "description": "Hidden rate at tau≈0.07",
+   "value": 0.93,
+   "uncertainty": null,
+   "units": "x uniform",
+   "source": "App. A.1 p.32"
+  },
+  {
+   "section": "4. Execution dynamics (trajectories and schedules)",
+   "key": "cells_first_last_share_range",
+   "description": "Per-cell share in first and last 1/20",
+   "value": "0.14-0.25",
+   "uncertainty": null,
+   "units": "fraction",
+   "source": "App. A.1 p.32"
+  },
+  {
+   "section": "4. Execution dynamics (trajectories and schedules)",
+   "key": "pace_90_95_with_vs_against",
+   "description": "Pace at 90-95% of duration, price with vs against order",
+   "value": "1.01 / 1.02",
+   "uncertainty": null,
+   "units": "x uniform",
+   "source": "App. A.1 p.33"
+  },
+  {
+   "section": "4. Execution dynamics (trajectories and schedules)",
+   "key": "pace_first_20th_with_vs_against",
+   "description": "Pace in first 1/20 (and last), groups",
+   "value": "2.2 vs 1.9",
+   "uncertainty": null,
+   "units": "x uniform",
+   "source": "App. A.1 p.33"
+  },
+  {
+   "section": "4. Execution dynamics (trajectories and schedules)",
+   "key": "visible_announcement_to_first_child_move",
+   "description": "Mid move against order between announcement and first child",
+   "value": 0.1,
+   "uncertainty": "approx; average",
+   "units": "bps",
+   "source": "p.9"
+  },
+  {
+   "section": "5. H2 permanent impact and decay",
+   "key": "fig5_visible_completion",
+   "description": "Fig.5 visible signed change at completion (common weights)",
+   "value": 11.3,
+   "uncertainty": "95% bootstrap CI shown graphically",
+   "units": "bps",
+   "source": "p.17"
+  },
+  {
+   "section": "5. H2 permanent impact and decay",
+   "key": "fig5_visible_tau4",
+   "description": "Fig.5 visible at tau=4",
+   "value": 8.4,
+   "uncertainty": "graphical CI",
+   "units": "bps",
+   "source": "p.17"
+  },
+  {
+   "section": "5. H2 permanent impact and decay",
+   "key": "fig5_hidden_completion",
+   "description": "Fig.5 hidden at completion",
+   "value": 16.4,
+   "uncertainty": "graphical CI",
+   "units": "bps",
+   "source": "p.17"
+  },
+  {
+   "section": "5. H2 permanent impact and decay",
+   "key": "fig5_hidden_tau4",
+   "description": "Fig.5 hidden at tau=4",
+   "value": 11.5,
+   "uncertainty": "graphical CI",
+   "units": "bps",
+   "source": "p.17"
+  },
+  {
+   "section": "5. H2 permanent impact and decay",
+   "key": "retained_share_visible_tau4",
+   "description": "Share of completion impact retained at tau=4, visible",
+   "value": 0.74,
+   "uncertainty": null,
+   "units": "fraction",
+   "source": "p.17"
+  },
+  {
+   "section": "5. H2 permanent impact and decay",
+   "key": "retained_share_hidden_tau4",
+   "description": "Share retained at tau=4, hidden",
+   "value": 0.71,
+   "uncertainty": null,
+   "units": "fraction",
+   "source": "p.17 (70.6% in App. C.2 p.38)"
+  },
+  {
+   "section": "5. H2 permanent impact and decay",
+   "key": "retained_share_diff_tau4",
+   "description": "Visible minus hidden retained share at tau=4",
+   "value": 3,
+   "uncertainty": "s.e. 7",
+   "units": "pp",
+   "source": "p.17 (+3.0, s.e. 7.0 in App. C.2)"
+  },
+  {
+   "section": "5. H2 permanent impact and decay",
+   "key": "top50_retained_visible_tau1.5",
+   "description": "Top-50 liquid markets: retained share visible at tau=1.5",
+   "value": 0.65,
+   "uncertainty": null,
+   "units": "fraction",
+   "source": "p.18"
+  },
+  {
+   "section": "5. H2 permanent impact and decay",
+   "key": "top50_retained_hidden_tau1.5",
+   "description": "Top-50 liquid markets: retained share hidden at tau=1.5",
+   "value": 0.79,
+   "uncertainty": null,
+   "units": "fraction",
+   "source": "p.18"
+  },
+  {
+   "section": "5. H2 permanent impact and decay",
+   "key": "top50_retained_diff_tau1.5",
+   "description": "Difference (printed as 13 points)",
+   "value": 13,
+   "uncertainty": "s.e. 4",
+   "units": "pp",
+   "source": "p.18"
+  },
+  {
+   "section": "5. H2 permanent impact and decay",
+   "key": "betaV_eq3_tau1.5",
+   "description": "Permanent-impact discount beta_V, Eq.(3), tau=1.5",
+   "value": -4.8,
+   "uncertainty": "s.e. 0.73 (clustered by day)",
+   "units": "bps",
+   "source": "Table 2 p.18"
+  },
+  {
+   "section": "5. H2 permanent impact and decay",
+   "key": "betaV_eq3_tau2",
+   "description": "Permanent-impact discount beta_V, Eq.(3), tau=2",
+   "value": -4.36,
+   "uncertainty": "s.e. 0.73 (clustered by day)",
+   "units": "bps",
+   "source": "Table 2 p.18"
+  },
+  {
+   "section": "5. H2 permanent impact and decay",
+   "key": "betaV_eq3_tau3",
+   "description": "Permanent-impact discount beta_V, Eq.(3), tau=3",
+   "value": -4.54,
+   "uncertainty": "s.e. 0.87 (clustered by day)",
+   "units": "bps",
+   "source": "Table 2 p.18"
+  },
+  {
+   "section": "5. H2 permanent impact and decay",
+   "key": "betaV_eq3_tau4",
+   "description": "Permanent-impact discount beta_V, Eq.(3), tau=4",
+   "value": -4.4,
+   "uncertainty": "s.e. 0.97 (clustered by day)",
+   "units": "bps",
+   "source": "Table 2 p.18"
+  },
+  {
+   "section": "5. H2 permanent impact and decay",
+   "key": "betaV_no_sqrtphi_tau1.5",
+   "description": "beta_V without sqrt(phi), tau=1.5",
+   "value": -2.72,
+   "uncertainty": "s.e. 0.67",
+   "units": "bps",
+   "source": "Table 2 p.18"
+  },
+  {
+   "section": "5. H2 permanent impact and decay",
+   "key": "betaV_no_sqrtphi_tau2",
+   "description": "beta_V without sqrt(phi), tau=2",
+   "value": -2.33,
+   "uncertainty": "s.e. 0.68",
+   "units": "bps",
+   "source": "Table 2 p.18"
+  },
+  {
+   "section": "5. H2 permanent impact and decay",
+   "key": "betaV_no_sqrtphi_tau3",
+   "description": "beta_V without sqrt(phi), tau=3",
+   "value": -2.58,
+   "uncertainty": "s.e. 0.84",
+   "units": "bps",
+   "source": "Table 2 p.18"
+  },
+  {
+   "section": "5. H2 permanent impact and decay",
+   "key": "betaV_no_sqrtphi_tau4",
+   "description": "beta_V without sqrt(phi), tau=4",
+   "value": -2.53,
+   "uncertainty": "s.e. 0.95",
+   "units": "bps",
+   "source": "Table 2 p.18"
+  },
+  {
+   "section": "5. H2 permanent impact and decay",
+   "key": "betaV_twoway_t_tau1.5",
+   "description": "t-stat with day+address clustering, tau=1.5",
+   "value": -1.9,
+   "uncertainty": null,
+   "units": "t",
+   "source": "p.18; App. B p.35"
+  },
+  {
+   "section": "5. H2 permanent impact and decay",
+   "key": "betaV_twoway_t_tau4",
+   "description": "t-stat with day+address clustering, tau=4",
+   "value": -1.7,
+   "uncertainty": null,
+   "units": "t",
+   "source": "p.18; App. B p.35"
+  },
+  {
+   "section": "5. H2 permanent impact and decay",
+   "key": "avg_completion_hidden",
+   "description": "Average impact at completion, hidden (Table 2 sample)",
+   "value": 16.4,
+   "uncertainty": null,
+   "units": "bps",
+   "source": "p.18; Table A1"
+  },
+  {
+   "section": "5. H2 permanent impact and decay",
+   "key": "avg_completion_visible",
+   "description": "Average impact at completion, visible (Table 2 sample)",
+   "value": 12.2,
+   "uncertainty": null,
+   "units": "bps",
+   "source": "p.18; Table A1"
+  },
+  {
+   "section": "5. H2 permanent impact and decay",
+   "key": "avg_perm_tau4_hidden",
+   "description": "Average permanent impact tau=4, hidden",
+   "value": 11.5,
+   "uncertainty": null,
+   "units": "bps",
+   "source": "p.18; Table A1"
+  },
+  {
+   "section": "5. H2 permanent impact and decay",
+   "key": "avg_perm_tau4_visible",
+   "description": "Average permanent impact tau=4, visible",
+   "value": 9.3,
+   "uncertainty": null,
+   "units": "bps",
+   "source": "p.18; Table A1"
+  },
+  {
+   "section": "5. H2 permanent impact and decay",
+   "key": "betaV_prestart_control_attenuation",
+   "description": "Attenuation of beta_V when adding pre-start return",
+   "value": "5-11%",
+   "uncertainty": null,
+   "units": "fraction",
+   "source": "p.18"
+  },
+  {
+   "section": "5. H2 permanent impact and decay",
+   "key": "betaV_prestart_control_tau1.5",
+   "description": "beta_V tau=1.5 with pre-start return control",
+   "value": -4.6,
+   "uncertainty": "not stated",
+   "units": "bps",
+   "source": "p.18"
+  },
+  {
+   "section": "5. H2 permanent impact and decay",
+   "key": "same_hour_diff_completion",
+   "description": "Same market/direction/end-hour groups: visible-hidden at completion",
+   "value": -8,
+   "uncertainty": "s.e. 0.7 ('about 8 bps less')",
+   "units": "bps",
+   "source": "p.18"
+  },
+  {
+   "section": "5. H2 permanent impact and decay",
+   "key": "same_hour_diff_to_5days",
+   "description": "Same, range from completion to 5 days after",
+   "value": "-8 to -10",
+   "uncertainty": "s.e. 0.6 to 1.3",
+   "units": "bps",
+   "source": "p.18"
+  },
+  {
+   "section": "5. H2 permanent impact and decay",
+   "key": "entity_fe_betaV_tau1.5",
+   "description": "Entity FE permanent discount tau=1.5",
+   "value": -6.73,
+   "uncertainty": "s.e. 1.44 (p.24 prints -6.7, 1.4)",
+   "units": "bps",
+   "source": "Table A3 p.35; p.24"
+  },
+  {
+   "section": "5. H2 permanent impact and decay",
+   "key": "entity_fe_betaV_tau4",
+   "description": "Entity FE permanent discount tau=4",
+   "value": -6.97,
+   "uncertainty": "s.e. 2.41 (p.24 prints -7.0, 2.4)",
+   "units": "bps",
+   "source": "Table A3 p.35; p.24"
+  },
+  {
+   "section": "5. H2 permanent impact and decay",
+   "key": "tableA1_short_0p008-0p12",
+   "description": "Table A1 duration=short, participation=0.008-0.12: completion H/V, tau=4 H/V (bps), N H/V (thousands)",
+   "value": {
+    "completion_hidden": 14.0,
+    "completion_visible": 8.8,
+    "perm_tau4_hidden": 11.4,
+    "perm_tau4_visible": 6.5,
+    "n_hidden_k": 338,
+    "n_visible_k": 9
+   },
+   "uncertainty": "none reported (raw averages, 1% winsorized)",
+   "units": "bps / thousands",
+   "source": "Table A1 p.33"
+  },
+  {
+   "section": "5. H2 permanent impact and decay",
+   "key": "tableA1_short_gt0p12",
+   "description": "Table A1 duration=short, participation=>0.12: completion H/V, tau=4 H/V (bps), N H/V (thousands)",
+   "value": {
+    "completion_hidden": 15.7,
+    "completion_visible": 8.9,
+    "perm_tau4_hidden": 11.8,
+    "perm_tau4_visible": 5.8,
+    "n_hidden_k": 618,
+    "n_visible_k": 4
+   },
+   "uncertainty": "none reported (raw averages, 1% winsorized)",
+   "units": "bps / thousands",
+   "source": "Table A1 p.33"
+  },
+  {
+   "section": "5. H2 permanent impact and decay",
+   "key": "tableA1_medium_0p008-0p12",
+   "description": "Table A1 duration=medium, participation=0.008-0.12: completion H/V, tau=4 H/V (bps), N H/V (thousands)",
+   "value": {
+    "completion_hidden": 16.3,
+    "completion_visible": 9.4,
+    "perm_tau4_hidden": 10.8,
+    "perm_tau4_visible": 6.9,
+    "n_hidden_k": 428,
+    "n_visible_k": 61
+   },
+   "uncertainty": "none reported (raw averages, 1% winsorized)",
+   "units": "bps / thousands",
+   "source": "Table A1 p.33"
+  },
+  {
+   "section": "5. H2 permanent impact and decay",
+   "key": "tableA1_medium_gt0p12",
+   "description": "Table A1 duration=medium, participation=>0.12: completion H/V, tau=4 H/V (bps), N H/V (thousands)",
+   "value": {
+    "completion_hidden": 19.1,
+    "completion_visible": 12.9,
+    "perm_tau4_hidden": 13.2,
+    "perm_tau4_visible": 10.0,
+    "n_hidden_k": 401,
+    "n_visible_k": 45
+   },
+   "uncertainty": "none reported (raw averages, 1% winsorized)",
+   "units": "bps / thousands",
+   "source": "Table A1 p.33"
+  },
+  {
+   "section": "5. H2 permanent impact and decay",
+   "key": "tableA1_long_0p008-0p12",
+   "description": "Table A1 duration=long, participation=0.008-0.12: completion H/V, tau=4 H/V (bps), N H/V (thousands)",
+   "value": {
+    "completion_hidden": 15.5,
+    "completion_visible": 12.2,
+    "perm_tau4_hidden": 10.2,
+    "perm_tau4_visible": 9.9,
+    "n_hidden_k": 471,
+    "n_visible_k": 39
+   },
+   "uncertainty": "none reported (raw averages, 1% winsorized)",
+   "units": "bps / thousands",
+   "source": "Table A1 p.33"
+  },
+  {
+   "section": "5. H2 permanent impact and decay",
+   "key": "tableA1_long_gt0p12",
+   "description": "Table A1 duration=long, participation=>0.12: completion H/V, tau=4 H/V (bps), N H/V (thousands)",
+   "value": {
+    "completion_hidden": 19.8,
+    "completion_visible": 20.7,
+    "perm_tau4_hidden": 12.5,
+    "perm_tau4_visible": 15.6,
+    "n_hidden_k": 210,
+    "n_visible_k": 22
+   },
+   "uncertainty": "none reported (raw averages, 1% winsorized)",
+   "units": "bps / thousands",
+   "source": "Table A1 p.33"
+  },
+  {
+   "section": "5. H2 permanent impact and decay",
+   "key": "tableA1_all_all",
+   "description": "Table A1 duration=all, participation=all: completion H/V, tau=4 H/V (bps), N H/V (thousands)",
+   "value": {
+    "completion_hidden": 16.4,
+    "completion_visible": 12.2,
+    "perm_tau4_hidden": 11.5,
+    "perm_tau4_visible": 9.3,
+    "n_hidden_k": 2481,
+    "n_visible_k": 181
+   },
+   "uncertainty": "none reported (raw averages, 1% winsorized)",
+   "units": "bps / thousands",
+   "source": "Table A1 p.33"
+  },
+  {
+   "section": "5. H2 permanent impact and decay",
+   "key": "allfills_retained_hidden_tau4",
+   "description": "All-fills hidden: retained share at tau=4",
+   "value": 0.843,
+   "uncertainty": null,
+   "units": "fraction",
+   "source": "App. C.2 p.38"
+  },
+  {
+   "section": "5. H2 permanent impact and decay",
+   "key": "allfills_retained_diff_tau4",
+   "description": "All-fills: visible minus hidden retained share",
+   "value": -11.9,
+   "uncertainty": "s.e. 7.4",
+   "units": "pp",
+   "source": "App. C.2 p.38"
+  },
+  {
+   "section": "5. H2 permanent impact and decay",
+   "key": "allfills_gap_bps_tau4",
+   "description": "All-fills: gap in bps (Fig.5 style)",
+   "value": -4.41,
+   "uncertainty": "s.e. 0.99",
+   "units": "bps",
+   "source": "App. C.2 p.38"
+  },
+  {
+   "section": "5. H2 permanent impact and decay",
+   "key": "main_gap_bps_tau4_fig5style",
+   "description": "Main construction: gap in bps (Fig.5 style)",
+   "value": -3.06,
+   "uncertainty": "s.e. 0.97",
+   "units": "bps",
+   "source": "App. C.2 p.38"
+  },
+  {
+   "section": "6. H3 nonannouncer cost",
+   "key": "illustrative_bound",
+   "description": "Illustrative cost shifted onto nonannouncers",
+   "value": 0.4,
+   "uncertainty": "order of magnitude, not an empirical bound",
+   "units": "bps",
+   "source": "p.19; App. A.3 p.34"
+  },
+  {
+   "section": "6. H3 nonannouncer cost",
+   "key": "illustrative_bound_3q_informed",
+   "description": "Same if 3/4 of unannounced volume informed",
+   "value": 1.4,
+   "uncertainty": "order of magnitude",
+   "units": "bps",
+   "source": "p.19; App. A.3"
+  },
+  {
+   "section": "6. H3 nonannouncer cost",
+   "key": "announced_share_3q_informed",
+   "description": "Implied announced share of liquidity demand",
+   "value": 0.14,
+   "uncertainty": null,
+   "units": "fraction",
+   "source": "App. A.3 p.34"
+  },
+  {
+   "section": "6. H3 nonannouncer cost",
+   "key": "adoption_completion_per10pp",
+   "description": "Hidden cost at completion per +10pp announced share",
+   "value": 0.2,
+   "uncertainty": "s.e. 0.9 (clustered by market); Table A4: +0.24 (0.89)",
+   "units": "bps",
+   "source": "p.19; Table A4"
+  },
+  {
+   "section": "6. H3 nonannouncer cost",
+   "key": "adoption_tau4_per10pp",
+   "description": "Permanent impact tau=4 per +10pp announced share",
+   "value": 0.1,
+   "uncertainty": "s.e. 1.1",
+   "units": "bps",
+   "source": "p.19"
+  },
+  {
+   "section": "6. H3 nonannouncer cost",
+   "key": "betaVplus",
+   "description": "Same-direction visible flow effect (per unit share), completion",
+   "value": 8.7,
+   "uncertainty": "s.e. 0.6",
+   "units": "bps",
+   "source": "p.20"
+  },
+  {
+   "section": "6. H3 nonannouncer cost",
+   "key": "betaHplus",
+   "description": "Same-direction hidden flow effect",
+   "value": 8.0,
+   "uncertainty": "s.e. 0.5",
+   "units": "bps",
+   "source": "p.20"
+  },
+  {
+   "section": "6. H3 nonannouncer cost",
+   "key": "betaVplus_minus_betaHplus",
+   "description": "Difference visible-hidden, same direction",
+   "value": 0.8,
+   "uncertainty": "s.e. 0.7; Table A4: +0.76 (0.69)",
+   "units": "bps",
+   "source": "p.20; Table A4"
+  },
+  {
+   "section": "6. H3 nonannouncer cost",
+   "key": "betaVminus",
+   "description": "Opposite-direction visible (vs omitted opposite hidden)",
+   "value": 0.9,
+   "uncertainty": "s.e. 0.7; Table A4: +0.93 (0.73)",
+   "units": "bps",
+   "source": "p.20; Table A4"
+  },
+  {
+   "section": "6. H3 nonannouncer cost",
+   "key": "announced_unexecuted_diff",
+   "description": "Difference using announced-but-unexecuted size",
+   "value": 0.9,
+   "uncertainty": "s.e. 1.0",
+   "units": "bps",
+   "source": "p.20"
+  },
+  {
+   "section": "6. H3 nonannouncer cost",
+   "key": "tableA4_sum_all",
+   "description": "Side-independent sum, all addresses",
+   "value": 1.69,
+   "uncertainty": "s.e. 0.81 (1.0 with day+market clustering, as printed)",
+   "units": "bps",
+   "source": "Table A4 p.36; p.36 text"
+  },
+  {
+   "section": "6. H3 nonannouncer cost",
+   "key": "tableA4_same_excl_top_value",
+   "description": "Same-dir diff, w/o top1% by value",
+   "value": 5.78,
+   "uncertainty": "(1.28)",
+   "units": "bps",
+   "source": "Table A4"
+  },
+  {
+   "section": "6. H3 nonannouncer cost",
+   "key": "tableA4_same_excl_top_number",
+   "description": "Same-dir diff, w/o top1% by number",
+   "value": 4.33,
+   "uncertainty": "(1.50)",
+   "units": "bps",
+   "source": "Table A4"
+  },
+  {
+   "section": "6. H3 nonannouncer cost",
+   "key": "tableA4_opp_excl_top_value",
+   "description": "Opp-dir diff, w/o top1% by value",
+   "value": -8.18,
+   "uncertainty": "(1.49)",
+   "units": "bps",
+   "source": "Table A4"
+  },
+  {
+   "section": "6. H3 nonannouncer cost",
+   "key": "tableA4_opp_excl_top_number",
+   "description": "Opp-dir diff, w/o top1% by number",
+   "value": -9.17,
+   "uncertainty": "(1.66)",
+   "units": "bps",
+   "source": "Table A4"
+  },
+  {
+   "section": "6. H3 nonannouncer cost",
+   "key": "tableA4_sum_excl_top_value",
+   "description": "Sum, w/o top1% by value",
+   "value": -2.4,
+   "uncertainty": "(1.63)",
+   "units": "bps",
+   "source": "Table A4"
+  },
+  {
+   "section": "6. H3 nonannouncer cost",
+   "key": "tableA4_sum_excl_top_number",
+   "description": "Sum, w/o top1% by number",
+   "value": -4.85,
+   "uncertainty": "(2.22)",
+   "units": "bps",
+   "source": "Table A4"
+  },
+  {
+   "section": "6. H3 nonannouncer cost",
+   "key": "tableA4_adoption_excl_top_value",
+   "description": "Adoption per 10pp, w/o top1% by value",
+   "value": -1.28,
+   "uncertainty": "(1.73)",
+   "units": "bps",
+   "source": "Table A4"
+  },
+  {
+   "section": "6. H3 nonannouncer cost",
+   "key": "tableA4_adoption_excl_top_number",
+   "description": "Adoption per 10pp, w/o top1% by number",
+   "value": 1.16,
+   "uncertainty": "(1.96)",
+   "units": "bps",
+   "source": "Table A4"
+  },
+  {
+   "section": "6. H3 nonannouncer cost",
+   "key": "announced_unexec_sum_all",
+   "description": "Sum using announced-unexecuted size, all addresses",
+   "value": 5.1,
+   "uncertainty": "s.e. 1.3",
+   "units": "bps",
+   "source": "p.36"
+  },
+  {
+   "section": "6. H3 nonannouncer cost",
+   "key": "announced_unexec_sum_excl_value",
+   "description": "Same w/o top1% by value",
+   "value": -0.4,
+   "uncertainty": "s.e. 2.7",
+   "units": "bps",
+   "source": "p.36"
+  },
+  {
+   "section": "6. H3 nonannouncer cost",
+   "key": "announced_unexec_sum_excl_number",
+   "description": "Same w/o top1% by number",
+   "value": 0.3,
+   "uncertainty": "s.e. 3.0",
+   "units": "bps",
+   "source": "p.36"
+  },
+  {
+   "section": "7. H4 order book / other traders (Eq.6; Tables 3-4)",
+   "key": "table3_rel_spread",
+   "description": "Table 3 rel_spread: beta (active), delta (pre-lead), zeta (size)",
+   "value": {
+    "beta": 0.05,
+    "delta": 0.021,
+    "zeta": -0.013
+   },
+   "uncertainty": {
+    "beta_se": 0.016,
+    "delta_se": 0.022,
+    "zeta_se": 0.006
+   },
+   "units": "bps",
+   "source": "Table 3 p.22"
+  },
+  {
+   "section": "7. H4 order book / other traders (Eq.6; Tables 3-4)",
+   "key": "table3_imbalance_5spread",
+   "description": "Table 3 imbalance_5spread: beta (active), delta (pre-lead), zeta (size)",
+   "value": {
+    "beta": 0.017,
+    "delta": -0.0063,
+    "zeta": 0.0013
+   },
+   "uncertainty": {
+    "beta_se": 0.0004,
+    "delta_se": 0.0004,
+    "zeta_se": 0.0002
+   },
+   "units": "imbalance units",
+   "source": "Table 3 p.22"
+  },
+  {
+   "section": "7. H4 order book / other traders (Eq.6; Tables 3-4)",
+   "key": "table3_depth_5spread",
+   "description": "Table 3 depth_5spread: beta (active), delta (pre-lead), zeta (size)",
+   "value": {
+    "beta": 4221,
+    "delta": -5899,
+    "zeta": 1850
+   },
+   "uncertainty": {
+    "beta_se": 737,
+    "delta_se": 779,
+    "zeta_se": 527
+   },
+   "units": "USD",
+   "source": "Table 3 p.22"
+  },
+  {
+   "section": "7. H4 order book / other traders (Eq.6; Tables 3-4)",
+   "key": "table3_sweep_cost_10k",
+   "description": "Table 3 sweep_cost_10k: beta (active), delta (pre-lead), zeta (size)",
+   "value": {
+    "beta": -0.0648,
+    "delta": 0.0841,
+    "zeta": 0.0316
+   },
+   "uncertainty": {
+    "beta_se": 0.0153,
+    "delta_se": 0.0308,
+    "zeta_se": 0.0056
+   },
+   "units": "bps",
+   "source": "Table 3 p.22"
+  },
+  {
+   "section": "7. H4 order book / other traders (Eq.6; Tables 3-4)",
+   "key": "imbalance_post_completion_gamma",
+   "description": "Imbalance after completion (gamma)",
+   "value": -0.0083,
+   "uncertainty": "s.e. 0.0005",
+   "units": "imbalance units",
+   "source": "p.22"
+  },
+  {
+   "section": "7. H4 order book / other traders (Eq.6; Tables 3-4)",
+   "key": "table4_taker_vol_same_log",
+   "description": "Table 4 taker_vol_same_log: beta, delta, zeta",
+   "value": {
+    "beta": -0.058,
+    "delta": 0.174,
+    "zeta": 0.047
+   },
+   "uncertainty": {
+    "beta_se": 0.003,
+    "delta_se": 0.003,
+    "zeta_se": 0.002
+   },
+   "units": "log(1+USD)",
+   "source": "Table 4 p.23"
+  },
+  {
+   "section": "7. H4 order book / other traders (Eq.6; Tables 3-4)",
+   "key": "table4_taker_vol_opp_log",
+   "description": "Table 4 taker_vol_opp_log: beta, delta, zeta",
+   "value": {
+    "beta": 0.075,
+    "delta": 0.102,
+    "zeta": 0.062
+   },
+   "uncertainty": {
+    "beta_se": 0.003,
+    "delta_se": 0.003,
+    "zeta_se": 0.002
+   },
+   "units": "log(1+USD)",
+   "source": "Table 4 p.23"
+  },
+  {
+   "section": "7. H4 order book / other traders (Eq.6; Tables 3-4)",
+   "key": "table4_taker_share_same",
+   "description": "Table 4 taker_share_same: beta, delta, zeta",
+   "value": {
+    "beta": -0.0139,
+    "delta": 0.0101,
+    "zeta": -0.0017
+   },
+   "uncertainty": {
+    "beta_se": 0.0003,
+    "delta_se": 0.0004,
+    "zeta_se": 0.0002
+   },
+   "units": "share",
+   "source": "Table 4 p.23"
+  },
+  {
+   "section": "7. H4 order book / other traders (Eq.6; Tables 3-4)",
+   "key": "table4_hidden_starts_same",
+   "description": "Table 4 hidden_starts_same: beta, delta, zeta",
+   "value": {
+    "beta": -0.07,
+    "delta": 0.045,
+    "zeta": -0.0
+   },
+   "uncertainty": {
+    "beta_se": 0.003,
+    "delta_se": 0.004,
+    "zeta_se": 0.002
+   },
+   "units": "count/min",
+   "source": "Table 4 p.23"
+  },
+  {
+   "section": "7. H4 order book / other traders (Eq.6; Tables 3-4)",
+   "key": "table4_hidden_starts_opp",
+   "description": "Table 4 hidden_starts_opp: beta, delta, zeta",
+   "value": {
+    "beta": -0.023,
+    "delta": 0.055,
+    "zeta": 0.015
+   },
+   "uncertainty": {
+    "beta_se": 0.003,
+    "delta_se": 0.004,
+    "zeta_se": 0.002
+   },
+   "units": "count/min",
+   "source": "Table 4 p.23"
+  },
+  {
+   "section": "7. H4 order book / other traders (Eq.6; Tables 3-4)",
+   "key": "taker_share_same_baseline",
+   "description": "Baseline same-direction share of other traders' taker volume",
+   "value": 0.509,
+   "uncertainty": null,
+   "units": "share",
+   "source": "p.23"
+  },
+  {
+   "section": "7. H4 order book / other traders (Eq.6; Tables 3-4)",
+   "key": "prewindow_taker_vol_increase",
+   "description": "Other taker volume in last 10 min vs preceding 20",
+   "value": "11-19% higher",
+   "uncertainty": null,
+   "units": "%",
+   "source": "p.23"
+  },
+  {
+   "section": "7. H4 order book / other traders (Eq.6; Tables 3-4)",
+   "key": "hidden_starts_same_drop",
+   "description": "Fewer hidden starts in visible's direction",
+   "value": "9-11%",
+   "uncertainty": null,
+   "units": "%",
+   "source": "p.23"
+  },
+  {
+   "section": "7. H4 order book / other traders (Eq.6; Tables 3-4)",
+   "key": "hidden_starts_prewindow_mean",
+   "description": "Pre-window mean hidden starts per minute (both sides)",
+   "value": 0.62,
+   "uncertainty": null,
+   "units": "per minute",
+   "source": "Table 4 note p.23"
+  },
+  {
+   "section": "7. H4 order book / other traders (Eq.6; Tables 3-4)",
+   "key": "frontrun_first_child_mid_move",
+   "description": "Mid move before first child net of 10-s trend",
+   "value": 0.06,
+   "uncertainty": "approx; no s.e. printed",
+   "units": "bps",
+   "source": "p.23"
+  },
+  {
+   "section": "8. Robustness tables (cost discount in bps at sample median sigma; permanent discount bps)",
+   "key": "tableA2_main",
+   "description": "Table A2 row: main",
+   "value": {
+    "cost_discount_bps": -10.0,
+    "perm_tau1.5": -4.8,
+    "perm_tau4": -4.4
+   },
+   "uncertainty": {
+    "cost_se": 0.4,
+    "perm_tau1.5_se": 0.73,
+    "perm_tau4_se": 0.97,
+    "clustering": "day"
+   },
+   "units": "bps",
+   "source": "Table A2 p.34 (N thousands hidden/visible: T1 2,244 / 180; T2 2,481 / 181)"
+  },
+  {
+   "section": "8. Robustness tables (cost discount in bps at sample median sigma; permanent discount bps)",
+   "key": "tableA2_transaction_prices",
+   "description": "Table A2 row: transaction_prices",
+   "value": {
+    "cost_discount_bps": -9.2,
+    "perm_tau1.5": -5.53,
+    "perm_tau4": -5.17
+   },
+   "uncertainty": {
+    "cost_se": 0.4,
+    "perm_tau1.5_se": 0.73,
+    "perm_tau4_se": 0.97,
+    "clustering": "day"
+   },
+   "units": "bps",
+   "source": "Table A2 p.34 (N thousands hidden/visible: T1 2,244 / 180; T2 2,481 / 181)"
+  },
+  {
+   "section": "8. Robustness tables (cost discount in bps at sample median sigma; permanent discount bps)",
+   "key": "tableA2_prev_24h_normalization",
+   "description": "Table A2 row: prev_24h_normalization",
+   "value": {
+    "cost_discount_bps": -10.8,
+    "perm_tau1.5": -5.02,
+    "perm_tau4": -4.8
+   },
+   "uncertainty": {
+    "cost_se": 0.4,
+    "perm_tau1.5_se": 0.71,
+    "perm_tau4_se": 0.95,
+    "clustering": "day"
+   },
+   "units": "bps",
+   "source": "Table A2 p.34 (N thousands hidden/visible: T1 2,217 / 179; T2 2,463 / 181)"
+  },
+  {
+   "section": "8. Robustness tables (cost discount in bps at sample median sigma; permanent discount bps)",
+   "key": "tableA2_without_near_liquidations",
+   "description": "Table A2 row: without_near_liquidations",
+   "value": {
+    "cost_discount_bps": -9.9,
+    "perm_tau1.5": -4.67,
+    "perm_tau4": -4.24
+   },
+   "uncertainty": {
+    "cost_se": 0.4,
+    "perm_tau1.5_se": 0.79,
+    "perm_tau4_se": 1.03,
+    "clustering": "day"
+   },
+   "units": "bps",
+   "source": "Table A2 p.34 (N thousands hidden/visible: T1 2,241 / 180; T2 2,478 / 181)"
+  },
+  {
+   "section": "8. Robustness tables (cost discount in bps at sample median sigma; permanent discount bps)",
+   "key": "tableA2_min10_children_both",
+   "description": "Table A2 row: min10_children_both",
+   "value": {
+    "cost_discount_bps": -10.8,
+    "perm_tau1.5": -4.8,
+    "perm_tau4": -4.5
+   },
+   "uncertainty": {
+    "cost_se": 0.4,
+    "perm_tau1.5_se": 0.76,
+    "perm_tau4_se": 1.01,
+    "clustering": "day"
+   },
+   "units": "bps",
+   "source": "Table A2 p.34 (N thousands hidden/visible: T1 2,199 / 164; T2 2,481 / 164)"
+  },
+  {
+   "section": "8. Robustness tables (cost discount in bps at sample median sigma; permanent discount bps)",
+   "key": "tableA2_onchain_status_all_visible",
+   "description": "Table A2 row: onchain_status_all_visible",
+   "value": {
+    "cost_discount_bps": -14.0,
+    "perm_tau1.5": -10.02,
+    "perm_tau4": -10.5
+   },
+   "uncertainty": {
+    "cost_se": 0.6,
+    "perm_tau1.5_se": 0.87,
+    "perm_tau4_se": 1.35,
+    "clustering": "day"
+   },
+   "units": "bps",
+   "source": "Table A2 p.34 (N thousands hidden/visible: T1 838 / 67; T2 973 / 72)"
+  },
+  {
+   "section": "8. Robustness tables (cost discount in bps at sample median sigma; permanent discount bps)",
+   "key": "tableA2_onchain_status_completed_visible",
+   "description": "Table A2 row: onchain_status_completed_visible",
+   "value": {
+    "cost_discount_bps": -15.2,
+    "perm_tau1.5": -10.33,
+    "perm_tau4": -10.02
+   },
+   "uncertainty": {
+    "cost_se": 0.6,
+    "perm_tau1.5_se": 0.84,
+    "perm_tau4_se": 1.35,
+    "clustering": "day"
+   },
+   "units": "bps",
+   "source": "Table A2 p.34 (N thousands hidden/visible: T1 792 / 48; T2 973 / 54)"
+  },
+  {
+   "section": "8. Robustness tables (cost discount in bps at sample median sigma; permanent discount bps)",
+   "key": "tableA2_onchain_status_announced_controls",
+   "description": "Table A2 row: onchain_status_announced_controls",
+   "value": {
+    "cost_discount_bps": -14.5,
+    "perm_tau1.5": -10.06,
+    "perm_tau4": -9.91
+   },
+   "uncertainty": {
+    "cost_se": 0.6,
+    "perm_tau1.5_se": 0.87,
+    "perm_tau4_se": 1.36,
+    "clustering": "day"
+   },
+   "units": "bps",
+   "source": "Table A2 p.34 (N thousands hidden/visible: T1 837 / 67; T2 973 / 72)"
+  },
+  {
+   "section": "8. Robustness tables (cost discount in bps at sample median sigma; permanent discount bps)",
+   "key": "tableA3_per_metaorder_main",
+   "description": "Table A3 row: per_metaorder_main",
+   "value": {
+    "cost_discount_bps": -10.0,
+    "perm_tau1.5": -4.8,
+    "perm_tau4": -4.4
+   },
+   "uncertainty": {
+    "se_day": [
+     0.4,
+     0.73,
+     0.97
+    ],
+    "se_day_address": [
+     4.1,
+     2.52,
+     2.52
+    ]
+   },
+   "units": "bps",
+   "source": "Table A3 p.35"
+  },
+  {
+   "section": "8. Robustness tables (cost discount in bps at sample median sigma; permanent discount bps)",
+   "key": "tableA3_one_weight_per_address",
+   "description": "Table A3 row: one_weight_per_address",
+   "value": {
+    "cost_discount_bps": -7.0,
+    "perm_tau1.5": -4.12,
+    "perm_tau4": -3.62
+   },
+   "uncertainty": {
+    "se_day": [
+     1.0,
+     1.87,
+     3.06
+    ],
+    "se_day_address": [
+     1.1,
+     1.88,
+     3.07
+    ]
+   },
+   "units": "bps",
+   "source": "Table A3 p.35"
+  },
+  {
+   "section": "8. Robustness tables (cost discount in bps at sample median sigma; permanent discount bps)",
+   "key": "tableA3_address_fe",
+   "description": "Table A3 row: address_fe",
+   "value": {
+    "cost_discount_bps": -4.1,
+    "perm_tau1.5": -6.89,
+    "perm_tau4": -8.02
+   },
+   "uncertainty": {
+    "se_day": [
+     1.1,
+     1.57,
+     2.55
+    ],
+    "se_day_address": [
+     3.1,
+     2.92,
+     3.23
+    ]
+   },
+   "units": "bps",
+   "source": "Table A3 p.35"
+  },
+  {
+   "section": "8. Robustness tables (cost discount in bps at sample median sigma; permanent discount bps)",
+   "key": "tableA3_entity_fe",
+   "description": "Table A3 row: entity_fe",
+   "value": {
+    "cost_discount_bps": -9.8,
+    "perm_tau1.5": -6.73,
+    "perm_tau4": -6.97
+   },
+   "uncertainty": {
+    "se_day": [
+     1.0,
+     1.44,
+     2.41
+    ],
+    "se_day_address": [
+     null,
+     null,
+     null
+    ]
+   },
+   "units": "bps",
+   "source": "Table A3 p.35"
+  },
+  {
+   "section": "8. Robustness tables (cost discount in bps at sample median sigma; permanent discount bps)",
+   "key": "tableA3_excl_top1pct_count_per_metaorder",
+   "description": "Table A3 row: excl_top1pct_count_per_metaorder",
+   "value": {
+    "cost_discount_bps": -2.2,
+    "perm_tau1.5": -1.87,
+    "perm_tau4": -2.12
+   },
+   "uncertainty": {
+    "se_day": [
+     0.6,
+     0.65,
+     1.02
+    ],
+    "se_day_address": [
+     1.3,
+     1.08,
+     1.31
+    ]
+   },
+   "units": "bps",
+   "source": "Table A3 p.35"
+  },
+  {
+   "section": "8. Robustness tables (cost discount in bps at sample median sigma; permanent discount bps)",
+   "key": "tableA3_excl_top1pct_count_per_address",
+   "description": "Table A3 row: excl_top1pct_count_per_address",
+   "value": {
+    "cost_discount_bps": -6.2,
+    "perm_tau1.5": -4.05,
+    "perm_tau4": -3.51
+   },
+   "uncertainty": {
+    "se_day": [
+     1.3,
+     1.9,
+     3.09
+    ],
+    "se_day_address": [
+     1.3,
+     1.91,
+     3.1
+    ]
+   },
+   "units": "bps",
+   "source": "Table A3 p.35"
+  },
+  {
+   "section": "8. Robustness tables (cost discount in bps at sample median sigma; permanent discount bps)",
+   "key": "tableA3_excl_top1pct_count_address_fe",
+   "description": "Table A3 row: excl_top1pct_count_address_fe",
+   "value": {
+    "cost_discount_bps": -6.4,
+    "perm_tau1.5": -11.08,
+    "perm_tau4": -11.97
+   },
+   "uncertainty": {
+    "se_day": [
+     1.0,
+     1.59,
+     2.85
+    ],
+    "se_day_address": [
+     1.9,
+     2.31,
+     3.24
+    ]
+   },
+   "units": "bps",
+   "source": "Table A3 p.35"
+  },
+  {
+   "section": "8. Robustness tables (cost discount in bps at sample median sigma; permanent discount bps)",
+   "key": "tableA3_only_top1pct_count",
+   "description": "Table A3 row: only_top1pct_count",
+   "value": {
+    "cost_discount_bps": -11.9,
+    "perm_tau1.5": -6.77,
+    "perm_tau4": -5.72
+   },
+   "uncertainty": {
+    "se_day": [
+     0.6,
+     1.05,
+     1.49
+    ],
+    "se_day_address": [
+     4.8,
+     3.49,
+     3.47
+    ]
+   },
+   "units": "bps",
+   "source": "Table A3 p.35"
+  },
+  {
+   "section": "8. Robustness tables (cost discount in bps at sample median sigma; permanent discount bps)",
+   "key": "tableA3_excl_top1pct_value",
+   "description": "Table A3 row: excl_top1pct_value",
+   "value": {
+    "cost_discount_bps": -10.5,
+    "perm_tau1.5": -5.39,
+    "perm_tau4": -4.87
+   },
+   "uncertainty": {
+    "se_day": [
+     0.8,
+     0.62,
+     1.02
+    ],
+    "se_day_address": [
+     null,
+     null,
+     null
+    ]
+   },
+   "units": "bps",
+   "source": "Table A3 p.35"
+  },
+  {
+   "section": "8. Robustness tables (cost discount in bps at sample median sigma; permanent discount bps)",
+   "key": "tableA3_excl_vaults",
+   "description": "Table A3 row: excl_vaults",
+   "value": {
+    "cost_discount_bps": -18.2,
+    "perm_tau1.5": -8.79,
+    "perm_tau4": -8.28
+   },
+   "uncertainty": {
+    "se_day": [
+     0.5,
+     0.72,
+     0.99
+    ],
+    "se_day_address": [
+     null,
+     null,
+     null
+    ]
+   },
+   "units": "bps",
+   "source": "Table A3 p.35"
+  },
+  {
+   "section": "8. Robustness tables (cost discount in bps at sample median sigma; permanent discount bps)",
+   "key": "tableA3_excl_vaults_and_liquidations",
+   "description": "Table A3 row: excl_vaults_and_liquidations",
+   "value": {
+    "cost_discount_bps": -18.1,
+    "perm_tau1.5": -8.72,
+    "perm_tau4": -8.21
+   },
+   "uncertainty": {
+    "se_day": [
+     0.5,
+     0.73,
+     1.0
+    ],
+    "se_day_address": [
+     null,
+     null,
+     null
+    ]
+   },
+   "units": "bps",
+   "source": "Table A3 p.35"
+  },
+  {
+   "section": "8. Robustness tables (cost discount in bps at sample median sigma; permanent discount bps)",
+   "key": "tableA3_main_cost_t_twoway",
+   "description": "Cost discount t-stat with day+address clustering",
+   "value": -2.4,
+   "uncertainty": null,
+   "units": "t",
+   "source": "App. B p.35"
+  },
+  {
+   "section": "8. Robustness tables (cost discount in bps at sample median sigma; permanent discount bps)",
+   "key": "tableA5_gap5min",
+   "description": "Table A5 gap 5 min (theta in sigma_D units; perm in bps)",
+   "value": {
+    "n_hidden": 3822299,
+    "mid_theta": -0.0173,
+    "mid_perm_tau1.5": -3.26,
+    "mid_perm_tau4": -3.12,
+    "tx_theta": -0.0155,
+    "tx_perm_tau1.5": -3.54,
+    "tx_perm_tau4": -3.66
+   },
+   "uncertainty": {
+    "mid_theta_se": 0.0007,
+    "mid_perm_tau1.5_se": 0.62,
+    "mid_perm_tau4_se": 0.84,
+    "tx_theta_se": 0.0006,
+    "tx_perm_tau1.5_se": 0.61,
+    "tx_perm_tau4_se": 0.82,
+    "clustering": "day"
+   },
+   "units": "sigma_D units / bps",
+   "source": "Table A5 p.37"
+  },
+  {
+   "section": "8. Robustness tables (cost discount in bps at sample median sigma; permanent discount bps)",
+   "key": "tableA5_gap15min",
+   "description": "Table A5 gap 15 min (theta in sigma_D units; perm in bps)",
+   "value": {
+    "n_hidden": 4181883,
+    "mid_theta": -0.0171,
+    "mid_perm_tau1.5": -3.63,
+    "mid_perm_tau4": -3.44,
+    "tx_theta": -0.015,
+    "tx_perm_tau1.5": -4.0,
+    "tx_perm_tau4": -4.03
+   },
+   "uncertainty": {
+    "mid_theta_se": 0.0008,
+    "mid_perm_tau1.5_se": 0.68,
+    "mid_perm_tau4_se": 0.92,
+    "tx_theta_se": 0.0008,
+    "tx_perm_tau1.5_se": 0.67,
+    "tx_perm_tau4_se": 0.89,
+    "clustering": "day"
+   },
+   "units": "sigma_D units / bps",
+   "source": "Table A5 p.37"
+  },
+  {
+   "section": "8. Robustness tables (cost discount in bps at sample median sigma; permanent discount bps)",
+   "key": "tableA5_gap30min",
+   "description": "Table A5 gap 30 min (theta in sigma_D units; perm in bps)",
+   "value": {
+    "n_hidden": 4271097,
+    "mid_theta": -0.0202,
+    "mid_perm_tau1.5": -4.8,
+    "mid_perm_tau4": -4.4,
+    "tx_theta": -0.0178,
+    "tx_perm_tau1.5": -5.24,
+    "tx_perm_tau4": -5.08
+   },
+   "uncertainty": {
+    "mid_theta_se": 0.0009,
+    "mid_perm_tau1.5_se": 0.73,
+    "mid_perm_tau4_se": 0.97,
+    "tx_theta_se": 0.0009,
+    "tx_perm_tau1.5_se": 0.7,
+    "tx_perm_tau4_se": 0.93,
+    "clustering": "day"
+   },
+   "units": "sigma_D units / bps",
+   "source": "Table A5 p.37"
+  },
+  {
+   "section": "8. Robustness tables (cost discount in bps at sample median sigma; permanent discount bps)",
+   "key": "tableA5_gap60min",
+   "description": "Table A5 gap 60 min (theta in sigma_D units; perm in bps)",
+   "value": {
+    "n_hidden": 4320027,
+    "mid_theta": -0.0225,
+    "mid_perm_tau1.5": -5.63,
+    "mid_perm_tau4": -5.13,
+    "tx_theta": -0.0199,
+    "tx_perm_tau1.5": -6.1,
+    "tx_perm_tau4": -5.86
+   },
+   "uncertainty": {
+    "mid_theta_se": 0.0009,
+    "mid_perm_tau1.5_se": 0.76,
+    "mid_perm_tau4_se": 1.03,
+    "tx_theta_se": 0.0009,
+    "tx_perm_tau1.5_se": 0.73,
+    "tx_perm_tau4_se": 0.97,
+    "clustering": "day"
+   },
+   "units": "sigma_D units / bps",
+   "source": "Table A5 p.37"
+  },
+  {
+   "section": "8. Robustness tables (cost discount in bps at sample median sigma; permanent discount bps)",
+   "key": "tableA6_allfills",
+   "description": "Table A6 all fills f_mo>0.8",
+   "value": {
+    "n_hidden": 3131916,
+    "mid_theta": -0.0202,
+    "mid_perm_tau1.5": -3.56,
+    "mid_perm_tau4": -4.08,
+    "tx_theta": -0.0195,
+    "tx_perm_tau1.5": -5.0,
+    "tx_perm_tau4": -5.85
+   },
+   "uncertainty": {
+    "mid_theta_se": 0.0008,
+    "mid_perm_tau1.5_se": 0.68,
+    "mid_perm_tau4_se": 0.98,
+    "tx_theta_se": 0.0008,
+    "tx_perm_tau1.5_se": 0.65,
+    "tx_perm_tau4_se": 0.93,
+    "clustering": "day"
+   },
+   "units": "sigma_D units / bps",
+   "source": "Table A6 p.38"
+  },
+  {
+   "section": "8. Robustness tables (cost discount in bps at sample median sigma; permanent discount bps)",
+   "key": "allfills_limit_notional_share",
+   "description": "Limit-order share of notional in f_mo>0.8 runs",
+   "value": 0.028,
+   "uncertainty": null,
+   "units": "fraction",
+   "source": "App. C.2 p.37"
+  },
+  {
+   "section": "8. Robustness tables (cost discount in bps at sample median sigma; permanent discount bps)",
+   "key": "allfills_runs_with_limit_fill",
+   "description": "Share of runs with >=1 limit fill",
+   "value": 0.39,
+   "uncertainty": null,
+   "units": "fraction",
+   "source": "App. C.2 p.37"
+  },
+  {
+   "section": "8. Robustness tables (cost discount in bps at sample median sigma; permanent discount bps)",
+   "key": "hidden_with_samedir_maker_fill",
+   "description": "Hidden metaorders with same-direction maker fill during execution",
+   "value": 0.403,
+   "uncertainty": null,
+   "units": "fraction",
+   "source": "App. C.2 p.37"
+  },
+  {
+   "section": "8. Robustness tables (cost discount in bps at sample median sigma; permanent discount bps)",
+   "key": "top40_passive_share",
+   "description": "Top-40 addresses' share of same-direction passive USD",
+   "value": 0.65,
+   "uncertainty": "approx",
+   "units": "fraction",
+   "source": "App. C.2 p.37"
+  },
+  {
+   "section": "8. Robustness tables (cost discount in bps at sample median sigma; permanent discount bps)",
+   "key": "main_in_allfills_run",
+   "description": "Share of main hidden metaorders inside an f_mo>0.8 run",
+   "value": 0.6,
+   "uncertainty": "'about three fifths'",
+   "units": "fraction",
+   "source": "App. C.2 p.37"
+  },
+  {
+   "section": "9. Selection, predictability, interrupted TWAPs",
+   "key": "auc_market_share",
+   "description": "Out-of-sample AUC, market visible share",
+   "value": 0.674,
+   "uncertainty": null,
+   "units": "AUC",
+   "source": "p.24"
+  },
+  {
+   "section": "9. Selection, predictability, interrupted TWAPs",
+   "key": "auc_plus_book",
+   "description": "AUC adding book state",
+   "value": 0.685,
+   "uncertainty": null,
+   "units": "AUC",
+   "source": "p.24"
+  },
+  {
+   "section": "9. Selection, predictability, interrupted TWAPs",
+   "key": "auc_address_history",
+   "description": "AUC address's own visible share",
+   "value": 0.998,
+   "uncertainty": null,
+   "units": "AUC",
+   "source": "p.24"
+  },
+  {
+   "section": "9. Selection, predictability, interrupted TWAPs",
+   "key": "share_orders_single_mode_address",
+   "description": "Orders from addresses that always use one mode",
+   "value": 0.866,
+   "uncertainty": null,
+   "units": "fraction",
+   "source": "p.24"
+  },
+  {
+   "section": "9. Selection, predictability, interrupted TWAPs",
+   "key": "share_orders_single_mode_entity",
+   "description": "Same at entity level",
+   "value": 0.854,
+   "uncertainty": null,
+   "units": "fraction",
+   "source": "p.24"
+  },
+  {
+   "section": "9. Selection, predictability, interrupted TWAPs",
+   "key": "hidden_from_never_visible_entities",
+   "description": "Hidden metaorders from entities that never announce",
+   "value": 0.93,
+   "uncertainty": null,
+   "units": "fraction",
+   "source": "p.24"
+  },
+  {
+   "section": "9. Selection, predictability, interrupted TWAPs",
+   "key": "visible_from_visible_only_entities",
+   "description": "Visible metaorders from visible-only entities",
+   "value": 0.17,
+   "uncertainty": null,
+   "units": "fraction",
+   "source": "p.24"
+  },
+  {
+   "section": "9. Selection, predictability, interrupted TWAPs",
+   "key": "announce_prob_per_doubling",
+   "description": "Change in announce probability when notional doubles (within entity)",
+   "value": -0.06,
+   "uncertainty": "approx ('about six percentage points')",
+   "units": "probability",
+   "source": "p.24"
+  },
+  {
+   "section": "9. Selection, predictability, interrupted TWAPs",
+   "key": "visible_share_of_orders_typical_day",
+   "description": "Visible share of all orders on a typical day",
+   "value": 0.1,
+   "uncertainty": "approx",
+   "units": "fraction",
+   "source": "p.24"
+  },
+  {
+   "section": "9. Selection, predictability, interrupted TWAPs",
+   "key": "top1pct_share_hidden",
+   "description": "Top-1% addresses (by count) share of hidden metaorders",
+   "value": 0.86,
+   "uncertainty": null,
+   "units": "fraction",
+   "source": "App. B p.35"
+  },
+  {
+   "section": "9. Selection, predictability, interrupted TWAPs",
+   "key": "top1pct_share_visible",
+   "description": "Top-1% share of visible metaorders",
+   "value": 0.26,
+   "uncertainty": null,
+   "units": "fraction",
+   "source": "App. B p.35"
+  },
+  {
+   "section": "9. Selection, predictability, interrupted TWAPs",
+   "key": "hlp_share_hidden",
+   "description": "HLP vault strategies' share of hidden metaorders",
+   "value": 0.16,
+   "uncertainty": null,
+   "units": "fraction",
+   "source": "App. B p.35"
+  },
+  {
+   "section": "9. Selection, predictability, interrupted TWAPs",
+   "key": "top1pct_value_h3_share_value",
+   "description": "Top-1% by value (H3) share of value",
+   "value": 0.85,
+   "uncertainty": null,
+   "units": "fraction",
+   "source": "App. B p.35"
+  },
+  {
+   "section": "9. Selection, predictability, interrupted TWAPs",
+   "key": "top1pct_value_h3_share_count",
+   "description": "Top-1% by value (H3) share of metaorders",
+   "value": 0.67,
+   "uncertainty": null,
+   "units": "fraction",
+   "source": "App. B p.35"
+  },
+  {
+   "section": "9. Selection, predictability, interrupted TWAPs",
+   "key": "prauc_baseline",
+   "description": "Visible-start prediction PR-AUC, market+hour baseline",
+   "value": 0.31,
+   "uncertainty": "base rate 0.020",
+   "units": "PR-AUC",
+   "source": "App. A.5 p.34"
+  },
+  {
+   "section": "9. Selection, predictability, interrupted TWAPs",
+   "key": "prauc_with_state",
+   "description": "PR-AUC with market state",
+   "value": 0.42,
+   "uncertainty": null,
+   "units": "PR-AUC",
+   "source": "App. A.5 p.34"
+  },
+  {
+   "section": "9. Selection, predictability, interrupted TWAPs",
+   "key": "prauc_drop_book_vars",
+   "description": "PR-AUC change removing spread/depth/imbalance",
+   "value": -0.0001,
+   "uncertainty": "95% interval [-0.0002, 0.0001]",
+   "units": "PR-AUC",
+   "source": "App. A.5 p.35"
+  },
+  {
+   "section": "9. Selection, predictability, interrupted TWAPs",
+   "key": "prauc_hidden_starts",
+   "description": "Hidden-start PR-AUC baseline -> with state",
+   "value": "0.43 -> 0.55",
+   "uncertainty": null,
+   "units": "PR-AUC",
+   "source": "App. A.5 p.35"
+  },
+  {
+   "section": "9. Selection, predictability, interrupted TWAPs",
+   "key": "cancelled_fraction_of_plan",
+   "description": "Cancelled programs stop after about this fraction of planned size",
+   "value": 0.2,
+   "uncertainty": "'about a fifth'",
+   "units": "fraction",
+   "source": "App. D p.38"
+  },
+  {
+   "section": "9. Selection, predictability, interrupted TWAPs",
+   "key": "cancellations_by_frequent_cancellers",
+   "description": "Share of cancellations by addresses with >=10 cancellations",
+   "value": 0.91,
+   "uncertainty": null,
+   "units": "fraction",
+   "source": "App. D p.38"
+  },
+  {
+   "section": "9. Selection, predictability, interrupted TWAPs",
+   "key": "cancel_adverse_move",
+   "description": "Adverse move before cancel vs completed at same point",
+   "value": 2.5,
+   "uncertainty": "s.e. 0.6",
+   "units": "bps",
+   "source": "App. D p.38"
+  },
+  {
+   "section": "9. Selection, predictability, interrupted TWAPs",
+   "key": "cancelled_keep_cost_advantage",
+   "description": "Share of completed TWAPs' cost advantage kept by cancelled",
+   "value": 0.67,
+   "uncertainty": "'about two thirds'",
+   "units": "fraction",
+   "source": "App. D p.38"
+  },
+  {
+   "section": "9. Selection, predictability, interrupted TWAPs",
+   "key": "cancelled_vs_completed_perm_tau4",
+   "description": "Permanent impact tau=4, cancelled minus completed",
+   "value": 0.3,
+   "uncertainty": "s.e. 2.2",
+   "units": "bps",
+   "source": "App. D p.38"
+  },
+  {
+   "section": "9. Selection, predictability, interrupted TWAPs",
+   "key": "cancel_retrace_1min",
+   "description": "Midquote retracement in first minute after cancellation",
+   "value": 0.45,
+   "uncertainty": "s.e. 0.10",
+   "units": "bps",
+   "source": "App. D p.38"
+  },
+  {
+   "section": "9. Selection, predictability, interrupted TWAPs",
+   "key": "completed_last_child_retrace_1min",
+   "description": "Same after last child of completed TWAP",
+   "value": 0.02,
+   "uncertainty": "s.e. 0.07",
+   "units": "bps",
+   "source": "App. D p.38"
+  },
+  {
+   "section": "9. Selection, predictability, interrupted TWAPs",
+   "key": "cancel_retrace_large_remainder",
+   "description": "Retracement when cancelled remainder >0.1% of daily volume",
+   "value": 1.6,
+   "uncertainty": "s.e. 0.3",
+   "units": "bps",
+   "source": "App. D p.38"
+  },
+  {
+   "section": "10. Market context",
+   "key": "hl_volume_vs_binance",
+   "description": "Hyperliquid volume vs Binance perps (USD 17.0T)",
+   "value": 0.11,
+   "uncertainty": "approx",
+   "units": "fraction",
+   "source": "p.25"
+  },
+  {
+   "section": "10. Market context",
+   "key": "hl_volume_vs_big3",
+   "description": "Vs Binance+Bybit+OKX (USD 30.1T)",
+   "value": 0.06,
+   "uncertainty": "approx",
+   "units": "fraction",
+   "source": "p.25"
+  },
+  {
+   "section": "10. Market context",
+   "key": "hl_avg_open_interest",
+   "description": "Average open interest (one side)",
+   "value": 4400000000.0,
+   "uncertainty": null,
+   "units": "USD",
+   "source": "p.26"
+  },
+  {
+   "section": "10. Market context",
+   "key": "hl_oi_vs_big3",
+   "description": "OI relative to three CEXs",
+   "value": 0.095,
+   "uncertainty": "approx",
+   "units": "fraction",
+   "source": "p.26"
+  }
+ ],
+ "inconsistencies": [
+  "Title: arXiv abstract page title omits 'Liquidity,' which the v2 PDF title includes (abstract page appears to carry an older title).",
+  "Visible impact at completion: Fig.5 text (p.17) gives 11.3 bps and 8.4 bps at tau=4, whereas p.18 / Table A1 give 12.2 and 9.3. Hidden is 16.4 and 11.5 in both. Likely explanation: Fig.5 uses common cell weights for the two groups, while Table A1 'All' is a raw average. The paper does not reconcile them explicitly.",
+  "Retained share at tau=4: 74% vs 71% (p.17). App. C.2 gives 70.6% for hidden, consistent.",
+  "Same-direction flow difference: p.20 prints 8.7 - 8.0 = '0.8'. Table A4 gives +0.76, so 0.7 vs 0.8 is a rounding artefact.",
+  "Transaction-price cost discount: Table A2 gives -9.2 bps ('same metaorders'), while Table A5/A6 give theta = -0.0178 for transaction prices ('all metaorders'). At the pooled median sigma of 0.049 that would be about -8.7 bps. The two samples are labelled differently, so this is not necessarily inconsistent.",
+  "Table 3: 183,743 visible events with 10 placebos each would give 1,837,430 placebos, but 1,837,370 are printed (60 fewer). The difference is minor and unexplained.",
+  "Fig.3 panel counts sum to 3,446,008 hidden and 363,398 visible, below the 4.27M / 465k totals. The trajectory-sample restrictions behind this are not stated.",
+  "Fig.2 caption gives ± uncertainties for the fit parameters without saying what kind they are (s.e. presumed). No R^2 is printed for the visible power-law fit.",
+  "Within-trader permanent discount: the introduction (p.3) says 'about 7 bps'. Entity FE gives -6.73/-6.97 and address FE gives -6.89/-8.02 (Table A3), so the statement is consistent with the entity FE.",
+  "Abstract/intro headline figures ('about 10 bps', 'roughly 5 bps') are rounded summaries of theta = -10.0 bps and beta_V between -4.36 and -4.80.",
+  "Tercile cut-off for participation: 0.0076 in the text and Fig.3, printed as 0.008 in Table A1 (rounding)."
+ ]
+}

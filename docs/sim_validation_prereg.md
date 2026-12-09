@@ -568,3 +568,111 @@ are committed and pushed before any V1 scoring.
 - Liquidation completeness is not documented by the provider.
 - The V1 / V2 blocks begin with only 1 history day (§2).
 - Pillar 3 depends on A3.
+
+
+### Amendment 4 (2026-12-09): F2 frozen (calibration data only; before any V1 scoring)
+
+**Frozen file:** `results/sim/f2_frozen.json`, **md5 `9358a0152bdfc93cc42fc68540fb29d3`**.
+- Produced by `scripts/sim/f2_freeze.py`, from `scripts/sim/p2_extract.py` (unit extraction) and
+  `scripts/sim/p2_models.py` (predictions). The same code is reused at A4; only the file paths change.
+- The JSON records the md5 of every code and input file, and numpy 1.26.4. The P2-B subsample draws depend on the
+  numpy version.
+- Run date and time are in `results/sim/f2_run_info.json` (kept out of the frozen file so its md5 can be
+  reproduced).
+
+**Data read:** FIT 2025-02-01..05-31 (100 days; FIT-a 79, FIT-b 21) and the T20 causal σ_D / V_D (January supplies
+history). Nothing from 2025-06-01 onward (asserted).
+
+**Units:**
+
+| Study | FIT-a units | FIT-b units | Excluded (gap rule) | Excluded (zero flow) |
+|---|---|---|---|---|
+| P2-A, 1 min | 113,278 | 30,112 | 12 | 4 |
+| P2-A, 5 min | 22,596 | 6,005 | 6 | 0 |
+| P2-B (all horizons) | 4,474,971 events (19.7M weighted) | 804,183 events | 1,095 | — |
+
+- The 5-minute units reproduce T20's exactly (checked on 2025-02-04).
+
+**What is frozen:**
+1. **Bucket cuts:**
+   - P2-A size quintiles of Q / causal V_D (FIT-a, per horizon);
+   - depth5m terciles;
+   - volatility terciles (item 7);
+   - P2-B size / typical touch {0.1, 0.3, 1, 3, 10} (T18);
+   - participation buckets.
+   - All buckets are half-open [lo, hi).
+2. **Fits** (FIT-a, weighted LS through the origin on sign-aligned targets, per study × horizon × target):
+   - SQ-cal (Y, δ = 1/2) and SQ-cal-d (Y, δ on a grid of 0.20–1.00);
+   - AL-cal (γ, published exponents) and AL-cal-a (γ, α on a grid of 0.20–1.50);
+   - NE (mean per size bucket).
+   - No exponent fit lies on a grid edge.
+   - Check: SQ-cal on 5-minute R-raw gives Y = 1.3955, matching E2's y = 1.396.
+3. **Pressure model (R-ctl): partial effect** (item 8).
+4. **Split-conformal 10% / 90% quantiles** of FIT-b residuals:
+   - for all 12 models × study × horizon × target × (size bucket × volatility tercile);
+   - each cell needs a Kish effective n ≥ 100, with a pooled fallback;
+   - no cell needed the fallback.
+   - Caveat carried from IA §6.1: T20 used FIT-b for E3's sign check, so E3's FIT-b residuals are not perfectly
+     out of sample.
+5. **Expected share of inconclusive buckets** with F2's cuts (Amendment 2.3 rule; refinements in item 9):
+
+| Study / horizon | Size | Volatility | Size × volatility (V1 / V2) |
+|---|---|---|---|
+| P2-A 1 min | 0 | 0 | 0 / 0 of 15 |
+| P2-A 5 min | 0 | 0 | 1 / 1 of 15 |
+| P2-B next snapshot, 1 s, 5 s, 60 s | 0 | 0 | 0 / 0 of 18 |
+| P2-B 300 s | 0 | 0 | 1 / 2 of 18 |
+
+   - **These shares replace Amendment 2.3's table** as the reference for the 10-percentage-point deviation rule.
+     Amendment 2.3 used the superseded volatility cuts, and gave 1 / 15 and 3 / 15 for P2-A.
+6. **Pillar 1:**
+   - 316 starts (4 per FIT-a day, within each day's snapshot range, seed 20261210);
+   - market orders of {0.5, 2, 5, 10, 20} BTC;
+   - passive orders at the touch, {1, 5} BTC, held {10, 60, 300} s;
+   - TWAP and CONST3 parents of {5, 20, 50} BTC over the env's 3,000-tick episode;
+   - latency of 0 and 100 ms; impact off.
+   - **Seeds:** bootstrap 20261209 (2,000 resamples); P2-B subsample = the day's YYYYMMDD.
+7. **Deviation: volatility cuts.**
+   - §8 quoted 0.6461 / 1.2913 bps per √s. These are the **unweighted terciles of T20's burst events**. They match
+     neither the P2-A units (FIT-a terciles 0.336 / 0.634 at 5 min) nor the weighted P2-B events (0.520 / 1.023).
+   - With them, 1,082 / 102 / 6 FIT-b units would fall in the low / middle / high tercile of the smallest 5-minute
+     size bucket.
+   - F2 uses each study's own FIT-a terciles (P2-A per horizon; P2-B weighted).
+   - **Found at F2, before any V1 data were read.**
+8. **Deviation: definition of the pressure control (from the independent review).**
+   - As first coded, the regression of the move on prior imbalance and flow omitted the unit's own flow. Because
+     order flow is persistent, the coefficients absorbed part of the impact of predictable flow.
+   - Frozen definition: the unaligned move is regressed on [1, imbalance, f5 / g60, f60 / g60] **plus sign(flow) ×
+     size-bucket dummies** (FIT-a). R-ctl subtracts only the imbalance and prior-flow terms.
+   - Mean aligned pressure on FIT-a, partial effect (reduced form): P2-A 1 min −0.12 (+0.04) bps; 5 min −0.24
+     (−0.00); P2-B 0.03–0.12 (0.04–0.13). Both are recorded.
+   - This reads §1 ("the part predicted by pressure that existed before the flow") as a partial effect.
+9. **Other rules made explicit:**
+   - **Gap rule:** a unit is excluded if any snapshot gap > 1 s lies between 60 s before its start and the end of
+     its longest horizon. This settles Amendment 1b's open item. On FIT, 5 days have such gaps.
+   - **Zero flow:** |N| ≤ 1e-9 BTC counts as zero and is excluded.
+   - **Power:** a FIT day counts toward a bucket when its Kish n ≥ 3, and N is scaled by the share of days that
+     count.
+   - **Conformal:** a unit whose cell is empty uses the model's interval pooled over all cells. Quantiles carry no
+     finite-sample correction (under-coverage ≤ 1 / (n_eff + 1)).
+   - **E3 horizons:** a P2-A bucket's flow is treated as spread evenly over the bucket; a P2-B event at the next
+     snapshot = 0.1 s.
+10. **Headline candidate:** E2 (§11). E3 and the variants are reported.
+
+**Independent review** (two fresh reviewers, read-only, without results; scopes: statistics, and wiring /
+reproducibility):
+- **Confirmed and fixed:**
+  - a crash when a bucket had fewer than 10 days;
+  - the pressure model absorbing impact (item 8);
+  - the power N ignoring day coverage, and the minimum cell size counting events unweighted (both moved to Kish n);
+  - stale cached extracts not detected (the code md5 is now stored per day and asserted);
+  - missing md5s and numpy version;
+  - a run date inside the frozen file;
+  - frozen pressure coefficients differing from those used (now rounded before use);
+  - zero-flow sign noise;
+  - Pillar 1 starts not checked against day length, and no explicit episode length;
+  - rules A4 needs that were not recorded.
+- **Kept as is:**
+  - the weighted SD of day means, the same as `a1_power_buckets.py`;
+  - the P2-A gap window being 100 ms wider on the left (conservative);
+  - no finite-sample conformal correction (disclosed).

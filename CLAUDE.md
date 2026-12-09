@@ -16,11 +16,14 @@ Update them at the end of every task.
 - **Data:** `data/raw_simval_bybit/` (gitignored), 200 V1 / V2 days: ob200 top-20 + depth bands, trades,
   liquidations. Integrity: `results/sim/a1_integrity.json`. V2 is read only in A5.
 - **Done:** F1 v1.0 (`docs/sim_validation_literature.md`, `results/sim/f1_values.json`; prereg Amendment 3).
-- **Next:** F2 (calibration-data freeze: bucket cuts, SQ-cal / AL-cal / NE fits, the pressure model, conformal
-  quantiles, P2-B expected inconclusive share), then the smoke run, the blind review and A4.
+- **Done:** F2 (`results/sim/f2_frozen.json`, md5 9358a015…; prereg Amendment 4). Code: `scripts/sim/p2_extract.py`,
+  `p2_models.py`, `f2_freeze.py` (reused at A4). Next: the A4 scoring scripts, the smoke run (S), the blind review
+  (R), then A4.
 - **A3:** go via the free Hugging Face mirror (no AWS), with the pilot done (`docs/a3_feasibility.md`, addendum).
   Pillar 3 window 2026-04..08 (Sep–Dec untouched). Apr–Aug BTC downloaded (153 days, 3.2 GB fills + 51 MB books;
-  `results/sim/hl_integrity.json`). Next: the Pillar 3 amendment (child definition, split, power).
+  `results/sim/hl_integrity.json`). Pillar 3 amendment drafted (`docs/p3_amendment_draft.md`), awaiting the user on
+  its primary comparison. Barone & Lillo values (`results/sim/f1_addendum_barone_lillo.json`) stay unread by the
+  main session until the Pillar 3 calibration freeze. Metadata pull: `scripts/sim/hl_meta_pull.py` -> `data/hl_meta/`.
 - No validation run may start before the user has approved A1.
 
 ## Hard rules

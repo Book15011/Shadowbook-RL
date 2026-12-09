@@ -252,3 +252,31 @@ Jun–Aug is listed here:
   computed on any Hyperliquid data. The pilot metaorder counts are from 2026-04-15..21 (calibration).
 - **The A3 contamination log** (f80cac5) still applies: the A3 agent saw Barone & Lillo's headline impact numbers;
   the main session has not.
+
+### 2026-12-09 — F2 frozen (Amendment 4); Pillar 3 arrival check; Barone & Lillo transcription; Pillar 3 draft
+
+- **F2:** `results/sim/f2_frozen.json`, md5 9358a0152bdfc93cc42fc68540fb29d3 (prereg Amendment 4). Calibration data
+  only. Two independent reviewers checked the code before the freeze; the confirmed findings were fixed
+  (Amendment 4 lists them).
+  - Two deviations from the prereg text, found before any V1 read:
+    - the volatility tercile cuts (§8 quoted unweighted burst-event terciles);
+    - the pressure control is now a partial effect.
+- **Pillar 3 arrival price** (`scripts/sim/hl_arrival_check.py`, `results/sim/hl_arrival_check.json`):
+  - Apr–May only, at 94,171 primary-cell metaorder starts (address-level) and 15,789 TWAP starts. No costs.
+  - The last trade before the start is the most accurate trade-based estimate of the mid: |error| p50 / p90 / p99
+    = 0.07 / 0.27 / 1.27 bps, available 100%.
+  - The buy/sell mean: 0.00 / 0.70 / 1.87 bps, available 99.0%.
+  - The 1-minute book mid is stale at starts: it is a median of 28.5 s old and differs from the trade-based price
+    by p50 / p90 2.3 / 10.2 bps.
+- **Barone & Lillo (2026), arXiv:2606.15715 v2:** transcribed by a separate agent.
+  - Files: `docs/f1_addendum_barone_lillo_methods.md` (methods only),
+    `docs/f1_addendum_barone_lillo_values.md` and `results/sim/f1_addendum_barone_lillo.json` (values).
+  - **The main session has read only the methods file.** The values files were uploaded without being opened, and
+    stay unread until the Pillar 3 calibration freeze (draft 5.12).
+  - Their sample is 2025-07-28..2026-03-23, which does not overlap Apr–Aug 2026.
+- **Pillar 3 amendment:** `docs/p3_amendment_draft.md` (DRAFT; not yet in the prereg).
+  - **Open for the user:** the primary comparison as specified includes E2 vs SQ-cal under the amplitude-only
+    variant. These are identical by construction: E2's integrated cost is (2/3) y σ_D √(Q/V_D) for any schedule.
+    The draft proposes P-1 E3 vs SQ-cal, P-2 E3 vs NE and P-3 E2 vs NE, with E2 vs SQ-cal under the strict
+    zero-refit variant as a secondary.
+- **Metadata pull:** running (`data/hl_meta/progress.log`).
