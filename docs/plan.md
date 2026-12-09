@@ -88,3 +88,27 @@ Rule: explain each strategy's or agent's behaviour before building the next one.
 - **Freeze:** after the full mapping (≥ 90% of taker volume), the power rerun, the market-maker sensitivity runs,
   and the user's review of the final amendment. Then it is committed and pushed before any June–August outcome is
   computed.
+
+## Pillar 3 pre-freeze review (the user, 2026-12-10; details in `docs/p3_amendment_draft.md` 5.32)
+
+- **Decided by the user:**
+  - P-1 is the sole primary test; P-2 / P-3 are secondary (Holm), expected to be underpowered.
+  - E0 stays a secondary comparison against every model, overall and institutional. For total-cost targets E0
+    keeps the same non-impact components.
+  - Retained: Almgren, SQ-pub / SQ-cal, P-weak / P-strong, the identity shuffle (April–May only, in parallel), the
+    D-1 bias-corrected arrival sensitivity, and decay claims at 5–30 min.
+  - Option A stands; the confirmation set stays sealed.
+  - The amplitude MMI of 0.25 is accepted provisionally (now also stated in bp).
+  - No change to E2 or E3; at most one A5 improvement round.
+- **Checks C1–C7**, each with a measurable rule, run on April–May before the freeze (5.32): the primary loss, the
+  large clusters, NE, decay (a conditional response regression replaces the isolated-only trigger), TWAPs, E0,
+  and the identity-shuffle reading.
+- **Deferred:** a counterparty-network baseline (only if C2 justifies it; it did not); a propagator and other
+  decay forms (A5, only if triggered); a profitable round-trip check (Gatheral 2010) before RL; Hawkes models
+  (future work).
+- **Process:** where April–May settles a question, decide and move on. Freeze every rule and threshold in the
+  amendment, and send it to the user for review before opening June–August or the confirmation set.
+- **Open for the user after the checks (5.31):** how P-1 is read (its power at the attainable effect is about
+  15%); the weight concentration (3 masters carry 73% of the weight); the C1 tail criterion; and applying the C5
+  rule to June–August.
+

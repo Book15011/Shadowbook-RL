@@ -1,7 +1,8 @@
 # References
 
-Bibliographic details were checked against arXiv and Crossref records on 2026-12-09 (items 14–16 against JSTOR,
-NIST and ProQuest records, the same day). The full check notes, the
+Bibliographic details were checked against arXiv and Crossref records on 2026-12-09 (items 16–18 against JSTOR,
+NIST and ProQuest records, the same day). Items added on 2026-12-10 (the user's pre-freeze review) were checked
+against Crossref and arXiv that day; Perold's DOI and pages were confirmed then. The full check notes, the
 corrections to the list as first given, and the Donier & Bonart answer are in `docs/references_check.md`.
 
 **Methods-only rule.** A paper whose numerical results could steer a decision that is not yet frozen is read as a
@@ -14,6 +15,7 @@ opens the values only after the relevant freeze. Status today:
 | Maitrier et al. (2026) | methods-only | `docs/tse_shuffle_methods.md` | `results/sim/tse_shuffle_values.json` | the identity-shuffle diagnostic has run |
 | Taranto et al. (2018) | methods-only | not transcribed | — | A5 model selection |
 | Bucci et al. (2018) | methods-only | not transcribed | — | the A5 decay decision |
+| Bucci et al. (2020), co-impact | methods-only | not transcribed | — | the A5 decay decision |
 
 ## Market impact: empirical
 
@@ -23,12 +25,15 @@ opens the values only after the relevant freeze. Status today:
 2. **Barone, D., & Lillo, F. (2026).** Trading in the sunshine or in the shade: Market impact and adverse selection
    on Hyperliquid. Preprint, arXiv:2606.15715 (v2, 30 Nov 2026). The v2 PDF title adds "Liquidity". *Methods-only.*
 3. **Brokmann, X., Sérié, E., Kockelkoren, J., & Bouchaud, J.-P. (2015).** Slow decay of impact in equity markets.
-   *Market Microstructure and Liquidity*, 1(2), 1550007. doi:10.1142/S2382626615500070. arXiv:1407.3390.
+   *Market Microstructure and Liquidity*, 1(2), 1550007. doi:10.1142/S2382626615500070. arXiv:1407.3390 (the
+   arXiv number in the user's list of 2026-12-10; title and authors confirmed that day).
 4. **Bucci, F., Benzaquen, M., Lillo, F., & Bouchaud, J.-P. (2018).** Slow decay of impact in equity markets:
    Insights from the ANcerno database. *Market Microstructure and Liquidity*, 4(3–4), 1950006 (published online
    2019). doi:10.1142/S2382626619500060. arXiv:1901.05332. *Methods-only.*
 5. **Donier, J., & Bonart, J. (2015).** A million metaorder analysis of market impact on the Bitcoin. *Market
-   Microstructure and Liquidity*, 1(2), 1550008. doi:10.1142/S2382626615500082. arXiv:1412.4503.
+   Microstructure and Liquidity*, 1(2), 1550008. doi:10.1142/S2382626615500082. arXiv:1412.4503. The isolation
+   rule is in §5.3, "Permanent impact and correlation" (rechecked 2026-12-10): metaorders that account for more
+   than 75% of the market net imbalance on [t₀, t₀ + 10T]; about 3% qualify.
 6. **Gomes, C., & Waelbroeck, H. (2015).** Is market impact a measure of the information value of trades? Market
    response to liquidity vs. informed metaorders. *Quantitative Finance*, 15(5), 773–793.
    doi:10.1080/14697688.2014.963140.
@@ -37,49 +42,87 @@ opens the values only after the relevant freeze. Status today:
    491–503. doi:10.1080/14697688.2026.2615106. arXiv:2502.16246 (v2). *Methods-only.*
 8. **Zarinelli, E., Treccani, M., Farmer, J. D., & Lillo, F. (2015).** Beyond the square root: Evidence for
    logarithmic dependence of market impact on size and participation rate. *Market Microstructure and Liquidity*,
-   1(2), 1550004. doi:10.1142/S2382626615500045. arXiv:1412.2152. Also used for the joint size × participation
-   comparison of Hyperliquid metaorders with the simulator's regime (Amendment 5, 5.28).
+   1(2), 1550004. doi:10.1142/S2382626615500045. arXiv:1412.2152 (submitted 2014). Also used for the joint
+   size × participation comparison of Hyperliquid metaorders with the simulator's regime (Amendment 5, 5.28).
+9. **Bucci, F., Mastromatteo, I., Eisler, Z., Lillo, F., Bouchaud, J.-P., & Lehalle, C.-A. (2020).** Co-impact:
+   Crowding effects in institutional trading activity. *Quantitative Finance*, 20(2), 193–205.
+   doi:10.1080/14697688.2019.1660398. arXiv:1804.09565. Cited for the concept that simultaneous metaorders of
+   different agents share impact (Amendment 5, 5.32: C2 clusters and C4 external flow). *Methods-only.*
 
 ## Market impact: models
 
-9. **Donier, J., Bonart, J., Mastromatteo, I., & Bouchaud, J.-P. (2015).** A fully consistent, minimal model for
+10. **Donier, J., Bonart, J., Mastromatteo, I., & Bouchaud, J.-P. (2015).** A fully consistent, minimal model for
    non-linear market impact. *Quantitative Finance*, 15(7), 1109–1121. doi:10.1080/14697688.2015.1040056.
    arXiv:1412.0141.
-10. **Taranto, D. E., Bormetti, G., Bouchaud, J.-P., Lillo, F., & Tóth, B. (2018).** Linear models for the impact
+11. **Taranto, D. E., Bormetti, G., Bouchaud, J.-P., Lillo, F., & Tóth, B. (2018).** Linear models for the impact
     of order flow on prices. I. History dependent impact models. *Quantitative Finance*, 18(6), 903–915.
     doi:10.1080/14697688.2017.1395903. Preprint arXiv:1602.02735 (2016), titled "… I. Propagators: Transient vs.
     History Dependent Impact". *Methods-only.*
-11. **Cont, R., Kukanov, A., & Stoikov, S. (2014).** The price impact of order book events. *Journal of Financial
+12. **Cont, R., Kukanov, A., & Stoikov, S. (2014).** The price impact of order book events. *Journal of Financial
     Econometrics*, 12(1), 47–88. doi:10.1093/jjfinec/nbt003. arXiv:1011.6402.
-12. **Hasbrouck, J. (1991).** Measuring the information content of stock trades. *The Journal of Finance*, 46(1),
+13. **Hasbrouck, J. (1991).** Measuring the information content of stock trades. *The Journal of Finance*, 46(1),
     179–207. doi:10.1111/j.1540-6261.1991.tb03749.x.
-13. **Bouchaud, J.-P., Bonart, J., Donier, J., & Gould, M. (2018).** *Trades, Quotes and Prices: Financial Markets
+14. **Bouchaud, J.-P., Bonart, J., Donier, J., & Gould, M. (2018).** *Trades, Quotes and Prices: Financial Markets
     Under the Microscope.* Cambridge University Press. doi:10.1017/9781316659335.
+15. **Gatheral, J. (2010).** No-dynamic-arbitrage and market impact. *Quantitative Finance*, 10(7), 749–759.
+    doi:10.1080/14697680903373692. Used for the round-trip profitability check on any A5 decay form before RL
+    training (Amendment 5, 5.32).
 
 ## Evaluation and causal inference
 
-14. **Holm, S. (1979).** A simple sequentially rejective multiple test procedure. *Scandinavian Journal of
+16. **Holm, S. (1979).** A simple sequentially rejective multiple test procedure. *Scandinavian Journal of
     Statistics*, 6(2), 65–70. JSTOR 4615733. Used for the two secondary Pillar 3 tests (Amendment 5, 5.9).
-15. **NIST/SEMATECH.** *e-Handbook of Statistical Methods*, §4.1.4.3 "Weighted Least Squares Regression".
+17. **NIST/SEMATECH.** *e-Handbook of Statistical Methods*, §4.1.4.3 "Weighted Least Squares Regression".
     https://www.itl.nist.gov/div898/handbook/pmd/section1/pmd143.htm (accessed 2026-12-09). Used to justify the
     noise-weighted loss (Amendment 5, 5.9). Cited with the access date, since the online handbook has no single
     publication year.
-16. **Perold, A. F. (1988).** The implementation shortfall: Paper versus reality. *The Journal of Portfolio
-    Management*, 14(3), 4–9 (Spring 1988). Used for TWAP cost against intended size (Amendment 5, 5.5 and 5.27).
-    The volume and issue were checked against the ProQuest record; the page range and DOI were not verified.
-17. **Gneiting, T., & Raftery, A. E. (2007).** Strictly proper scoring rules, prediction, and estimation. *Journal
+18. **Perold, A. F. (1988).** The implementation shortfall: Paper versus reality. *The Journal of Portfolio
+    Management*, 14(3), 4–9. doi:10.3905/jpm.1988.409150 (Crossref, 2026-12-10). Used for TWAP cost against
+    intended size, split into execution and opportunity cost (Amendment 5, 5.5, 5.27 and 5.32).
+19. **Gneiting, T., & Raftery, A. E. (2007).** Strictly proper scoring rules, prediction, and estimation. *Journal
     of the American Statistical Association*, 102(477), 359–378. doi:10.1198/016214506000001437.
-18. **Bojinov, I., & Shephard, N. (2019).** Time series experiments and causal estimands: Exact randomization tests
+20. **Bojinov, I., & Shephard, N. (2019).** Time series experiments and causal estimands: Exact randomization tests
     and trading. *Journal of the American Statistical Association*, 114(528), 1665–1682.
     doi:10.1080/01621459.2018.1527225. arXiv:1706.07840.
+21. **Gneiting, T. (2011).** Making and evaluating point forecasts. *Journal of the American Statistical
+    Association*, 106(494), 746–762. doi:10.1198/jasa.2011.r10138. arXiv:0912.0902. Used for the loss choice
+    (Amendment 5, 5.32 C1): squared error is consistent for the mean, and the scoring functions consistent for the
+    mean are exactly the Bregman functions (Savage's result, restated there). The Huber loss is not one of them,
+    so it does not score mean cost.
+22. **Diebold, F. X., & Mariano, R. S. (1995).** Comparing predictive accuracy. *Journal of Business & Economic
+    Statistics*, 13(3), 253–263. doi:10.1080/07350015.1995.10524599. Paired loss differences (5.9, 5.32 C3).
+23. **Cameron, A. C., Gelbach, J. B., & Miller, D. L. (2011).** Robust inference with multiway clustering.
+    *Journal of Business & Economic Statistics*, 29(2), 238–249. doi:10.1198/jbes.2010.07136. Two-way (master ×
+    day) clustering (5.9).
+24. **MacKinnon, J. G., Nielsen, M. Ø., & Webb, M. D. (2023).** Cluster-robust inference: A guide to empirical
+    practice. *Journal of Econometrics*, 232(2), 272–299. doi:10.1016/j.jeconom.2022.04.001. Unbalanced cluster
+    sizes and few effective clusters (5.32 C2).
+25. **MacKinnon, J. G., Nielsen, M. Ø., & Webb, M. D. (2023).** Leverage, influence, and the jackknife in clustered
+    regression models: Reliable inference using summclust. *The Stata Journal*, 23(4), 942–982.
+    doi:10.1177/1536867X231212433. arXiv:2205.03288. Leave-one-cluster-out influence (5.9, 5.32 C2).
+26. **Mooldijk, S. S., Labrecque, J. A., Ikram, M. A., & Ikram, M. K. (2025).** Ratios in regression analyses with
+    causal questions. *American Journal of Epidemiology*, 194(1), 311–313 (online 2024). doi:10.1093/aje/kwae162.
+    Why the decay diagnostic uses a ratio of averaged predictions, not per-metaorder retention ratios (5.32 C4).
+27. **Committee for Proprietary Medicinal Products (CPMP) (2000).** Points to consider on switching between
+    superiority and non-inferiority. CPMP/EWP/482/99, European Agency for the Evaluation of Medicinal Products;
+    reproduced in *British Journal of Clinical Pharmacology*, 52(3), 223–228 (2001).
+    doi:10.1046/j.1365-2125.2001.01397-3.x. Used for reading one 95% CI for non-inferiority and then superiority
+    without a multiplicity adjustment (a simple closed test, §IV.1), with the margin fixed in advance (§III)
+    (Amendment 5, 5.32 C1a). The EMA page marks it as superseded by EMA/301654/2025, which was still a draft
+    when checked (2026-12-10).
 
 ## Future work (not in the current scope)
 
-19. **Huang, W., Lehalle, C.-A., & Rosenbaum, M. (2015).** Simulating and analyzing order book data: The
+28. **Huang, W., Lehalle, C.-A., & Rosenbaum, M. (2015).** Simulating and analyzing order book data: The
     queue-reactive model. *Journal of the American Statistical Association*, 110(509), 107–122.
     doi:10.1080/01621459.2014.982278. arXiv:1312.0563.
-20. **Bacry, E., Mastromatteo, I., & Muzy, J.-F. (2015).** Hawkes processes in finance. *Market Microstructure and
+29. **Bacry, E., Mastromatteo, I., & Muzy, J.-F. (2015).** Hawkes processes in finance. *Market Microstructure and
     Liquidity*, 1(1), 1550005. doi:10.1142/S2382626615500057. arXiv:1502.04592.
+30. **Bacry, E., & Muzy, J.-F. (2014).** Hawkes model for price and trades high-frequency dynamics. *Quantitative
+    Finance*, 14(7), 1147–1166. doi:10.1080/14697688.2014.897000. arXiv:1301.1135.
+31. **Balch, T. H., Mahfouz, M., Lockhart, J., Hybinette, M., & Byrd, D. (2019).** How to evaluate trading
+    strategies: Single agent market replay or multiple agent interactive simulation? Presented at the 2019 ICML
+    Workshop on AI in Finance. arXiv:1906.12010. No proceedings DOI found (Crossref, 2026-12-10).
 
 ## What the Donier papers say about long-term relaxation (checked against arXiv v3 / v4)
 
@@ -90,6 +133,10 @@ opens the values only after the relevant freeze. Status today:
     other traders' flow.
   - The wording is hedged ("close to zero", "probably zero"). There are no error bands and no fitted asymptote.
   - The isolation rule uses the market's net flow over [t0, t0 + 10T], which includes the post-execution window.
+    Exact wording (§5.3, rechecked 2026-12-10): the metaorder accounts for more than 75% of the market net
+    imbalance on that window, so that the rest of the market can be treated as neutral. The rule is about
+    residual-flow neutrality, not about the absence of other metaorders. Fig. 12's axis range could not be
+    re-read from the text on 2026-12-10; the "about 30 minutes" comes from the first check.
 - **Donier et al. (2015), model prediction, no data:** mechanical impact of an uninformed metaorder decays to zero
   only asymptotically, as a slow (T/t)^{1/2} tail. All permanent impact is assigned to an information or
   correlation term, which the authors say may itself be the market's reaction to the trade.

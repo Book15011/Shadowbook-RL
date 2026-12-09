@@ -272,16 +272,21 @@ no prices read).
 against median √b 5.4 bp. Under unweighted bps² loss E2 does not beat zero impact (cross-fit d = −0.17 bps², SE
 1.29), and the naive baseline wins through selection. Under the noise-weighted loss E2 beats zero impact (d =
 +0.140, SE 0.057; floored weights, complete mapping). The weighted loss is itself tail-sensitive: 1% of
-metaorders carry 50% of Σ w y², because b has no jump term (amendment 5.9, open for the user).
+metaorders carry 50% of Σ w y², because b has no jump term. Settled by the user's C1 rule (amendment 5.32): no
+candidate loss met all three criteria, so the floored loss stays primary and the tail is reported as a limitation.
+No loss that scores the mean meets the 20% tail criterion on this data (unweighted squared error: 35%).
 *Source:* `results/sim/p3_power.json`.
 *Status:* **confirmed** on calibration (it motivated deviation D-2).
 
-**F-34 · Post-completion retention is below E3's prediction at 5–30 min in the full sample, but not in the
-isolated subset.** Weighted retention R(5 min) = 0.70 (SE 0.09) and R(30 min) = 0.59 (SE 0.15), against E3's
-0.92–0.93. Where the master does not trade again within the horizon: 0.81 and 0.95. E3 has no slow-decay
-component.
-*Source:* `p3_power.json` (`power_decay`). *Status:* **tentative** (calibration only, exploratory; tested on the
-holdout under Amendment 5, 5.18).
+**F-34 · Post-completion retention is below E3's prediction at 5–30 min in the full sample, but the gap is
+consistent with the master's own later trading.** Weighted retention R(5 min) = 0.70 (SE 0.09) and R(30 min) =
+0.59 (SE 0.15), against E3's 0.92–0.93. Where the master does not trade again within the horizon: 0.81 and 0.95.
+In the conditional response regression (amendment 5.32 C4), with the master's own later flow set to 0, the
+adjusted retention is 0.96 (SE 0.17) and 0.91 (SE 0.29). The June–August MDE of the difference from E3 is 0.44
+and 0.76, so the comparison is not powered for the 0.15 threshold. Re-trading after completion is mostly opposite
+or mixed in direction. E3 has no slow-decay component.
+*Source:* `p3_power.json` (`power_decay`, `prefreeze_checks.C4_decay_regression`). *Status:* **tentative**
+(calibration only, observational; tested on the holdout under the 5.32 C4 rule).
 
 **F-35 · The noise-weighted E2 amplitude on HL is well below 1, and rises with pre-start drift.** 0.39 (SE 0.11)
 overall; 0.34 (SE 0.10) in aggressive-dominant metaorders (taker share ≥ 0.8); 0.29 / 0.34 / 0.52 by 30-min
@@ -294,9 +299,11 @@ It is descriptive, not causal.
 2.1 × 10⁻⁴ for the Bybit benchmark (5 / 20 / 50 BTC over 300 s); median participation 0.26% against 7.9%. 31% of
 HL metaorders lie inside the benchmark's joint range. The institutional-regime stratum holds 5,962 metaorders
 from 314 masters (Kish n_eff 758). Its amplitude MDE for June–August is 0.52, so Pillar 3 cannot validate the
-amplitude for the simulator's regime (under the proposed amplitude MMI of 0.25).
-*Source:* `scripts/sim/p3_bybit_benchmark.py`, `p3_power.json` (`representativeness`). *Status:* **confirmed**
-(calibration power); the amplitude MMI awaits the user.
+amplitude for the simulator's regime (under the amplitude MMI of 0.25, accepted provisionally by the user on
+2026-12-10). In bp of execution cost for the benchmark orders, 0.25 is about 0.42 / 0.85 / 1.34 bp (5 / 20 /
+50 BTC), and the stratum's MDE is about 0.88 / 1.76 / 2.79 bp.
+*Source:* `scripts/sim/p3_bybit_benchmark.py`, `p3_power.json` (`representativeness`),
+`results/sim/p3_amp_mmi_bp.json`. *Status:* **confirmed** (calibration power).
 
 **F-37 · The last trade is the best arrival-price estimate, with a small directional bias.** Address-level: D2
 pooled +0.019 bp (SE 0.005); largest one-way group +0.038 bp. Its RMSE is 0.31 bp, the lowest of four estimators.
@@ -316,4 +323,34 @@ in April–May, with intent from `twapHistory` (vaults and market makers exclude
 
 4,536 TWAPs (64 masters) have no intent record: 97 accounts hit the API's 2,000-record limit before reaching
 April. The TWAP D2 arrival bias is small pooled (+0.007 bp, SE 0.004); its 2 × 2 cells run from −0.034 to +0.053 bp.
-*Source:* `p3_power.json` (`twap_intent`). *Status:* **confirmed** (April–May; descriptive).
+All BTC TWAP fills are taker fills. The TWAP amplitude shows no rise with pre-start drift (0.28 / 0.36 / 0.24 by
+tercile), unlike hidden metaorders. Only 9% of TWAPs fall inside the institutional bounds; there the amplitude is
+0.22 (SE 0.21).
+*Source:* `p3_power.json` (`twap_intent`, `prefreeze_checks.C5_twap`). *Status:* **confirmed** (April–May;
+descriptive).
+
+**F-40 · P-1 cannot discriminate E3 from SQ-cal at the effect E3 could produce.** Under V2 the two models' predictions
+are very close (rms of √w Δŷ 0.075; mean absolute difference 0.06 bp). If either were the true mean, P-1's expected
+d would be 0.0056 (institutional stratum 0.013), against MDEs of 0.017 and 0.040: about 15% power. P-1 reaches its
+MDE only if the true state effect is about twice E3's adjustment.
+*Source:* `p3_power.json` (`prefreeze_checks.C1_loss`, `C3_NE`). *Status:* **confirmed** (calibration power).
+
+**F-41 · Three masters carry 73% of the primary weight.** The largest cluster (2 masters, 16,413 metaorders) has
+44.8% of Σw and the second (1 master, 5,798) 28.2%. The Kish effective number of clusters by weight is 3.6 of
+3,447. Without the largest cluster, P-1 stays near 0 (+0.007, SE 0.007), and E2 vs E0 falls from +0.140 to +0.087
+(SE 0.051). The clusters are genuine: within-cluster counterparty trades are 0.19% of volume, and the largest is two
+very active masters joined by one weak link.
+*Source:* `p3_power.json` (`prefreeze_checks.C2_clusters`). *Status:* **confirmed** (April–May); its handling is
+open for the user (amendment 5.32 C2).
+
+**F-42 · NE's large MDE is noise, not a bug.** NE's bucket means (−0.79 to +1.39 bp, two-way SEs 0.34–1.34 bp) are
+far from E3's predictions (median 0.14 bp). The spread of a squared-loss differential scales with the prediction gap:
+NE's gap from E3 is 5.1 × P-1's, and the spread of d is 6.0 ×. No bucket is sparse and no fallback is used.
+*Source:* `p3_power.json` (`prefreeze_checks.C3_NE`). *Status:* **confirmed.**
+
+**F-43 · Without an amplitude refit, an impact model beats zero impact only if its fitted amplitude exceeds 0.5.**
+For prediction x and truth a·x, the gain over E0 is (2a − 1) mean(w x²). On April–May, E2, E3, P-weak and P-strong
+(a = 0.29–0.43) lose to E0 at their published scale; SQ-pub (a ≈ 0.6) does slightly better than E0; AL-pub
+(a ≈ 0.02) loses badly. With the refit, every model beats E0 (z ≈ 2.5). "E2 does not beat zero" referred to the
+unweighted bps² loss.
+*Source:* `p3_power.json` (`prefreeze_checks.C6_E0`). *Status:* **confirmed** (April–May).

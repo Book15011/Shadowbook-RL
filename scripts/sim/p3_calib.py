@@ -56,6 +56,11 @@ pre-start drift; representativeness vs the Bybit benchmark and an institutional-
 TWAPs with intent: Perold implementation shortfall against the intended size (completed, incomplete / failed and
 missing-intent populations; opportunity cost on the unfilled part at the planned end).
 The A/B rule above is applied mechanically; its check under the new testing structure is reported alongside.
+v3 additions (user review 2026-12-10, before the freeze; calibration only, separate RNG so every value above is
+unchanged): C1 primary-loss candidates (raw, noise-weighted unfloored, floored) judged on power and stability only;
+C2 cluster diagnostics (threshold sensitivity, day-shift baseline, counterparty shares, leave-large-clusters-out);
+C3 NE diagnostics; C4 conditional response regression for decay; C5 TWAP cost decomposition and regime; C6 every
+impact model against E0, amplitude refit and zero refit.
 usage: p3_calib.py <hl_btc_dir> <hl_meta_dir> <repo_root> <out_json> <table_npz> <bybit_benchmark_npz>
 """
 import collections
@@ -137,13 +142,23 @@ def main(d, meta, root, outp, tabp, benchp):
     addr = con.execute("SELECT address FROM ad ORDER BY aid").fetchnumpy()["address"]
     T = con.execute("SELECT t, s, px, sz, aid, oid, tw, liq, ncv, fee FROM f JOIN ad USING (address) "
                     "WHERE crossed ORDER BY t, trade_id").fetchnumpy()
-    MK = con.execute("SELECT aid, (t // 86400000)::INT di, sum(CASE WHEN crossed THEN 0 ELSE sz END) mk, "
-                     "sum(CASE WHEN crossed THEN sz ELSE 0 END) tk, sum(s * sz) net FROM f JOIN ad USING (address) "
-                     "GROUP BY 1, 2").fetchnumpy()
+    MK = con.execute("SELECT aid, (t // 86400000)::INT di, "
+                     "sum(CASE WHEN crossed THEN 0 ELSE round(sz * 1e5)::BIGINT END) mk, "
+                     "sum(CASE WHEN crossed THEN round(sz * 1e5)::BIGINT ELSE 0 END) tk, "
+                     "sum(s * round(sz * 1e5)::BIGINT) net FROM f JOIN ad USING (address) GROUP BY 1, 2").fetchnumpy()
     BK = con.execute(f"""SELECT epoch_ms(time) t, (bids[1].px + asks[1].px) / 2 mid, asks[1].px - bids[1].px spr,
         (list_sum(list_transform(bids, x -> x.sz)) + list_sum(list_transform(asks, x -> x.sz))) / 2 dep
         FROM read_parquet('{B}') ORDER BY t""").fetchnumpy()
     MF = con.execute("SELECT t, aid, sz FROM f JOIN ad USING (address) WHERE NOT crossed").fetchnumpy()
+    TIDq = con.execute("SELECT t, trade_id FROM f JOIN ad USING (address) WHERE crossed ORDER BY t, trade_id").fetchnumpy()
+    MTq = con.execute("SELECT trade_id, aid FROM f JOIN ad USING (address) WHERE NOT crossed ORDER BY trade_id").fetchnumpy()
+    TWM = con.execute("SELECT sum(CASE WHEN crossed THEN 0 ELSE 1 END), sum(CASE WHEN crossed THEN 1 ELSE 0 END) "
+                      "FROM f WHERE tw > 0").fetchone()
+    MS = con.execute("SELECT m.t, am.aid, m.s * m.sz AS ssz, k.taid FROM f m JOIN ad am ON m.address = am.address "
+                     "JOIN (SELECT f2.trade_id, a2.aid AS taid FROM f f2 JOIN ad a2 ON f2.address = a2.address "
+                     "WHERE f2.crossed) k ON m.trade_id = k.trade_id WHERE NOT m.crossed").fetchnumpy()
+    n_mk_rows = con.execute("SELECT count(*) FROM f WHERE NOT crossed").fetchone()[0]
+    assert len(MS["t"]) == n_mk_rows                                  # every maker row has its taker row
     con.close()
     bt = BK["t"].astype(np.int64)
     assert bt.min() >= S0 and bt.max() < CAL_END
@@ -153,8 +168,14 @@ def main(d, meta, root, outp, tabp, benchp):
     oid, tw = T["oid"].astype(np.uint64), T["tw"].astype(np.uint64)
     liq, ncv, fee = T["liq"].astype(bool), T["ncv"].astype(bool), T["fee"].astype(float)
     n_tape = len(tt)
+    assert np.array_equal(TIDq["t"].astype(np.int64), tt)          # taker trade ids aligned with the T rows
+    TID = TIDq["trade_id"].astype(np.uint64)
+    MT_tid, MT_aid = MTq["trade_id"].astype(np.uint64), MTq["aid"].astype(np.int64)
+    assert np.all(MT_tid[1:] >= MT_tid[:-1])                        # maker rows sorted by trade id (review finding 6)
+    del TIDq, MTq
     out = {"version": "P3 calibration pre-analysis v1", "window": [CAL0, "2026-05-31"],
-           "rules": __doc__.split("Population")[1], "n_taker_fills": int(n_tape)}
+           "rules": __doc__.split("Population")[1].replace(
+               __doc__[__doc__.index("v3 additions"):__doc__.index("usage: p3_calib.py")], ""), "n_taker_fills": int(n_tape)}
     print("loaded", n_tape, round(time.time() - t_start), "s", flush=True)
 
     # ---- roles, masters, vaults, mapping coverage
@@ -583,22 +604,25 @@ def main(d, meta, root, outp, tabp, benchp):
              "P-weak vs AL-pub(amp)": ("AL-pub", "P-weak"), "P-strong vs AL-pub(amp)": ("AL-pub", "P-strong")}
     SH = ("E2", "E3", "AL-pub", "P-weak", "P-strong", "SQ-pub", "E3-bybitref")
 
-    def power_cost(sel, weighted=True, R=2000, huber_c=None):
+    def power_cost(sel, weighted=True, R=2000, huber_c=None, wvec=None, comps_=None, refit=True, rng_=None):
+        cmpz = comps if comps_ is None else comps_
+        rg = rng if rng_ is None else rng_
         idx = np.nonzero(sel)[0]
         yk, mk_m, dk, mo = y[idx], gcl[idx], gday[idx], mo_all[idx]
         xq = (Q / V)[idx]
-        w = wN[idx] if weighted else np.ones(len(idx))
+        w = (wN if wvec is None else wvec)[idx] if weighted else np.ones(len(idx))
         shapes = {k: pred[k][idx] for k in SH}
-        Dm = np.zeros((len(idx), len(comps)))
+        Dm = np.zeros((len(idx), len(cmpz)))
         Lsum, res_ = {}, {}
         amps = {}
+        exa, att = 0.0, np.zeros(len(cmpz))
         for a_, b_ in ((4, 5), (5, 4)):
             tr_, te_ = mo == a_, mo == b_
             pr = {"E0": np.zeros(te_.sum())}
             for k, x in shapes.items():
                 a = np.sum(w[tr_] * x[tr_] * yk[tr_]) / np.sum(w[tr_] * x[tr_] ** 2)
                 amps.setdefault(k, []).append(float(a))
-                pr[k] = a * x[te_]
+                pr[k] = (a if refit else 1.0) * x[te_]
             cuts = np.quantile(xq[tr_], [0.2, 0.4, 0.6, 0.8])
             btr, bte = np.searchsorted(cuts, xq[tr_], "right"), np.searchsorted(cuts, xq[te_], "right")
             means = np.array([np.sum(w[tr_][btr == k] * yk[tr_][btr == k]) / np.sum(w[tr_][btr == k])
@@ -612,8 +636,10 @@ def main(d, meta, root, outp, tabp, benchp):
                 for k, v in pr.items():
                     u_ = np.abs(yk[te_] - v) * np.sqrt(w[te_])
                     Lf[k] = np.where(u_ <= huber_c, u_ ** 2, 2 * huber_c * u_ - huber_c ** 2)
-            for j, (cn, (bb, mm)) in enumerate(comps.items()):
+            for j, (cn, (bb, mm)) in enumerate(cmpz.items()):
                 Dm[te_, j] = Lf[bb] - Lf[mm]
+                att[j] += float(np.sum(w[te_] * (pr[bb] - pr[mm]) ** 2))
+            exa += float(np.sum(w[te_] * pr["E2"] ** 2))
             for k, v in Lf.items():
                 Lsum[k] = Lsum.get(k, 0.0) + float(v.sum())
             for k, v in pr.items():
@@ -628,8 +654,8 @@ def main(d, meta, root, outp, tabp, benchp):
             Dsel = Dm[sub]
             reps = np.empty((R, Dm.shape[1]))
             for r in range(R):
-                cg = np.bincount(rng.integers(0, ng_, ng_), minlength=ng_)
-                cd = np.bincount(rng.integers(0, nd_, nd_), minlength=nd_)
+                cg = np.bincount(rg.integers(0, ng_, ng_), minlength=ng_)
+                cd = np.bincount(rg.integers(0, nd_, nd_), minlength=nd_)
                 wt = cg[gg] * cd[dd]
                 reps[r] = wt @ Dsel / max(wt.sum(), 1)
             return reps.var(0, ddof=1)
@@ -638,19 +664,28 @@ def main(d, meta, root, outp, tabp, benchp):
         A = np.maximum(2 * v45 - v1, 0.0)
         Bc = np.maximum(v1 - A, 0.0)
         mean_d = Dm.mean(0)
-        mmi = 0.25 * mean_d[list(comps).index("E2 vs E0 (MMI reference)")]
+        mmi = (0.25 * mean_d[list(cmpz).index("E2 vs E0 (MMI reference)")]
+               if "E2 vs E0 (MMI reference)" in cmpz else float("nan"))
         # leave-one-cluster-out influence on mean d, and the equal-weight per-cluster mean (5.9 per-master report)
         ncl = gi_.max() + 1
         n_g = np.bincount(gi_, minlength=ncl).astype(float)
+        mi_ = np.unique(gm[idx], return_inverse=True)[1]
+        nmi = mi_.max() + 1
+        n_mi = np.bincount(mi_, minlength=nmi).astype(float)
         infl = {}
-        for j, cn in enumerate(comps):
+        tail_d = {}
+        for j, cn in enumerate(cmpz):
             S_g = np.bincount(gi_, Dm[:, j], minlength=ncl)
             d_wo = (Dm[:, j].sum() - S_g) / np.maximum(len(idx) - n_g, 1)
             dlt = d_wo - mean_d[j]
             top = np.argsort(-np.abs(dlt))[:3]
+            S_m = np.bincount(mi_, Dm[:, j], minlength=nmi)
             infl[cn] = {"equal_weight_per_cluster_mean_d": float(np.mean(S_g / np.maximum(n_g, 1))),
                         "top3_leave_one_cluster_out_shift": [float(dlt[t]) for t in top],
-                        "top3_cluster_n": [int(n_g[t]) for t in top]}
+                        "top3_cluster_n": [int(n_g[t]) for t in top],
+                        "equal_weight_per_master_mean_d": float(np.mean(S_m / np.maximum(n_mi, 1)))}
+            ad_ = np.sort(np.abs(Dm[:, j]))[::-1]
+            tail_d[cn] = float(ad_[:max(1, len(ad_) // 100)].sum() / max(ad_.sum(), 1e-300))
         u0 = (yk ** 2) * w
         o_ = np.sort(u0)[::-1]
         tail = {"share_of_sum_w_y2_top1pct": float(o_[:max(1, len(o_) // 100)].sum() / o_.sum()),
@@ -662,8 +697,11 @@ def main(d, meta, root, outp, tabp, benchp):
                "mean_loss_crossfit": {k: v / len(idx) for k, v in Lsum.items()},
                "unweighted_metrics_bps": {k: {"MAE": float(np.mean(np.abs(v))), "RMSE": float(np.sqrt(np.mean(v ** 2))),
                                               "bias_mean_y_minus_pred": float(np.mean(v))} for k, v in res_.items()},
+               "ex_ante_MMI": 0.25 * exa / len(idx),
+               "attainable_effect_if_better_model_true": {cn: float(att[j] / len(idx)) for j, cn in enumerate(cmpz)},
+               "tail_abs_d_top1pct": tail_d,
                "comparisons": {}}
-        for j, cn in enumerate(comps):
+        for j, cn in enumerate(cmpz):
             seK = {K: float(np.sqrt(A[j] + Bc[j] / K)) for K in (1, 2, 3, 3.5)}
             rec["comparisons"][cn] = {
                 "cal_crossfit_mean_d": float(mean_d[j]), "se_2months": float(np.sqrt(v45[j])),
@@ -843,7 +881,8 @@ def main(d, meta, root, outp, tabp, benchp):
     out["power_decay"] = dec
 
     # ---- TWAPs with intent (user item 5): Perold (1988) implementation shortfall against the INTENDED size
-    def amp_arr(x, yy, ww, g, d, R=1000):
+    def amp_arr(x, yy, ww, g, d, R=1000, rng_=None):
+        rg = rng if rng_ is None else rng_
         if len(x) < 50:
             return {"n": int(len(x))}
         gg = np.unique(g, return_inverse=True)[1]
@@ -851,8 +890,8 @@ def main(d, meta, root, outp, tabp, benchp):
         ng_, nd_ = gg.max() + 1, dd.max() + 1
         reps = np.empty(R)
         for r in range(R):
-            m_ = np.bincount(rng.integers(0, ng_, ng_), minlength=ng_)[gg] * \
-                np.bincount(rng.integers(0, nd_, nd_), minlength=nd_)[dd]
+            m_ = np.bincount(rg.integers(0, ng_, ng_), minlength=ng_)[gg] * \
+                np.bincount(rg.integers(0, nd_, nd_), minlength=nd_)[dd]
             reps[r] = np.sum(m_ * ww * x * yy) / np.sum(m_ * ww * x * x)
         return {"n": int(len(x)), "masters": int(ng_), "amplitude": float(np.sum(ww * x * yy) / np.sum(ww * x * x)),
                 "se_two_way": float(reps.std(ddof=1)), "kish_n_eff": kish(ww)}
@@ -889,7 +928,8 @@ def main(d, meta, root, outp, tabp, benchp):
     idv = tw[itw]
     stt = np.r_[0, np.nonzero(np.diff(idv.astype(np.int64)))[0] + 1] if len(itw) else np.zeros(0, int)
     ent = np.r_[stt[1:], len(itw)]
-    T_ = {k: [] for k in ("pop", "y", "pred", "b", "master", "day", "fill_ratio", "fee_bps", "status", "ta", "eps")}
+    T_ = {k: [] for k in ("pop", "y", "pred", "b", "master", "day", "fill_ratio", "fee_bps", "status", "ta", "eps",
+                          "exec_bps", "opp_bps", "plan_s", "exec_s", "qv", "part", "pre30", "Sint")}
     status_counts = {}
     for a_, c_ in zip(stt, ent):
         ii = itw[a_:c_]
@@ -950,6 +990,16 @@ def main(d, meta, root, outp, tabp, benchp):
         T_["status"].append(stat)
         T_["ta"].append(ta)
         T_["eps"].append(side)
+        hs_ = sprd.get(k_ - 1, np.nan) / 2
+        T_["exec_bps"].append(float(np.sum(side * (px[ii] - pd_) * sz[ii]) / (pd_ * S_int) * 1e4 - hs_ * (Se / S_int)))
+        T_["opp_bps"].append(float(side * (pe - pd_) * Su / (pd_ * S_int) * 1e4))
+        T_["plan_s"].append((te - ta) / 1000.0)
+        T_["exec_s"].append((int(tf[-1]) - ta) / 1000.0)
+        T_["qv"].append(S_int / vcc)
+        vwin_ = csz[np.searchsorted(tt, int(tf[-1]), "right")] - csz[np.searchsorted(tt, ta, "left")]
+        T_["part"].append(Se / max(vwin_, 1e-12))
+        T_["pre30"].append(float(side * (pd_ / p_at(ta - 1800000) - 1) * 1e4))
+        T_["Sint"].append(S_int)
     T_ = {k: np.array(v) for k, v in T_.items()}
     twr = {"twap_history_files": nfiles, "twap_history_complete": twap_done, "unreadable_files": n_unreadable,
            "triggered_excluded": n_trigger, "btc_twap_records": len(recs_tw), "status_counts_apr_may_ids": status_counts,
@@ -1012,6 +1062,485 @@ def main(d, meta, root, outp, tabp, benchp):
     # ---- identity-shuffle cost estimate
     out["shuffle_estimate"] = {"reconstruction_s": round(t_recon, 1),
                                "est_minutes_50_shuffles_x_2_specs": round(100 * (t_recon + 30) / 60, 0)}
+    # ==== pre-freeze checks (user review, 2026-12-10: C1-C6; April-May only). A separate RNG keeps every value above
+    #      unchanged. The decision rules that use these numbers are in the amendment (5.32).
+    out["inputs_md5"] = inputs_md5
+    with open(outp, "w") as fh:                     # safety copy without the pre-freeze checks (review finding 5)
+        json.dump(out, fh, indent=1, allow_nan=True, default=float)
+    rng2 = np.random.default_rng(SEED + 1)
+    pf = {"note": "calibration-only diagnostics requested before the freeze (user review 2026-12-10)"}
+    P1n = "P-1 E3 vs SQ-cal"
+    sub3 = ("P-1 E3 vs SQ-cal", "P-2 E3 vs NE", "P-3 E2 vs NE", "E2 vs E0 (MMI reference)")
+
+    # -- C1: primary-loss candidates, judged on power and stability only (no model ranking or point estimate)
+    wU = 1.0 / b
+    res_p["noise_weighted_unfloored"] = power_cost(keep, wvec=wU, rng_=rng2)
+    inst_raw = power_cost(inst, weighted=False, rng_=rng2)
+    inst_unf = power_cost(inst, wvec=wU, rng_=rng2)
+    cand = {"raw_bps2": (res_p["unweighted_bps2"], inst_raw),
+            "noise_weighted_unfloored": (res_p["noise_weighted_unfloored"], inst_unf),
+            "noise_weighted_floored_current": (res_p["noise_weighted"], out["power_institutional"])}
+    c1 = {}
+    for nm, (ra, ri) in cand.items():
+        cp_ = ra["comparisons"][P1n]
+        mde3 = cp_["MDE_alpha05_80"]["3"]
+        loo = max(abs(v) for v in ra["influence"][P1n]["top3_leave_one_cluster_out_shift"])
+        c1[nm] = {"P1_MDE_K3_alpha05": mde3, "P1_se_2months": cp_["se_2months"],
+                  "MMI_ex_ante": ra["ex_ante_MMI"], "MMI_realised": ra["MMI_cost"],
+                  "P1_attainable_effect": ra["attainable_effect_if_better_model_true"][P1n],
+                  "kish_n_eff": ra["kish_n_eff_eval"], "kish_share": ra["kish_n_eff_eval"] / ra["n"],
+                  "top1pct_share_of_E0_loss": ra["tail_concentration_E0"]["share_of_sum_w_y2_top1pct"],
+                  "top1pct_share_of_abs_d_P1": ra["tail_abs_d_top1pct"][P1n],
+                  "P1_max_abs_leave_one_cluster_out_shift": loo, "loo_over_MDE": loo / mde3,
+                  "inst_P1_MDE_K3_alpha05": ri["comparisons"][P1n]["MDE_alpha05_80"]["3"],
+                  "inst_MMI_ex_ante": ri["ex_ante_MMI"], "inst_MMI_realised": ri["MMI_cost"],
+                  "inst_kish_n_eff": ri["kish_n_eff_eval"],
+                  "inst_top1pct_share_of_E0_loss": ri["tail_concentration_E0"]["share_of_sum_w_y2_top1pct"],
+                  "inst_P1_max_abs_loo_shift": max(abs(v) for v in
+                                                   ri["influence"][P1n]["top3_leave_one_cluster_out_shift"])}
+        c1[nm]["crit_power_le_own_ex_ante_MMI"] = bool(mde3 <= c1[nm]["MMI_ex_ante"])
+        c1[nm]["crit_power_le_0.035_literal"] = bool(mde3 <= 0.035)
+        c1[nm]["crit_top1pct_le_0.20"] = bool(c1[nm]["top1pct_share_of_E0_loss"] <= 0.20)
+        c1[nm]["crit_loo_le_half_MDE"] = bool(loo <= 0.5 * mde3)
+        c1[nm]["all_three_criteria"] = bool(c1[nm]["crit_power_le_own_ex_ante_MMI"] and c1[nm]["crit_top1pct_le_0.20"]
+                                            and c1[nm]["crit_loo_le_half_MDE"])
+    c1["huber_threshold"] = {"c": huber_c, "applies_to": "the standardised residual u = |y - yhat| sqrt(w) with "
+                             "w = 1 / max(b, b_floor), i.e. in units of the background-noise SD, not raw bp errors"}
+    c1["definitions"] = {
+        "MMI_ex_ante": "0.25 x mean(w yhat_E2^2) over the cross-fit test folds: a quarter of the expected loss gain of "
+                       "E2 over E0 if E2 (HL cross-fit amplitude) were the true mean; uses predictions only",
+        "MMI_realised": "0.25 x the realised cross-fit mean d(E2 vs E0) (the pre-set definition; uses outcomes)",
+        "P1_attainable_effect": "mean(w (yhat_SQcal - yhat_E3)^2): the expected d of P-1 if the better model were "
+                                "the true mean; P-1 cannot show a larger true effect"}
+    pf["C1_loss"] = c1
+
+    # -- C2: the large clusters
+    clm = np.arange(len(mnames), dtype=np.int64)
+    for m_ in list(par.keys()):
+        clm[m_] = root_(m_)
+
+    def pair_counts(t0s, t1s, sel_idx):
+        oo_ = sel_idx[np.lexsort((t1s[sel_idx], t0s[sel_idx]))]
+        brk_ = np.r_[True, (t0s[oo_][1:] != t0s[oo_][:-1]) | (t1s[oo_][1:] != t1s[oo_][:-1])]
+        gs_ = np.nonzero(brk_)[0]
+        ge_ = np.r_[gs_[1:], len(oo_)]
+        cnt_ = collections.Counter()
+        groups = []
+        for a_, c_ in zip(gs_, ge_):
+            if c_ - a_ < 2:
+                continue
+            ms_ = np.unique(gm[oo_[a_:c_]])
+            if len(ms_) > 1:
+                groups.append(oo_[a_:c_])
+                for i_ in range(len(ms_)):
+                    for j_ in range(i_ + 1, len(ms_)):
+                        cnt_[(int(ms_[i_]), int(ms_[j_]))] += 1
+        return cnt_, groups
+
+    def components(cnt_, kmin):
+        par_ = {}
+
+        def r_(x):
+            while par_.get(x, x) != x:
+                par_[x] = par_.get(par_[x], par_[x])
+                x = par_[x]
+            return x
+        for (ma, mb), c_ in cnt_.items():
+            if c_ >= kmin:
+                ra, rb = r_(ma), r_(mb)
+                if ra != rb:
+                    par_[max(ra, rb)] = min(ra, rb)
+        cl_ = np.array([r_(int(m)) for m in gm[K_]], dtype=np.int64)
+        u_, c_ = np.unique(cl_, return_counts=True)
+        top = u_[np.argmax(c_)]
+        return {"clusters": int(len(u_)), "largest_metaorders": int(c_.max()),
+                "largest_masters": int(len(np.unique(gm[K_][cl_ == top]))),
+                "linked_pairs": int(sum(1 for v in cnt_.values() if v >= kmin))}
+
+    cnt_obs, grp_obs = pair_counts(t0, t1, K_)
+    c2 = {"rule_thresholds": {str(k): components(cnt_obs, k) for k in (2, 3, 5, 10)}}
+    # day-shift baseline: each master's metaorders move by a random whole number of days (circular over the 60
+    # eligible days); intraday timing and each master's own pattern are kept, cross-master coordination is broken
+    D0, SPAN = (days[0] + 1) * 86400000, 60 * 86400000
+    bl_pairs, bl_big = [], []
+    for r in range(20):
+        dsh = rng2.integers(0, 60, len(mnames)).astype(np.int64) * 86400000
+        t0s, t1s = t0.copy(), t1.copy()
+        t0s[K_] = D0 + (t0[K_] - D0 + dsh[gm[K_]]) % SPAN
+        t1s[K_] = t0s[K_] + (t1[K_] - t0[K_])
+        # pairs that drew the same shift keep their real alignment: drop them, rescale by 60 / 59 (review finding 2b)
+        cb_ = collections.Counter({k_: v for k_, v in pair_counts(t0s, t1s, K_)[0].items() if dsh[k_[0]] != dsh[k_[1]]})
+        cc_ = components(cb_, 2)
+        bl_pairs.append(cc_["linked_pairs"] * 60.0 / 59.0)
+        bl_big.append(cc_["largest_masters"])
+    # same-second near-coincidences (keeps same-day timing): pairs sharing (t0, t1) at 1-s resolution at least twice;
+    # common reactions to a market event produce near-coincidences, exact block-level identity points to coordination
+    cnt_sec, grp_sec = pair_counts(t0 // 1000, t1 // 1000, K_)
+    c2["day_shift_baseline_20"] = {"observed_linked_pairs": c2["rule_thresholds"]["2"]["linked_pairs"],
+                                   "baseline_linked_pairs_mean": float(np.mean(bl_pairs)),
+                                   "baseline_linked_pairs_max": float(np.max(bl_pairs)),
+                                   "baseline_largest_cluster_masters_mean": float(np.mean(bl_big)),
+                                   "baseline_largest_cluster_masters_max": int(np.max(bl_big)),
+                                   "note": "shifts by whole days break coincidences at ms precision whatever their "
+                                           "cause, so observed >> baseline shows the links are not chance; it does "
+                                           "not by itself separate coordination from a shared reaction"}
+    c2["same_second_comparison"] = {"linked_pairs_exact_ms": c2["rule_thresholds"]["2"]["linked_pairs"],
+                                    "linked_pairs_same_second": int(sum(1 for v in cnt_sec.values() if v >= 2)),
+                                    "shared_groups_exact_ms": len(grp_obs), "shared_groups_same_second": len(grp_sec),
+                                    "all_shared_groups_single_block_t0_eq_t1":
+                                        float(np.mean([t0[g_[0]] == t1[g_[0]] for g_ in grp_obs])) if grp_obs else None,
+                                    "all_shared_groups_same_side":
+                                        float(np.mean([len(np.unique(eps[g_])) == 1 for g_ in grp_obs])) if grp_obs else None}
+    del cnt_sec, grp_sec
+    # counterparties of the kept metaorders' taker fills (maker row of the same trade_id)
+    fpos = np.nonzero(keep[gid])[0]
+    fk = ih[fpos]
+    gk_ = gid[fpos]
+    tid_f = TID[fk]
+    jm = np.minimum(np.searchsorted(MT_tid, tid_f), len(MT_tid) - 1)
+    found = MT_tid[jm] == tid_f
+    mk_master = a2m[MT_aid[jm]]
+    same_m = found & (mk_master == mas[fk])
+    same_c = found & (clm[mk_master] == gcl[gk_]) & ~same_m
+    vf_ = sz[fk]
+
+    def cshare(msk):
+        tot = max(float(vf_[msk].sum()), 1e-12)
+        return {"btc": float(vf_[msk].sum()), "maker_found_share": float(vf_[msk & found].sum() / tot),
+                "self_trade_share": float(vf_[msk & same_m].sum() / tot),
+                "same_cluster_other_master_share": float(vf_[msk & same_c].sum() / tot)}
+    c2["counterparty_all_kept"] = cshare(np.ones(len(fk), bool))
+    big = []
+    for cr in big_cl:
+        inC = gcl[K_] == cr
+        mC, nC = np.unique(gm[K_][inC], return_counts=True)
+        edges = [(k_, v) for k_, v in cnt_obs.items() if v >= 2 and clm[k_[0]] == cr]
+        deg = collections.Counter()
+        for (ma, mb), v in edges:
+            deg[ma] += 1
+            deg[mb] += 1
+        gC = [g_ for g_ in grp_obs if np.any(clm[gm[g_]] == cr)]
+        big.append({"metaorders": int(inC.sum()), "masters": int(len(mC)),
+                    "top3_master_metaorders": [int(v) for v in np.sort(nC)[::-1][:3]],
+                    "share_of_primary_weight": float(wN[K_][inC].sum() / wN[K_].sum()),
+                    "linking_edges_ge2": len(edges), "edges_with_exactly_2": int(sum(1 for _, v in edges if v == 2)),
+                    "max_shared_count": int(max([v for _, v in edges], default=0)),
+                    "max_degree": int(max(deg.values(), default=0)),
+                    "shared_exact_groups": len(gC),
+                    "groups_single_block_t0_eq_t1": float(np.mean([t0[g_[0]] == t1[g_[0]] for g_ in gC])) if gC else None,
+                    "groups_all_same_side": float(np.mean([len(np.unique(eps[g_])) == 1 for g_ in gC])) if gC else None,
+                    "counterparty": cshare(gcl[gk_] == cr)})
+    c2["largest3_detail"] = big
+    Wg_ = np.bincount(np.unique(gcl[K_], return_inverse=True)[1], wN[K_])
+    c2["effective_clusters"] = {"by_primary_weight": float(Wg_.sum() ** 2 / np.sum(Wg_ ** 2)),
+                                "by_count": float(len(K_) ** 2 / np.sum(ccl.astype(float) ** 2)),
+                                "clusters": int(len(Wg_))}
+    up_ = np.unique(np.c_[gcl[K_], gm[K_]], axis=0)
+    mpc = np.bincount(np.unique(up_[:, 0], return_inverse=True)[1])
+    c2["cluster_size_distribution"] = {
+        "metaorders_per_cluster_p50_p90_p99_max": [float(v) for v in np.percentile(ccl, [50, 90, 99, 100])],
+        "clusters_by_masters": {"1": int(np.sum(mpc == 1)), "2": int(np.sum(mpc == 2)),
+                                "3-10": int(np.sum((mpc >= 3) & (mpc <= 10))),
+                                "11-100": int(np.sum((mpc > 10) & (mpc <= 100))), ">100": int(np.sum(mpc > 100))}}
+    lo_ = {}
+    for lab, msk in (("without_largest", keep & (gcl != big_cl[0])), ("without_largest3", keep & ~np.isin(gcl, big_cl))):
+        r_ = power_cost(msk, R=1000, rng_=rng2)
+        lo_[lab] = {"n": r_["n"], "MMI_realised": r_["MMI_cost"], "MMI_ex_ante": r_["ex_ante_MMI"],
+                    **{cn: {"d": r_["comparisons"][cn]["cal_crossfit_mean_d"],
+                            "se_2months": r_["comparisons"][cn]["se_2months"],
+                            "MDE_K3_alpha05": r_["comparisons"][cn]["MDE_alpha05_80"]["3"],
+                            "MDE_K3_holm2": r_["comparisons"][cn]["MDE_holm2_80"]["3"]} for cn in sub3}}
+    c2["leave_large_clusters_out"] = lo_
+    c2["equal_weight_means_primary"] = {cn: {k: res_p["noise_weighted"]["influence"][cn][k] for k in
+                                             ("equal_weight_per_master_mean_d", "equal_weight_per_cluster_mean_d")}
+                                        for cn in sub3}
+    pf["C2_clusters"] = c2
+
+    # -- C3: why NE comparisons are so much noisier than P-1
+    def rgi(n):
+        return rng2.integers(0, n, n)
+
+    def ne_diag(sel, wv, R=500):
+        idx = np.nonzero(sel)[0]
+        yk, xq, mo_, w = y[idx], (Q / V)[idx], mo_all[idx], wv[idx]
+        gg0 = np.unique(gcl[idx], return_inverse=True)[1]
+        dd0 = np.unique(gday[idx], return_inverse=True)[1]
+        folds, P_ = [], {k: [] for k in ("NE", "E3", "SQ-cal", "w", "y")}
+        for a_, b_ in ((4, 5), (5, 4)):
+            tr_, te_ = mo_ == a_, mo_ == b_
+            cuts = np.quantile(xq[tr_], [0.2, 0.4, 0.6, 0.8])
+            btr, bte = np.searchsorted(cuts, xq[tr_], "right"), np.searchsorted(cuts, xq[te_], "right")
+            wt_, yt_ = w[tr_], yk[tr_]
+            means = np.array([np.sum(wt_[btr == k] * yt_[btr == k]) / np.sum(wt_[btr == k]) for k in range(5)])
+            ti = np.nonzero(tr_)[0]
+            gg = np.unique(gg0[ti], return_inverse=True)[1]
+            dd = np.unique(dd0[ti], return_inverse=True)[1]
+            ng_, nd_ = gg.max() + 1, dd.max() + 1
+            bmask = [btr == k for k in range(5)]
+            reps = np.empty((R, 5))
+            for r in range(R):
+                m_ = np.bincount(rgi(ng_), minlength=ng_)[gg] * np.bincount(rgi(nd_), minlength=nd_)[dd]
+                for k in range(5):
+                    s_ = bmask[k]
+                    reps[r, k] = np.sum(m_[s_] * wt_[s_] * yt_[s_]) / max(np.sum(m_[s_] * wt_[s_]), 1e-300)
+            amp_ = {k: float(np.sum(wt_ * pred[k][idx][tr_] * yt_) / np.sum(wt_ * pred[k][idx][tr_] ** 2))
+                    for k in ("E3", "E2")}
+            folds.append({"train_month": a_, "cuts_Q_over_VD": [float(c) for c in cuts],
+                          "train_n_per_bucket": [int(np.sum(m)) for m in bmask],
+                          "train_kish_per_bucket": [kish(wt_[m]) for m in bmask],
+                          "bucket_means_bps": [float(v) for v in means],
+                          "bucket_mean_se_two_way": [float(v) for v in reps.std(0, ddof=1)],
+                          "max_adjacent_jump_bps": float(np.max(np.abs(np.diff(means)))),
+                          "test_n_per_bucket": [int(np.sum(bte == k)) for k in range(5)], "amplitudes": amp_})
+            P_["NE"].append(means[bte])
+            P_["E3"].append(amp_["E3"] * pred["E3"][idx][te_])
+            P_["SQ-cal"].append(amp_["E2"] * pred["E2"][idx][te_])
+            P_["w"].append(w[te_])
+            P_["y"].append(yk[te_])
+        P_ = {k: np.concatenate(v) for k, v in P_.items()}
+        res = {"folds": folds, "fallbacks": "none: every quintile is populated by construction (cuts from the "
+                                            "training month); same y, weights and population as the loss",
+               "pred_p1_10_50_90_99_bps": {k: [float(v) for v in np.percentile(P_[k], [1, 10, 50, 90, 99])]
+                                           for k in ("NE", "E3", "SQ-cal")}}
+        for cn, (aa, bb) in {"P-1": ("SQ-cal", "E3"), "P-2": ("NE", "E3"), "P-3": ("NE", "SQ-cal")}.items():
+            dlt = P_[aa] - P_[bb]
+            dvec = P_["w"] * ((P_["y"] - P_[aa]) ** 2 - (P_["y"] - P_[bb]) ** 2)
+            res[cn] = {"rms_sqrt_w_delta_pred": float(np.sqrt(np.mean(P_["w"] * dlt ** 2))),
+                       "mean_abs_delta_pred_bps": float(np.mean(np.abs(dlt))), "sd_d_unclustered": float(dvec.std())}
+        res["ratio_sd_d_P2_over_P1"] = res["P-2"]["sd_d_unclustered"] / res["P-1"]["sd_d_unclustered"]
+        res["ratio_rms_delta_P2_over_P1"] = res["P-2"]["rms_sqrt_w_delta_pred"] / res["P-1"]["rms_sqrt_w_delta_pred"]
+        return res
+    pf["C3_NE"] = {"primary": ne_diag(keep, wN), "institutional": ne_diag(inst, wN)}
+
+    # -- C4: conditional response regression for decay (replaces the isolated-only trigger)
+    ordk = np.argsort(keyall, kind="stable")
+    kso = ko                                   # = keyall[ordk] (sorted keys, built above)
+    ss_o, sz_o = ss[ordk], sz[ordk]
+    cs_own = np.r_[0.0, np.cumsum(ss_o * sz_o)]
+    cs_b = np.r_[0.0, np.cumsum(np.where(ss_o > 0, sz_o, 0.0))]
+    cs_s = np.r_[0.0, np.cumsum(np.where(ss_o < 0, sz_o, 0.0))]
+    del ss_o, sz_o, ordk
+    gkey = gm.astype(np.int64) * (1 << 41)
+    # the master's maker fills, signed by the master's side (review finding 4: passive re-trading is own flow, and
+    # the takers who hit it are not external flow)
+    mk_mas = a2m[MS["aid"].astype(np.int64)].astype(np.int64)
+    mk_other = mk_mas != a2m[MS["taid"].astype(np.int64)]        # the taker is another master (not a self-trade)
+    mkey2 = mk_mas * (1 << 41) + MS["t"].astype(np.int64)
+    om2 = np.argsort(mkey2, kind="stable")
+    mkey2 = mkey2[om2]
+    ssz_o = MS["ssz"].astype(float)[om2]
+    cs_mk = np.r_[0.0, np.cumsum(ssz_o)]
+    cs_mkg = np.r_[0.0, np.cumsum(np.abs(ssz_o))]
+    # for external flow: a self-trade is already removed through the master's taker flow (second review finding)
+    cs_mkx = np.r_[0.0, np.cumsum(np.where(mk_other[om2], ssz_o, 0.0))]
+    del om2, ssz_o, mk_mas, mk_other
+
+    def own_win(ta_, tb_):            # the master's taker flow in (ta_, tb_]: net, buys, sells (BTC)
+        i0_ = np.searchsorted(kso, gkey + ta_, "right")
+        i1_ = np.searchsorted(kso, gkey + tb_, "right")
+        return cs_own[i1_] - cs_own[i0_], cs_b[i1_] - cs_b[i0_], cs_s[i1_] - cs_s[i0_]
+
+    def own_mk(ta_, tb_):             # the master's maker flow in (ta_, tb_]: net signed by the master's side, gross,
+        i0_ = np.searchsorted(mkey2, gkey + ta_, "right")      # and net without self-trades (for external flow)
+        i1_ = np.searchsorted(mkey2, gkey + tb_, "right")
+        return cs_mk[i1_] - cs_mk[i0_], cs_mkg[i1_] - cs_mkg[i0_], cs_mkx[i1_] - cs_mkx[i0_]
+
+    def mkt_win(ta_, tb_):            # market net taker flow in (ta_, tb_]
+        return csn[np.searchsorted(tt, tb_, "right")] - csn[np.searchsorted(tt, ta_, "right")]
+
+    def sqx(f):                       # square-root-law scale of an aligned flow f (BTC), in bp
+        return np.sign(f) * sig * np.sqrt(np.abs(f) / V) * 1e4
+    HC = (10, 300, 1800)
+    cp = keep & np.isfinite(resp[10]) & np.isfinite(resp[300]) & np.isfinite(resp[1800]) & \
+        (t1 + 1800000 < CAL_END) & np.isfinite(pre[1800]) & (s2 > 0)
+    ci = np.nonzero(cp)[0]
+    peak_all = E2_Y * base
+    ctrl = np.c_[np.log(Q / V), np.log(np.maximum(Tsec, 1.0)), np.log(np.maximum(eta, 1e-9)), np.sqrt(s2) * 1e4,
+                 pre[1800]][ci]
+    Xh, wr, wa = {}, {}, {}
+    retr = {}
+    for h in HC:
+        on, ob, osl = own_win(t1, t1 + h * 1000)
+        onm, ogm, onx = own_mk(t1, t1 + h * 1000)
+        # external = market taker flow without any trade that involves the master (as taker or as maker; a
+        # self-trade is removed once, through the taker side)
+        ext = mkt_win(t1, t1 + h * 1000) - on + onx
+        Xh[h] = np.c_[np.ones(len(ci)), peak_all[ci], sqx(eps * on)[ci], sqx(eps * onm)[ci], sqx(eps * ext)[ci], ctrl]
+        Vh = s2 * ((t1 + h * 1000 - tp0) / 1000.0) * 1e8 + E_D2
+        wr[h] = (1.0 / np.maximum(Vh, np.quantile(Vh[ci], 0.05)))[ci]
+        wa[h] = (peak_all / Vh)[ci]
+        if h > 10:
+            same = np.where(eps > 0, ob, osl)[ci]
+            opp = np.where(eps > 0, osl, ob)[ci]
+            tot = same + opp
+            retr[str(h)] = {"taker_none": float(np.mean(tot == 0)),
+                            "taker_same_direction": float(np.mean((tot > 0) & (opp <= 0.2 * tot))),
+                            "taker_opposite_direction": float(np.mean((tot > 0) & (same <= 0.2 * tot))),
+                            "taker_mixed": float(np.mean((tot > 0) & (opp > 0.2 * tot) & (same > 0.2 * tot))),
+                            "mean_aligned_own_taker_net_over_Q": float(np.mean((eps * on / Q)[ci])),
+                            "share_with_own_maker_fills": float(np.mean(ogm[ci] > 0)),
+                            "mean_aligned_own_maker_net_over_Q": float(np.mean((eps * onm / Q)[ci])),
+                            "note": "a same-side hidden taker fill within 30 min would extend the metaorder (runs split "
+                                    "only at a side flip or a gap > 30 min), so same-direction own taker flow can come "
+                                    "only from TWAP / liquidation / vault fills or after a flip"}
+    rh_ = {h: resp[h][ci] for h in HC}
+    e3c = {h: e3_lvl[h][ci] for h in HC}
+    XN = ("const", "E2_peak_bps", "own_taker_flow_sqrt_bps", "own_maker_flow_sqrt_bps", "ext_flow_sqrt_bps",
+          "log_Q_over_VD", "log_duration_s", "log_participation", "sigma_1s_bps", "pre30_drift_bps")
+    OWN, EXT = [2, 3], [4]
+    # Donier & Bonart-style market-flow isolation (descriptive only): the rest of the market's net taker flow over
+    # [t0, t0 + 10 T], without trades involving the master, is within Q / 3 of zero (our symmetric reading of "the
+    # metaorder accounts for > 75% of the market net imbalance")
+    T10 = (10 * np.maximum(Tsec, 1.0) * 1000).astype(np.int64)
+    onw = own_win(t0 - 1, t0 + T10)[0]
+    extw = mkt_win(t0 - 1, t0 + T10) - onw + own_mk(t0 - 1, t0 + T10)[2]
+    iso_db = (cp & (t0 + T10 < CAL_END) & (np.abs(eps * extw) <= Q / 3.0))[ci]
+
+    def adj_parts(sub, m_):
+        """Numerator and denominator (weighted means) of every retention ratio; ratios are N / D. The SE uses the
+        linearisation (N_r - R D_r) / D, as in 5.18, because bootstrapping the ratio itself is unstable when D is
+        small in a resample."""
+        beta = {}
+        for h in HC:
+            sw = np.sqrt(wr[h][sub] * m_)
+            beta[h] = np.linalg.lstsq(Xh[h][sub] * sw[:, None], rh_[h][sub] * sw, rcond=None)[0]
+        parts = {}
+        isb = iso_db[sub]
+        for h in HC[1:]:
+            aw = wa[h][sub] * m_
+            sa = max(float(np.sum(aw)), 1e-300)
+            for lab, zc in (("own0", OWN), ("own0_ext0", OWN + EXT)):
+                Xn, Xd = Xh[h][sub].copy(), Xh[10][sub].copy()
+                Xn[:, zc] = 0.0
+                Xd[:, zc] = 0.0
+                parts[f"adjR_{lab}_{h}"] = (np.sum(aw * (Xn @ beta[h])) / sa, np.sum(aw * (Xd @ beta[10])) / sa)
+            parts[f"R_E3_{h}"] = (np.sum(aw * e3c[h][sub]) / sa, np.sum(aw * e3c[10][sub]) / sa)
+            parts[f"R_raw_{h}"] = (np.sum(aw * rh_[h][sub]) / sa, np.sum(aw * rh_[10][sub]) / sa)
+            awi = aw * isb
+            si = max(float(np.sum(awi)), 1e-300)
+            parts[f"R_raw_DBiso_{h}"] = (np.sum(awi * rh_[h][sub]) / si, np.sum(awi * rh_[10][sub]) / si)
+            parts[f"R_E3_DBiso_{h}"] = (np.sum(awi * e3c[h][sub]) / si, np.sum(awi * e3c[10][sub]) / si)
+        return parts, beta
+    gcp = np.unique(gcl[ci], return_inverse=True)[1]
+    dcp = np.unique(gday[ci], return_inverse=True)[1]
+    mcp = mo_all[ci]
+    DIFFS = [(f"diff_{lab}_{h}", f"adjR_{lab}_{h}", f"R_E3_{h}") for lab in ("own0", "own0_ext0") for h in HC[1:]]
+
+    def lin_stats(sub):
+        p_, _ = adj_parts(sub, np.ones(len(sub)))
+        return {k: (n_ / d_, d_) for k, (n_, d_) in p_.items()}
+
+    def bvar(subm, R=1000):
+        sub = np.nonzero(subm)[0]
+        ref = lin_stats(sub)                    # the linearisation point: this subset's own ratio and denominator
+        gg = np.unique(gcp[sub], return_inverse=True)[1]
+        dd = np.unique(dcp[sub], return_inverse=True)[1]
+        ng_, nd_ = gg.max() + 1, dd.max() + 1
+        L_ = {k: np.empty(R) for k in ref}
+        for r in range(R):
+            m_ = (np.bincount(rgi(ng_), minlength=ng_)[gg] * np.bincount(rgi(nd_), minlength=nd_)[dd]).astype(float)
+            p_, _ = adj_parts(sub, m_)
+            for k, (n_, d_) in p_.items():
+                L_[k][r] = (n_ - ref[k][0] * d_) / ref[k][1]
+        v_ = {k: float(np.var(x, ddof=1)) for k, x in L_.items()}
+        for dk, ka, kb in DIFFS:
+            v_[dk] = float(np.var(L_[ka] - L_[kb], ddof=1))
+        return v_
+    pt_parts, beta0 = adj_parts(np.arange(len(ci)), np.ones(len(ci)))
+    pt_ = {k: n_ / d_ for k, (n_, d_) in pt_parts.items()}
+    for dk, ka, kb in DIFFS:
+        pt_[dk] = pt_[ka] - pt_[kb]
+    v4_, v5_, v45_ = bvar(mcp == 4), bvar(mcp == 5), bvar(np.ones(len(ci), bool))
+    stats_ = {}
+    for k in pt_:
+        v1_ = (v4_[k] + v5_[k]) / 2
+        A_ = max(2 * v45_[k] - v1_, 0.0)
+        B_ = max(v1_ - A_, 0.0)
+        se2 = float(np.sqrt(v45_[k]))
+        stats_[k] = {"cal": pt_[k], "se_2months": se2, "ci95_cal": [pt_[k] - Z["a05"] * se2, pt_[k] + Z["a05"] * se2],
+                     "MDE_alpha05_80": {str(K): float((Z["a05"] + Z["p80"]) * np.sqrt(A_ + B_ / K))
+                                        for K in (1, 2, 3, 3.5)}}
+        if k in pt_parts:
+            stats_[k]["numerator_mean_bps"], stats_[k]["denominator_mean_bps"] = (float(pt_parts[k][0]),
+                                                                                  float(pt_parts[k][1]))
+    pf["C4_decay_regression"] = {
+        "population": "primary sample with r(10 s), r(5 min), r(30 min), pre-start drift and sigma available; "
+                      "completion response = r(10 s) anchor (5.18)",
+        "n": int(len(ci)), "masters": int(len(np.unique(gm[ci]))),
+        "design": list(XN), "regression_weights": "1 / max(V_h, 5% quantile), V_h the background variance to t1 + h",
+        "averaging_weights": "E2 peak / V_h, the same in numerator and denominator (as R(h) in 5.18)",
+        "se_method": "two-way bootstrap (refit in every resample) of the linearised ratio (N_r - R D_r) / D",
+        "coefficients": {str(h): {n_: float(v) for n_, v in zip(XN, beta0[h])} for h in HC},
+        "stats": stats_, "retrading_direction": retr,
+        "donier_bonart_isolation_descriptive": {"share_of_common_population": float(np.mean(iso_db)),
+                                                "n": int(iso_db.sum()),
+                                                "masters": int(len(np.unique(gm[ci][iso_db])))},
+        "note": "observational: subsequent trading is endogenous; the adjusted retention is not an isolated causal "
+                "retention"}
+
+    # -- C5: TWAPs: cost decomposition, intended vs executed, regime, drift, maker share
+    if twap_done and len(T_["y"]):
+        c5 = {"twap_rows_maker": int(TWM[0] or 0), "twap_rows_taker": int(TWM[1] or 0)}
+        wT_ = 1.0 / np.maximum(T_["b"], b_floor)
+        pq = lambda x: [float(v) for v in np.percentile(x, [10, 50, 90])] if len(x) else None
+        popm = {"completed": T_["pop"] == "completed", "incomplete_failed": T_["pop"] == "incomplete_failed",
+                "missing_intent": T_["pop"] == "missing_intent",
+                "completed_plus_incomplete": np.isin(T_["pop"], ["completed", "incomplete_failed"])}
+        in_b = (T_["qv"] >= qv_lo) & (T_["qv"] <= qv_hi) & (T_["part"] >= et_lo) & (T_["part"] <= et_hi) & \
+            (T_["plan_s"] >= 60) & (T_["plan_s"] <= 1800)
+        for nm, mm_ in popm.items():
+            if not mm_.sum():
+                continue
+            ww_ = wT_[mm_]
+            c5[nm] = {"n": int(mm_.sum()),
+                      "IS_weighted_mean_bps": {"execution": float(np.sum(ww_ * T_["exec_bps"][mm_]) / ww_.sum()),
+                                               "opportunity": float(np.sum(ww_ * T_["opp_bps"][mm_]) / ww_.sum()),
+                                               "total": float(np.sum(ww_ * T_["y"][mm_]) / ww_.sum())},
+                      "IS_unweighted_mean_bps": {"execution": float(np.mean(T_["exec_bps"][mm_])),
+                                                 "opportunity": float(np.mean(T_["opp_bps"][mm_])),
+                                                 "total": float(np.mean(T_["y"][mm_]))},
+                      "execution_bps_p10_p50_p90": pq(T_["exec_bps"][mm_]),
+                      "opportunity_bps_p10_p50_p90": pq(T_["opp_bps"][mm_]),
+                      "planned_s_p10_p50_p90": pq(T_["plan_s"][mm_]), "executed_s_p10_p50_p90": pq(T_["exec_s"][mm_]),
+                      "executed_over_planned_duration_p10_p50_p90":
+                          pq(T_["exec_s"][mm_] / np.maximum(T_["plan_s"][mm_], 1.0)),
+                      "intended_Q_over_VD_p10_p50_p90": pq(T_["qv"][mm_]),
+                      "executed_participation_p10_p50_p90": pq(T_["part"][mm_]),
+                      "share_in_institutional_bounds": float(np.mean(in_b[mm_]))}
+        both_ = popm["completed_plus_incomplete"]
+        sel_ = both_ & in_b
+        c5["amplitude_institutional_bounds_pooled"] = amp_arr(T_["pred"][sel_], T_["y"][sel_], wT_[sel_],
+                                                              T_["master"][sel_], T_["day"][sel_], rng_=rng2)
+        tterc = np.searchsorted(dcut, T_["pre30"], "right")
+        for j in range(3):
+            sj = both_ & (tterc == j)
+            c5[f"amplitude_pre30_tercile_{j}_pooled"] = amp_arr(T_["pred"][sj], T_["y"][sj], wT_[sj],
+                                                                T_["master"][sj], T_["day"][sj], rng_=rng2)
+        ap_ = twr["completed_plus_incomplete_E2_amplitude"]
+        c5["rule_check_april_may_already_known"] = {
+            "pooled_amplitude": ap_["amplitude"], "se": ap_["se_two_way"],
+            "ci95": [ap_["amplitude"] - Z["a05"] * ap_["se_two_way"], ap_["amplitude"] + Z["a05"] * ap_["se_two_way"]],
+            "ci_entirely_below_0.5": bool(ap_["amplitude"] + Z["a05"] * ap_["se_two_way"] < 0.5)}
+        pf["C5_twap"] = c5
+
+    # -- C6: every impact model against E0, amplitude refit and zero refit (primary loss; raw loss for reference)
+    cE0 = {"E2 vs E0 (MMI reference)": ("E0", "E2"), "E3 vs E0": ("E0", "E3"), "E3-bybitref vs E0": ("E0", "E3-bybitref"),
+           "SQ-pub vs E0": ("E0", "SQ-pub"), "AL-pub vs E0": ("E0", "AL-pub"), "P-weak vs E0": ("E0", "P-weak"),
+           "P-strong vs E0": ("E0", "P-strong")}
+    c6 = {}
+    for lab, kw in (("amplitude_refit", {"refit": True}), ("zero_refit", {"refit": False})):
+        for pop, msk, wkw in (("all", keep, {}), ("institutional", inst, {}), ("all_raw_bps2", keep, {"weighted": False})):
+            r_ = power_cost(msk, R=1000, rng_=rng2, comps_=cE0, **kw, **wkw)
+            c6[f"{lab}_{pop}"] = {cn: {"d": r_["comparisons"][cn]["cal_crossfit_mean_d"],
+                                       "se_2months": r_["comparisons"][cn]["se_2months"],
+                                       "z": r_["comparisons"][cn]["cal_crossfit_mean_d"] /
+                                       max(r_["comparisons"][cn]["se_2months"], 1e-300),
+                                       "MDE_K3_alpha05": r_["comparisons"][cn]["MDE_alpha05_80"]["3"]} for cn in cE0}
+            c6[f"{lab}_{pop}"]["fitted_amplitudes_by_fold_applied_only_under_refit"] = r_["amplitudes_by_fold_Apr_May"]
+    c6["note"] = ("the target y nets out half the causal spread and excludes fees, so every model, E0 included, predicts "
+                  "only the impact component: E0 = half-spread + fees in total-cost terms")
+    pf["C6_E0"] = c6
+    out["prefreeze_checks"] = pf
     out["inputs_md5"] = inputs_md5                 # hashed at the start of the run
     out["secs"] = round(time.time() - t_start, 1)
     with open(outp, "w") as fh:

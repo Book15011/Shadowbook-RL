@@ -382,3 +382,62 @@ Jun–Aug is listed here:
   No June–August outcome has been computed.
 - **Process note:** the first launch of the final run was started twice by an ssh retry; both copies were killed
   before writing output, and the run was relaunched once through a `flock` single-instance launcher.
+
+### 2026-12-10 — the user's pre-freeze review: checks C1–C7; amendment v5 sent for review (not frozen)
+
+- **The user's review** ("Pillar 3: findings, decisions, and open questions before the freeze") confirmed the
+  testing structure, the retained experiments, Option A, the provisional amplitude MMI (0.25), and no change to E2
+  or E3. It asked for checks C1–C7 on April–May, each with a measurable rule, before the freeze.
+- **Code:** `scripts/sim/p3_calib.py` v3 adds the section `prefreeze_checks` (C1–C6; C7 is an interpretation rule).
+  It uses a separate random stream (seed 20261210), so every earlier value is unchanged. A new script,
+  `scripts/sim/p3_amp_mmi_bp.py`, converts the amplitude MMI to bp for the benchmark orders (FIT-a only).
+- **Independent review** (before the final run): no bug that changed an existing number, and no use of data at
+  or after the June boundary. Fixed:
+  - **C4's SE:** the first version bootstrapped the retention ratio directly, and gave SEs in the thousands. The
+    SE now comes from the bootstrap of the linearised ratio (N_r − R D_r)/D, as in 5.18.
+  - **Own vs external flow:** own flow was taker-only. The master's maker fills are now own flow (their own
+    column), and every trade involving the master is removed from external flow (also in the Donier & Bonart
+    subset).
+  - **Day-shift baseline:** pairs that drew the same shift are dropped and the count rescaled. A same-second
+    comparison was added, and the shares are now over all shared groups. A note says the baseline cannot separate
+    coordination from a shared reaction.
+  - **Stored rules text:** restored to exactly the previous text.
+  - **Robustness:** a safety copy of the output is written before the new block; an assert checks that the maker
+    trade ids are sorted; the design matrix is built on the subset; the zero-refit amplitudes are relabelled.
+  - **Not changed:** the C1 literal 0.035 check is kept, labelled as literal; the TWAP announcement-time
+    participation is negligible; TWAPs have no maker rows (0 of 2,935,820 fills), so their executed size is complete.
+- **Reproducibility fix (D-11):** a rerun showed the market-maker count as 1,355 instead of 1,354. Parallel
+  floating-point sums in DuckDB are not order-deterministic. The classification now sums sizes in exact integer
+  units of 1e-5 BTC (sizes are DECIMAL(20,10), exact multiples). The exact count is 1,358: four masters lie exactly
+  on the 0.70 or 0.10 boundary. None has a metaorder in any sample, so nothing else changed.
+- **Second review** (the changes made after the first): one issue that changes numbers, fixed: a self-trade (two accounts of one master
+  crossing) was removed twice from external flow. Each maker fill is now paired with its taker on trade_id, and
+  only maker fills against another master are added back (self-trades are 0.05% of kept taker volume). It also
+  noted that the A + B/K scaling is not informative for the small Donier & Bonart subset (its two-month variance
+  exceeds the one-month average, so B is 0); that subset is descriptive and only its SE is cited. Everything else
+  was confirmed: the linearisation, the column layout, the sign convention of external flow, the C2 baseline and
+  effective clusters, the sorted-key reuse, the exact market-maker sums, and the rules text.
+- **Final run** (`results/sim/p3_power.json`, script md5 c4867596…; `results/sim/p3_amp_mmi_bp.json`): compared key by key with the
+  committed final run of 2026-12-09: every earlier value is identical except the market-maker count (D-11), the
+  script hash and the timings. The amplitude-in-bp file equals the check run's byte for byte. The run was launched
+  once through a `flock` launcher; an earlier copy, superseded by the self-trade fix, was stopped, and its
+  partial output was overwritten.
+- **Results and rules:** amendment 5.32. In short:
+  - **C1:** no candidate loss meets all three criteria (all fail the 20% tail share), so the floored loss stays
+    primary and is not tuned further. No mean-consistent loss can meet the tail criterion on this data.
+  - **C1a (new challenge):** P-1's attainable effect is 0.0056 against an MDE of 0.017, about 15% power. Options
+    (a)–(c) are in 5.32; (b) is recommended.
+  - **C2:** the clusters are genuine, and counterparty shares are low. But three masters carry 73% of the weight
+    (effective clusters 3.6). A leave-largest-cluster-out robustness requirement is proposed (D-10).
+  - **C3:** NE has no bug; its MDE reflects noise. P-2 / P-3 stay secondary and underpowered.
+  - **C4:** adjusted retention 0.96 / 0.91 against E3's 0.92 / 0.93; not powered for 0.15 (MDE 0.44 / 0.76). The
+    frozen rule replaces the 5.18 trigger (D-9).
+  - **C5:** the TWAP rule does not fire on April–May (comparable-target CI includes 0.5). The specification is
+    frozen.
+  - **C6:** with the refit every model beats E0; without it, models lose exactly when their amplitude is below 0.5.
+  - **C7:** interpretation rule frozen in 5.22.
+- **References:** `docs/references.md` renumbered (1–31), with new items checked against Crossref or arXiv on
+  2026-12-10 (`docs/references_check.md`, section (d)). CPMP (2000) was added for reading non-inferiority and
+  superiority from one CI. One DOI as first copied (from PubMed Central) did not resolve; Crossref's DOI is used.
+- **Amendment v5** sent to the user for review. **Not frozen.** No June–August outcome has been computed, and the
+  confirmation data have not been read.

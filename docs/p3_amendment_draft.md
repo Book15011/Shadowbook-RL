@@ -1,8 +1,10 @@
-### Amendment 5 (DRAFT, 2026-12-09): Pillar 3 protocol (Hyperliquid); written before any Jun–Aug 2026 outcome
+### Amendment 5 (DRAFT, 2026-12-10): Pillar 3 protocol (Hyperliquid); written before any Jun–Aug 2026 outcome
 
-**Status:** draft v4, the final candidate for the user's review (decisions of 2026-12-09 included: testing
-structure, loss, arrival price, amplitude diagnostics, representativeness, decay horizons, retained experiments).
-Freeze conditions 1–4 in 5.31 are met; the final calibration values are in `results/sim/p3_power.json`. It becomes
+**Status:** draft v5, for the user's review. It adds the pre-freeze checks C1–C7 that the user asked for on
+2026-12-10, with their rules, thresholds and April–May results (5.32), and the open decisions they raise (5.31).
+The decisions of 2026-12-09 are included (testing structure, loss, arrival price, amplitude diagnostics,
+representativeness, decay horizons, retained experiments). Freeze conditions 1–4 in 5.31 are met; the final
+calibration values are in `results/sim/p3_power.json`. It becomes
 frozen only when the user approves, and it is appended to the prereg, committed and pushed. Until then nothing in Jun–Aug is computed beyond what `docs/decisions.md` (2026-12-09, "holdout
 information already examined") lists.
 
@@ -201,14 +203,20 @@ holdout as chosen in 5.21):
   On April–May 1% of metaorders carry 50% of Σ w y² (487 have |u| > 10). One cluster of 442 metaorders shifts
   P-2's calibration mean by 0.08 (from −0.02 to −0.10), and the equal-weight per-cluster mean of P-2 is +0.10,
   the opposite sign (`p3_power.json`, `influence`, `tail_concentration_E0`). P-1 is barely affected (largest
-  shift 0.006) and stays powered.
+  shift 0.006). Its MDE is below MMI_cost, but its power at the effect E3 could actually produce is about 15%
+  (5.32 C1a).
   - **Option (a), current:** keep the noise-weighted squared loss as primary, and report the influence diagnostics.
   - **Option (b), proposed as a sensitivity or as the primary:** a Huber loss on the standardised residual
-    u = (y − ŷ) √w, with c = the 99% quantile of |u| under E0 on April–May (c = 9.49, frozen). Calibration:
+    u = (y − ŷ) √w, with c = the 99% quantile of |u| under E0 on April–May (c = 9.49 in units of the
+    background-noise SD, not bp; frozen). Calibration:
     MMI_cost 0.032; P-1 MDE (α = 0.05, June–August) 0.017; P-2 / P-3 MDE (Holm's α/2) 0.24; E2 vs E0
     d = +0.129 (SE 0.051). It moderates the tail (the 442-metaorder cluster's shift on P-2 falls from 0.080 to
     0.060) but does not remove it (`noise_weighted_huber99_proposal`).
-  - **Recommendation:** (a), with the Huber loss as a pre-registered sensitivity. P-1 is robust either way, and
+  - **Resolved by the user's rule (5.32 C1, 2026-12-10):** no candidate loss meets all three of the user's
+    criteria, so the floored noise-weighted loss stays primary, the tail concentration is reported as a
+    limitation, and the loss is not tuned further. Huber stays a pre-registered sensitivity: it is not consistent
+    for the mean (Gneiting 2011).
+  - **Earlier recommendation (2026-12-09):** (a), with the Huber loss as a pre-registered sensitivity. P-1 is robust either way, and
     a smaller c would change the estimand further from mean cost.
 - E2 vs SQ-cal is reported under **V0** (Bybit's y vs locally fitted Y: the calibration-transfer effect),
   as a secondary.
@@ -253,7 +261,9 @@ On Apr–May only, and committed with md5 before any Jun–Aug cost is computed:
 - the expected **minimum detectable effect** of P-1..P-3 (5.21);
 - the variance floor b_floor (5.9) and the D2-bc group corrections c_g (5.17);
 - the taker-share cut points (0.2, 0.8) and the 30-min pre-start drift tercile cuts (5.27);
-- the institutional-stratum bounds, the Bybit benchmark file and its md5, and the amplitude MMI (5.28).
+- the institutional-stratum bounds, the Bybit benchmark file and its md5, and the amplitude MMI (5.28);
+- the pre-freeze rules of 5.32: the C4 decay rule, the C5 TWAP rule and its specification, the C2 robustness
+  requirement, the C6 and C7 readings, and, if the user adopts it, the P-1 non-inferiority margin (C1a).
 
 #### 5.13 Data-quality gates
 - **Day:** fills present; trade pairing passes; at least 1,430 book snapshots.
@@ -395,7 +405,10 @@ Apr–Aug 2026.
     flow of others is post-treatment and is shown descriptively only.
   - **(d) Pre-start drift:** 30-minute signed drift terciles.
 - **Inference:** two-way master × day bootstrap CIs. MDEs per horizon from April–May (5.21).
-- **Trigger for the A5 candidate "slow decay"** (5.25), restricted to the claim horizons (moved there with
+- **Superseded (user, 2026-12-10):** the trigger below is replaced by the conditional response regression rule
+  of 5.32 C4 (adjusted retention with own flow set to 0, against E3, with power checked first). The isolated
+  subset (control (a)) and the Donier & Bonart subset are kept as descriptive results only.
+- **Former trigger for the A5 candidate "slow decay"** (5.25), restricted to the claim horizons (moved there with
   decision D-5; proposed, for the user to confirm):
   - R(5 min) or R(30 min) is below E3's predicted retention by more than 0.15;
   - the two-way 95% CI excludes E3's value;
@@ -499,7 +512,11 @@ Apr–Aug 2026.
   hidden metaorders, 3,986 masters in 3,447 bootstrap clusters; Kish n_eff 10,863; b_floor 0.41 bp²; MMI_cost
   0.035):
   - P-1: calibration d = +0.003 (SE 0.007). MDE at α = 0.05: 0.018 for June–July, 0.017 for June–August.
-    **Powered.**
+    **Powered against MMI_cost.** Two caveats found by the pre-freeze checks (5.32):
+    - if either E3 or SQ-cal were the true mean, P-1's expected d would be 0.0056; power at that effect is about
+      15% (C1a);
+    - three masters carry 73% of the primary weight (Kish effective clusters 3.6), so the bootstrap SEs and MDEs
+      may be optimistic (C2).
   - P-2 / P-3: d = −0.100 / −0.103 (SE 0.10). MDE at Holm's α/2: 0.31–0.32 for June–July, 0.31 for June–August.
     **Underpowered, as pre-registered in 5.9** (about 9 × MMI_cost; the tail sensitivity is in 5.9).
   - E2 vs E0: d = +0.140 (SE 0.057). Under the unweighted bps² loss: d = −0.14 (SE 1.59).
@@ -545,6 +562,12 @@ Apr–Aug 2026.
   - A real-minus-shuffled difference may reflect information in coherent programmes, or differences in trading
     pattern (shuffled runs have random timing).
   - Complementary evidence only; not causal identification, and not a bound on the information component.
+- **Interpretation rule (user, 2026-12-10; 5.32 C7), frozen:**
+  - if real metaorders show significantly higher cost or retention than shuffled ones (the two-way 95% CI of Δ
+    excludes 0 at completion, 5 min or 30 min), this is consistent with an information component, or with
+    coherent trading patterns;
+  - otherwise it is consistent with mechanical impact, but it is not causal proof.
+  - The diagnostic runs in parallel and does not block the freeze.
 - **Compute:** one reconstruction pass takes the time recorded in `p3_power.json` (shuffle_estimate). 50 shuffles
   × 2 specifications is estimated there, before running.
 
@@ -589,7 +612,7 @@ Apr–Aug 2026.
 #### 5.25 Candidate A5 improvements (documented now; implemented only if triggered)
 | Candidate | Trigger (all on June–July under Option B, or June–August under Option A) |
 |---|---|
-| Slow decay component (exponential, power-law / propagator, or two timescales) | 5.18 trigger: retention at 5 min or 30 min below E3's prediction by > 0.15, with the CI excluding E3, in the isolated subset too |
+| Slow decay component (exponential, power-law / propagator, or two timescales) | 5.32 C4: at 5 min or 30 min the adjusted retention (own flow = 0) differs from E3's by more than its MDE and by ≥ 0.15, the CI excludes 0, and the same holds with external flow also set to 0 |
 | Stochastic or distributional own-impact | Coverage or pinball loss poorly calibrated (5.19) **and** a significant size or state slope of r² − b surviving both checks (5.20) |
 | Directional state-dependent sensitivity k(z) | P2 or P3 residual bias concentrated in directional-flow, opposite-side-withdrawal or same-side-crowding states; incremental out-of-sample value over E3's inputs |
 | Rolling or adaptive amplitude | A systematic residual trend across V1 quarters (Pillar 2) or across holdout months (Pillar 3) |
@@ -687,11 +710,14 @@ Apr–Aug 2026.
   benchmark's 5th–95th percentiles ([3.16 × 10⁻⁵, 7.80 × 10⁻⁴] and [0.0077, 0.416]), and duration 60–1,800 s.
   - n = 5,962 metaorders, 314 masters, Kish n_eff 758.
 - **Power inside the stratum** (same method as 5.21):
-  - P-1: MDE (α = 0.05, June–August) 0.040 against the stratum's MMI_cost 0.081. **Powered.**
+  - P-1: MDE (α = 0.05, June–August) 0.040 against the stratum's MMI_cost 0.081. **Powered against MMI_cost**;
+    at the attainable effect (0.013) power is about 15% (5.32 C1a).
   - P-2 / P-3 (Holm's α/2): 0.150 / 0.118. Underpowered.
   - Amplitude: 0.70 (SE 0.20). MDE (α = 0.05, June–August) **0.52**; for the full sample 0.27.
 - **Rule:** the stratum is powered for amplitude if its June–August amplitude MDE (α = 0.05, 80% power) is at
-  most **0.25** (proposed amplitude MMI, in E2-amplitude units; for the user to confirm).
+  most **0.25** (amplitude MMI, in E2-amplitude units; accepted provisionally by the user on 2026-12-10). For the
+  benchmark orders 0.25 is about 0.42 / 0.85 / 1.34 bp of execution cost for 5 / 20 / 50 BTC over 300 s, and the
+  stratum's MDE of 0.52 is about 0.88 / 1.76 / 2.79 bp (5.32).
   - **If it is not powered, we state that Pillar 3 cannot validate amplitude for the simulator's regime.**
   - **Result on calibration:** 0.52 > 0.25, so under the proposed MMI **the stratum is not powered for
     amplitude.** Pillar 3 cannot validate the amplitude for the simulator's regime. It can still test P-1 there.
@@ -715,6 +741,10 @@ execution speed:
 | D-6 | The pre-set holdout rule (5.21) was written for the earlier testing structure. It is applied as written; the new-structure check (P-1 at α, P-2 / P-3 at Holm's α/2, in both legs) is reported alongside | user, 2026-12-09 |
 | D-7 | Mapping coverage: not needed. The final mapping covers 91.7% of taker volume and 95.0% of two-sided volume | 2026-12-09 |
 | D-8 | Bootstrap clusters: coordinated masters (sharing exact starts and ends at least twice) are merged into one cluster (5.9) | independent review, 2026-12-09 |
+| D-9 | The slow-decay trigger (5.18) is replaced by the conditional response regression rule (5.32 C4) | user, 2026-12-10 |
+| D-10 | Robustness requirement: a significant P-1 is stated as robust only if d keeps its sign with the largest cluster left out; effective clusters, leave-largest-out and equal-master results are reported with every result (5.32 C2) | proposed 2026-12-10, for the user to confirm |
+| D-11 | The market-making classification sums fill sizes in exact integer units of 1e-5 BTC (sizes are exact multiples). Parallel floating-point sums are not order-deterministic, and the count flipped between runs (1,354 or 1,355). With exact sums it is 1,358: four masters lie exactly on the 0.70 or 0.10 boundary. None has a metaorder in any sample, so no other value changed | reproducibility fix, 2026-12-10 |
+| D-12 | P-1's 95% CI is read against a non-inferiority margin δ = MMI_cost as well as against 0 (5.32 C1a, option (b)) | pending the user's choice |
 
 #### 5.31 Freeze conditions (user, 2026-12-09)
 The amendment is frozen only after all of these:
@@ -724,14 +754,329 @@ The amendment is frozen only after all of these:
 2. `scripts/sim/p3_calib.py` is rerun on the full mapping (the final power analysis). The pre-set rule is applied
    mechanically, and Dec 2025–Mar 2026 is downloaded only if it selects A. **Met:** the final run
    (`results/sim/p3_power.json`, inputs hashed in `inputs_md5`) reproduces the check run's power values exactly
-   and adds the TWAP section. The rule selects A; the 107 days are downloaded and unread.
+   and adds the TWAP section. The rule selects A; the 107 days are downloaded and unread. Rerun on 2026-12-10 with
+   the pre-freeze checks (5.32): every earlier value is unchanged except the market-maker count (1,358 instead of 1,354; D-11), which affects no sample.
 3. The market-maker and vault with / without sensitivity runs are reported. **Met** (5.3, 5.21).
-4. An independent code review has been run, and its findings are resolved or recorded. Done on 2026-12-09
-   (`docs/decisions.md`): no result-changing bug. Fixed: the TWAP status mapping and triggered TWAPs, the
-   holdout-period TWAP records, input hashing at the start of the run, coordinated-account clusters, the
-   new-structure check's August leg, the arrival-check family and the D2-bc population, and pull robustness. Open:
-   the loss's tail sensitivity (5.9, for the user).
+4. An independent code review has been run, and its findings are resolved or recorded.
+   - **2026-12-09** (`docs/decisions.md`): no result-changing bug. Fixed: the TWAP status mapping and triggered
+     TWAPs, the holdout-period TWAP records, input hashing at the start of the run, coordinated-account clusters,
+     the new-structure check's August leg, the arrival-check family and the D2-bc population, and pull
+     robustness. Open then: the loss's tail sensitivity (5.9), now settled by C1.
+   - **2026-12-10, the pre-freeze checks** (`docs/decisions.md`): no bug that changed an existing number. The
+     findings on the decay ratio's SE, own versus external flow, the day-shift baseline, the stored rules text and
+     robustness were fixed before the final run. The changes made after that review were reviewed separately.
 5. The user reviews the final amendment. On approval it is appended to `docs/sim_validation_prereg.md`, and
-   committed and pushed **before any June–August outcome is computed**. **Pending**, together with the three open
-   points: the primary loss (squared, or Huber; 5.9), the amplitude MMI of 0.25 (5.28), and the slow-decay trigger
-   at 5 / 30 min (5.18).
+   committed and pushed **before any June–August outcome is computed**. **Pending.** The 2026-12-09 open points
+   are settled: the loss by the user's C1 rule (floored noise-weighted, 5.32 C1); the amplitude MMI of 0.25,
+   accepted provisionally and converted to bp (5.32); the slow-decay trigger, replaced by C4. **Open for the user
+   (2026-12-10):**
+   - **P-1's reading (5.32 C1a):** (a) as decided; (b) recommended, the same test with a pre-registered
+     non-inferiority margin δ = MMI_cost read from the same CI; or (c) E3 vs E0 as the sole primary test.
+   - **Weight concentration (5.32 C2):** the recommended robustness requirement (D-10), or a cap on any cluster's
+     weight share.
+   - **C1 criterion (ii):** keep the 20% tail-share criterion as a reported diagnostic only (recommended), since
+     no mean-consistent loss can meet it on this data.
+   - **C5:** apply the TWAP rule once, to June–August institutional-bound TWAPs only (recommended).
+6. Not blocking: the identity-shuffle diagnostic (5.22) runs on April–May in parallel.
+
+#### 5.32 Pre-freeze checks: rules, thresholds and April–May results (user review, 2026-12-10)
+- **Scope:** the user's review of 2026-12-10 asked for checks C1–C7 before the freeze. Each has a measurable rule.
+  Everything below uses April–May only.
+- **Code:** `scripts/sim/p3_calib.py` v3 writes the section `prefreeze_checks` of `results/sim/p3_power.json`. It
+  uses a separate random stream (seed 20261210), so every value reported before is unchanged; the run was
+  compared key by key with the previous final run (the only change is the market-maker count, D-11, which
+  affects no sample). The code was independently reviewed twice before the final run (`docs/decisions.md`,
+  2026-12-10).
+- **Where April–May settles a question, it is decided here** (user, process item E). Rules that need June–August
+  are frozen here and applied once, after the freeze.
+
+##### C1. Primary loss
+- **Candidates:** raw squared error in bps²; noise-weighted without a floor (w = 1/b); noise-weighted with the
+  floor (w = 1/max(b, b_floor); current, D-2). The choice may use only power and stability metrics.
+- **Criteria (user):** (i) P-1 MDE (α = 0.05, June–August) ≤ 0.035; (ii) the top 1% of metaorders carry ≤ 20% of
+  the loss; (iii) no single cluster shifts P-1's mean differential by more than half its MDE.
+- **Units:** 0.035 is in floored-loss units, and each loss has its own units. Criterion (i) is therefore also
+  checked against each loss's own **ex-ante MMI**: a quarter of mean(w ŷ_E2²), the expected gain of E2 over E0 if
+  E2 were the true mean. It uses predictions only, not outcomes.
+- **Results** (`prefreeze_checks.C1_loss`):
+
+| | Raw bps² | Weighted, no floor | Weighted, floor (current) |
+|---|---|---|---|
+| P-1 MDE (α = 0.05, June–August) | 0.458 | 0.0185 | 0.0172 |
+| Own ex-ante MMI | 0.241 | 0.040 | 0.038 |
+| (i) power: MDE ≤ own MMI (literal ≤ 0.035) | fails (fails) | passes (passes) | passes (passes) |
+| Kish n_eff (share of n) | 51,188 (100%) | 6,893 (13%) | 10,863 (21%) |
+| (ii) top-1% share of E0 loss / of P-1 abs(d) | 35% / 35% | 54% / 48% | 50% / 45% |
+| (iii) largest leave-one-cluster-out shift / MDE | 0.45 | 0.38 | 0.36 |
+| Institutional stratum: top-1% share | 19% | 19% | 17% |
+
+- **Outcome: no candidate meets all three criteria.** All fail (ii); raw also fails (i). The rule's "neither"
+  branch applies:
+  - **the floored noise-weighted loss stays primary (D-2);**
+  - the tail concentration is reported as a limitation with every result;
+  - no further tuning of the loss.
+  - Floored is better than unfloored on every stability metric (MDE, n_eff, tail share, leave-one-cluster-out).
+- **Challenge: criterion (ii) cannot be met by any loss that scores the mean on this data.**
+  - The unweighted squared error already puts 35% in the top 1%. The tail comes from the price noise (jumps), not
+    from the weights.
+  - Only a bounded-influence loss (for example Huber) reduces it. The scoring functions consistent for the mean
+    are exactly the Bregman functions (Gneiting 2011), and Huber is not one of them, so it does not score mean
+    cost.
+  - **Recommendation:** keep (ii) as a reported diagnostic, not a criterion. In the institutional stratum all
+    three losses meet it (17–19%).
+- **Huber threshold units:** c = 9.49 applies to the standardised residual u = (y − ŷ)√w, i.e. in units of the
+  background-noise SD, not to raw bp errors. Huber stays a pre-registered sensitivity (5.9), not the primary loss.
+- **Estimated weights (NIST §4.1.4.3):** weighted least squares assumes the weights are known, or well estimated.
+  Ours are ex-ante and model-based (pre-start σ_s², the fill schedule, D2's error variance), never fitted to
+  residuals. The floor limits the damage from an underestimated b; the unfloored loss is the sensitivity, and it
+  is less stable.
+
+##### C1a. P-1's attainable effect (a challenge to "P-1 is powered")
+- **Finding:** E3 and SQ-cal (both under V2) make very similar predictions. The rms of √w (ŷ_E3 − ŷ_SQcal) is
+  0.075; the mean absolute difference is 0.06 bp.
+- If either model were the true mean, P-1's expected differential would be **mean(w (ŷ_E3 − ŷ_SQcal)²) = 0.0056**
+  (institutional stratum 0.0131). P-1's MDE is 0.0172 (stratum 0.040).
+- **Power at that effect is about 15%** (stratum also about 15%).
+- More generally, if the truth is SQ-cal + k × (E3 − SQ-cal), the expected d is (2k − 1) × 0.0056. **P-1 reaches
+  its MDE only if the true state effect is about twice E3's adjustment (k ≈ 2).**
+- So "P-1 is powered" holds only against MMI_cost = 0.035. That MMI is a quarter of the E2 vs E0 contrast, and
+  it is about six times P-1's expected differential if either model were true. A non-significant P-1 is the expected
+  outcome even if E3 is right.
+- **Options (open for the user):**
+  - **(a)** keep P-1 as decided, and state the attainable effect and its power in 5.9 and 5.21;
+  - **(b), recommended:** keep P-1 as the sole primary test at α = 0.05, two-sided (unchanged), and pre-register
+    how its 95% CI is read, with a **non-inferiority margin δ = MMI_cost = 0.035** fixed now:
+    - lower bound > −δ: E3 is not materially worse than SQ-cal;
+    - lower bound > 0: E3 is better (superiority);
+    - upper bound < 0: SQ-cal is better; upper bound < −δ: E3 is materially worse.
+    - Reading non-inferiority and then superiority from one 95% CI needs no multiplicity adjustment: it is a
+      simple closed test (CPMP 2000, §IV.1). The margin must be fixed before the data are seen (§III); it is
+      fixed here.
+    - Power: if the true d is 0, non-inferiority at δ = 0.035 is shown with probability > 99%. The reading fails
+      only if the true state effect runs opposite to E3's adjustment and is larger than it (k below about −1.5).
+      It is a weak test, but it gives P-1 a conclusion in both directions.
+  - **(c)** make E3 vs E0 (frozen amplitude) the sole primary test and move P-1 to secondary. It has an
+    attainable effect (calibration d = +0.142, MDE 0.150, about 75% power), but it tests only that the
+    calibrated model predicts better than zero impact, not the state structure.
+
+##### C2. The large clusters
+- **Checks:** within-cluster counterparty share; chaining and size distribution; the cluster-threshold
+  sensitivity; a day-shift baseline; equal-master weighting; leaving out the largest cluster, and the three
+  largest together.
+- **Rules (user):** an artefact → fix the clustering and rerun the power analysis; genuine → keep it and account
+  for the dependence; a high within-cluster counterparty share → a sensitivity run without within-cluster
+  matched trades.
+- **Results** (`prefreeze_checks.C2_clusters`):
+  - **Threshold sensitivity** (masters linked when they share an exact (t₀, t_end) at least k times): k = 2 gives
+    3,447 clusters, the largest with 16,413 metaorders (2 masters); k = 3 gives 3,517, the largest 8,387 (1 master);
+    k = 5 gives 3,650; k = 10 gives 3,897.
+  - **Largest cluster:** 2 masters with 8,387 and 8,026 metaorders. They are joined by one link: exactly 2 shared
+    exact groups (3 in all, all on the same side, none a single-block metaorder). There is no chaining. The two
+    split at k = 3, and each would then be the largest cluster on its own. Merging them is conservative: one
+    resampling unit instead of two.
+  - **Third cluster:** 502 masters, 4,112 metaorders, 48,549 linked pairs. One pair shares up to 18 groups, and one
+    master links to up to 363 others. All shared groups are on one side. This is coordination, or a common reaction
+    at sub-second precision. It carries 0.07% of the primary weight.
+  - **Day-shift baseline** (20 draws; pairs that drew the same shift are dropped and the count rescaled): 0 linked
+    pairs, against 48,636 observed. The links are not chance. Whole-day shifts break any coincidence at
+    millisecond precision, so this does not separate coordination from a shared reaction.
+  - **Same-second comparison:** 568 groups and 50,085 linked pairs at 1-s resolution, against 441 and 48,636 at
+    exact timestamps. The coincidences are almost all exact.
+  - **Counterparties** (maker side found for 100% of kept taker volume): trades against the same master 0.05%;
+    other masters of the same cluster 0.19% (0.8% in the largest cluster). Low, so the rule needs no sensitivity
+    run.
+  - **Cluster sizes:** median 2 metaorders per cluster, p90 12, p99 88, maximum 16,413. 3,429 of the 3,447 clusters
+    are single masters.
+  - **Weight concentration (new finding):** the largest cluster carries 44.8% of the primary weight. The second (one
+    master, 5,798 metaorders) carries 28.2%. **Three masters carry 73% of the weight.** The Kish effective number
+    of clusters by primary weight is **3.6** (8.1 by metaorder count), out of 3,447.
+  - **Leaving out large clusters** (primary loss; d with SE over two months):
+
+| | All | Without the largest | Without the largest three |
+|---|---|---|---|
+| n | 51,188 | 34,775 | 24,865 |
+| P-1 d (SE); MDE, June–August | +0.003 (0.007); 0.017 | +0.007 (0.007); 0.018 | +0.010 (0.009); 0.023 |
+| E2 vs E0 d (SE) | +0.140 (0.057) | +0.087 (0.051) | +0.124 (0.062) |
+| MMI_cost (realised) | 0.035 | 0.022 | 0.031 |
+
+  - **Equal weights:** per master, P-1 −0.0006 and E2 vs E0 +0.019; per cluster, −0.0005 and +0.025.
+- **Decision:** the clusters are genuine, so they are kept as they are (no artefact; the one weak link merges
+  two masters, which is conservative). The counterparty share is low, so no sensitivity run is needed, and the
+  deferred counterparty-network baseline is not justified.
+  - **Accounting for the dependence:** the inference is already clustered by master and day. But with about 3.6
+    effective clusters, cluster-robust inference can be unreliable when a few clusters dominate (MacKinnon,
+    Nielsen & Webb 2023). The bootstrap SEs and MDEs of the primary loss may be optimistic, and the primary
+    evidence comes mostly from three accounts.
+  - **Pre-registered (recommended):**
+    - the Kish effective number of clusters by weight is reported with every result;
+    - the leave-largest-cluster-out and equal-weight-per-master results are reported with every primary and
+      secondary result;
+    - **a significant P-1 is stated as robust only if, with the largest cluster left out, d has the same sign.**
+      Otherwise it is reported as driven by one cluster.
+  - **Option (user):** cap any cluster's share of the total weight (for example at 5%). It would reduce the
+    concentration, but weights would no longer depend only on b, and it is further loss tuning, which C1's rule
+    stops. Not recommended now.
+
+##### C3. NE (naive empirical) diagnostics
+- **Question (user):** NE's MDE is about 18 × P-1's. Is this an implementation problem?
+- **Checks** (`prefreeze_checks.C3_NE`):
+  - **Buckets:** every Q/V_D quintile is populated by construction; training buckets hold 4,281–5,950 metaorders
+    (Kish n_eff 580–2,200), test buckets 2,384–10,128. No fallback is used.
+  - **Predictions:** NE uses the same y, weights and population as the loss. Its bucket means are −0.79 to
+    +1.39 bp, with two-way SEs of 0.34–1.34 bp. E3's predictions have a median of 0.14 bp. The largest jump
+    between adjacent buckets (1.5–1.7 bp) is about 1.1–1.3 SE of the difference.
+  - **Paired differences (Diebold–Mariano logic):** for a squared loss, d_i = w (ŷ_A − ŷ_B)(2y − ŷ_A − ŷ_B), so
+    the spread of d scales with the size of the prediction gap. NE's gap from E3 is 5.1 × P-1's (rms of √w Δŷ:
+    0.38 against 0.075). The spread of d is 6.0 × P-1's. The remaining factor of about 3 in the MDE ratio
+    (18) comes from stronger clustering of P-2's differences by master and day, and from Holm's α/2 (a factor of
+    1.1).
+  - The calibration amplitudes inside the NE comparison are the same as in the power analysis.
+- **Decision (rule):** no bug, sparsity or fallback; the noise is inherent. **NE is kept, and P-2 / P-3 are
+  classified as underpowered** (as pre-registered in 5.9).
+
+##### C4. Decay: conditional response regression (replaces the isolated-only trigger)
+- **Specification** (user; `prefreeze_checks.C4_decay_regression`):
+  - **Population:** primary metaorders with r(10 s), r(5 min), r(30 min), pre-start drift and σ available, and
+    t_end + 30 min before the split boundary.
+  - **Regression**, one per horizon h ∈ {10 s (the completion anchor), 5 min, 30 min}: sign-aligned r(h) on a
+    constant; E2's predicted completion impact; the master's own subsequent signed flow in (t_end, t_end + h],
+    as taker and as maker separately; the external flow (the market's net taker flow without any trade that
+    involves the master; a self-trade between two of the master's accounts is removed once); log Q/V_D; log duration; log participation; σ; and the 30-min pre-start drift.
+    Flows enter on the square-root scale: sign(f) σ √(abs(f)/V_D) × 10⁴.
+  - **Weights:** regression 1/max(V_h, its 5% quantile), with V_h the ex-ante background variance to t_end + h;
+    averaging E2 peak / V_h, the same in numerator and denominator (as R(h), 5.18).
+  - **Adjusted retention:** the ratio of average predicted responses on the common population, with own flow set
+    to 0 and external flow as observed. **Sensitivity:** external flow set to 0 as well.
+  - **Inference:** two-way master × day bootstrap with the regressions refitted in every resample (1,000). The SE
+    is that of the linearised ratio (N_r − R D_r)/D, because bootstrapping the ratio itself is unstable when the
+    denominator is small in a resample (the first version gave SEs in the thousands; fixed before this run).
+  - The ratio of averaged predictions, not an average of per-metaorder ratios, follows Mooldijk et al. (2025).
+- **Own-flow construction (from the independent review):** a same-side hidden taker fill within 30 min would
+  extend the metaorder, because runs are split only at a side flip or a gap over 30 min. So same-direction own
+  taker flow after t_end can come only from TWAP, liquidation or vault fills, or after a flip. The master's
+  passive fills are own flow (maker column), and the takers who hit them are not external flow.
+- **Results:**
+  - **Population:** 51,175 metaorders, 3,986 masters.
+  - **Re-trading direction** (the master's taker fills after t_end): at 5 min, 43% have none, 5% are in the same
+    direction, 19% opposite, 33% mixed; 52% have maker fills. At 30 min: 35% none, 4% same, 12% opposite, 49% mixed;
+    61% have maker fills. The mean aligned own net flow, as a multiple of Q, is −4.0 (taker) and +2.0 (maker) at
+    5 min, and −18 and +20 at 30 min. These means are dominated by a few very active accounts.
+  - **Retention** (SE over two months):
+
+| Horizon | Raw R(h) | Adjusted, own flow = 0 | Adjusted, own = external = 0 | E3 predicted | Adjusted − E3 (SE) | MDE of the difference, June–August |
+|---|---|---|---|---|---|---|
+| 5 min | 0.70 (0.09) | 0.96 (0.17) | 0.98 (0.20) | 0.92 | +0.03 (0.17) | 0.44 |
+| 30 min | 0.59 (0.14) | 0.91 (0.29) | 0.93 (0.34) | 0.93 | −0.02 (0.29) | 0.76 |
+
+  - With external flow also set to 0, the differences are +0.06 (MDE 0.52) and −0.01 (MDE 0.90).
+  - **Coefficients:** own taker flow +0.75 at 5 min and +1.00 at 30 min (bp of response per bp of
+    square-root-scaled flow); external flow +0.74 and +0.95. Own maker flow −1.0 and −1.3: the master's passive
+    fills are trades that others initiate against its quotes, so they carry those traders' price pressure. Setting
+    own flow to 0 removes those trades as well; the external-flow sensitivity brackets this.
+  - **Donier & Bonart isolation** (descriptive): 1.2% of the population qualify (610 metaorders, 132 masters). Raw
+    retention there is 0.24 (SE 0.25) at 5 min and −0.28 (SE 0.43) at 30 min, against E3's 0.91 / 0.92 on the same
+    subset. Selecting on the post-execution market flow makes this subset's retention low by construction. Only
+    its SEs are cited: its two-month variance exceeds the one-month average, so the A + B / K scaling gives no
+    useful MDE.
+  - **Power (checked first, as the user asked):** the June–August MDE of the difference is 0.44 at 5 min and 0.76
+    at 30 min, about 3–5 times the 0.15 threshold. **The decay comparison is not powered for 0.15.**
+  - **Reading:** the fall in raw retention (0.70 / 0.59) is consistent with the master's own later trading. With
+    own flow set to 0, the adjusted retention (0.96 / 0.91) matches E3 (0.92 / 0.93), but the CIs are wide
+    ([0.62, 1.29] and [0.35, 1.48]).
+  - **Decision on April–May:** E3 is not falsified at detectable effect sizes, and slow decay is not an A5
+    candidate on calibration evidence.
+- **Rule for June–August (frozen), replacing the 5.18 trigger:** slow decay stays an A5 candidate only if, at
+  5 min or 30 min, all of these hold:
+  - the adjusted retention (own flow = 0) differs from E3's predicted retention by more than its June–August MDE
+    and by at least 0.15;
+  - the two-way 95% CI of the difference excludes 0;
+  - the same direction, with a difference of at least 0.15, holds with external flow also set to 0.
+  - Otherwise E3 is kept, and the result is stated as "not falsified at detectable effect sizes".
+- **Reading:** observational. Subsequent trading is endogenous, so the adjusted retention is not an isolated
+  causal retention. The Donier & Bonart isolation subset is descriptive only.
+
+##### C5. TWAP evidence
+- **Reported separately** (`prefreeze_checks.C5_twap`): completed, incomplete / failed, missing intent, and
+  completed + incomplete pooled. For each: intended against executed quantity and duration; implementation
+  shortfall split into execution and opportunity cost (Perold 1988); pre-start drift; maker / taker.
+- **Results (April–May):**
+  - All 2,935,820 BTC TWAP fills in April–May are taker fills (no maker rows), so the master's passive fills
+    cannot offset a TWAP's measured cost.
+  - Completed (5,374): executed duration / planned 1.00 (p10–p90 1.00–1.01); opportunity cost 0 by
+    construction; weighted mean IS +0.21 bp.
+  - Incomplete / failed (5,266): executed duration / planned 0.18 (median; p10–p90 0.003–0.74); weighted mean IS
+    +0.24 bp, of which opportunity cost +0.22 bp.
+  - Pooled amplitude 0.31 (SE 0.09), 95% CI [0.13, 0.49].
+  - **Pre-start drift:** amplitude 0.28 / 0.36 / 0.24 by tercile (SEs 0.29 / 0.13 / 0.20). There is no rising
+    pattern, unlike hidden metaorders (0.29 / 0.34 / 0.52, 5.27).
+  - **Comparability with the simulator's targets:** only 9% of TWAPs fall inside the institutional bounds (5.28).
+    Their median participation is below 0.1%. Inside the bounds: n = 966, 220 masters, amplitude **0.22
+    (SE 0.21), 95% CI [−0.18, 0.62]**.
+- **Rule (user):** if the CI lies entirely below 0.5 with comparable targets, add a × 0.33 E2-amplitude member to
+  the Part B impact ensemble as a sensitivity scenario; otherwise keep the ensemble.
+- **Frozen specification:**
+  - comparable targets = TWAPs inside the institutional bounds of 5.28: Q/V_D on the intended size, executed
+    participation, and planned duration 60–1,800 s;
+  - completed + incomplete pooled, implementation shortfall against intended size;
+  - noise-weighted WLS amplitude through the origin, two-way bootstrap SE (2,000 resamples), normal 95% CI.
+- **April–May:** the pooled CI lies below 0.5, but the targets are not comparable. In the comparable subset the
+  CI includes 0.5. **The rule does not fire on April–May; the ensemble stays as it is.**
+- **June–August (recommended):** apply the frozen rule once to June–August institutional-bound TWAPs only (out
+  of sample). With three months the CI half-width is expected to be at least about 0.3, so the rule fires only
+  if the amplitude is about 0.2 or lower.
+
+##### C6. E0 comparisons
+- **Clarification:** "E2 does not beat zero" referred to the amplitude-refit cross-fit under the unweighted bps²
+  loss (d = −0.14, SE 1.64).
+- **Results** (`prefreeze_checks.C6_E0`; d > 0 favours the model; SE over two months):
+
+| Model vs E0 | Amplitude refit, all | Amplitude refit, institutional | Published amplitude (no refit), all |
+|---|---|---|---|
+| E2 / SQ-cal | +0.140 (0.056) | +0.324 (0.197) | −0.200 (0.218) |
+| E3 | +0.142 (0.056) | +0.309 (0.191) | −0.295 (0.219) |
+| E3, Bybit reference | +0.137 (0.054) | +0.320 (0.188) | +0.023 (0.102) |
+| SQ-pub | +0.140 (0.056) | +0.324 (0.197) | +0.083 (0.084) |
+| AL-pub | +0.068 (0.027) | +0.301 (0.152) | −112 (52) |
+| P-weak | +0.143 (0.058) | +0.326 (0.193) | −0.299 (0.262) |
+| P-strong | +0.149 (0.060) | +0.324 (0.184) | −0.711 (0.427) |
+
+- **Reading:**
+  - With the amplitude refit, every model beats E0 on calibration (z ≈ 2.5).
+  - Without a refit, a model beats E0 in expectation only if its fitted amplitude a exceeds 0.5. With prediction
+    x and truth a x, the gain over E0 is (2a − 1) mean(w x²).
+  - Observed: E2, E3, P-weak and P-strong (a = 0.29–0.43) lose; E3 with the Bybit reference (0.49–0.58) ties;
+    SQ-pub (0.58–0.66) does slightly better (not significant); AL-pub (0.02) loses badly. **Zero-refit failure is the amplitude
+    discrepancy (5.27), not a new problem.**
+- **Rule (user, frozen):**
+  - calibration stage: if amplitude-refit models had failed to beat E0, we would investigate before the freeze.
+    They do not fail, so nothing is triggered.
+  - holdout: any failure against E0 is reported as it is; follow-up is exploratory only.
+- **Total-cost targets:** wherever a target includes non-impact components (half spread, fees), E0 keeps those
+  same components and sets only impact to zero.
+
+##### C7. Identity shuffle: interpretation (frozen in 5.22)
+- If real metaorders show significantly higher cost or retention than shuffled ones (the two-way 95% CI of Δ
+  excludes 0 at completion, 5 min or 30 min): consistent with an information component (or with coherent
+  trading patterns). Otherwise: consistent with mechanical impact, but not causal proof.
+- It runs on April–May in parallel and does not block the freeze.
+
+##### Amplitude MMI in bp (user item B5; `results/sim/p3_amp_mmi_bp.json`)
+- The amplitude MMI of 0.25 (E2-amplitude units), converted to bp of execution cost for the benchmark orders. The
+  orders are parent orders executed over one 300-s episode on FIT-a days, with E2 cost = (2/3) × 1.396 × σ_D
+  √(Q/V_D) × 10⁴. Values are day medians (p10–p90 across the 78 days):
+
+| Parent order | E2 cost, bp | MMI 0.25, bp | Stratum amplitude MDE 0.52, bp | Full-sample amplitude MDE 0.27, bp |
+|---|---|---|---|---|
+| 5 BTC | 1.70 (1.33–2.20) | 0.42 (0.33–0.55) | 0.88 | 0.46 |
+| 20 BTC | 3.39 | 0.85 | 1.76 | 0.92 |
+| 50 BTC | 5.37 (4.21–6.97) | 1.34 (1.05–1.74) | 2.79 | 1.45 |
+
+- The MMI is kept at 0.25: a quarter of E2's predicted cost, about 0.4–1.3 bp for these orders. The stratum
+  cannot detect less than about 0.9–2.8 bp, so it is not powered for amplitude (5.28).
+
+##### Deferred (user, item D)
+- A counterparty-network or randomisation baseline: only if C2 justified it. **It did not** (see C2).
+- A propagator model: an A5 candidate only if C4 leaves a weakness.
+- Alternative decay forms: A5, only if triggered.
+- Before any RL training on a changed impact model: a check for profitable round trips (Gatheral 2010).
+- Hawkes models: future work (Bacry & Muzy 2014; Bacry, Mastromatteo & Muzy 2015).

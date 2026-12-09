@@ -21,10 +21,11 @@ Update them at the end of every task.
   (R), then A4.
 - **A3:** go via the free Hugging Face mirror (no AWS), with the pilot done (`docs/a3_feasibility.md`, addendum).
   Pillar 3 window 2026-04..08 (Sep–Dec untouched). Apr–Aug BTC downloaded (153 days, 3.2 GB fills + 51 MB books;
-  `results/sim/hl_integrity.json`). Pillar 3 amendment: `docs/p3_amendment_draft.md` v4 (final candidate; NOT
-  frozen). Freeze conditions 1–4 of its 5.31 are met (complete mapping, final power run
-  `results/sim/p3_power.json`, sensitivity runs, independent review); it waits for the user's approval and three
-  open points (primary loss, amplitude MMI, decay trigger). No June–August outcome before the freeze.
+  `results/sim/hl_integrity.json`). Pillar 3 amendment: `docs/p3_amendment_draft.md` v5 (NOT
+  frozen). Its 5.32 holds the user's pre-freeze checks C1–C7 (2026-12-10) with rules and April–May results;
+  freeze conditions 1–4 of 5.31 are met (final run `results/sim/p3_power.json`, section `prefreeze_checks`). It
+  waits for the user's review and four open points (P-1's reading, weight concentration, the C1 tail criterion,
+  the C5 rule's data). No June–August outcome and no confirmation data before the freeze.
   Barone & Lillo values (`results/sim/f1_addendum_barone_lillo.json`) and the Tokyo shuffle values
   (`results/sim/tse_shuffle_values.json`) stay unread by the main session until their freeze / diagnostic.
   Metadata pull: `scripts/sim/hl_meta_pull.py` -> `data/hl_meta/` (complete). The final power analysis picked

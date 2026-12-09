@@ -193,3 +193,45 @@ Page, section and equation numbers below refer to the arXiv versions I read: 141
   - Uninformed (mechanical) impact decays to zero only asymptotically, as a slow (T/t)^{1/2} power law.
   - The model attributes all permanent impact to the information/correlation term, which may itself be the market's reaction to the trade.
 - **Neither paper measures multi-day decay.** The equity-market claims of full mechanical relaxation that both papers invoke come from Brokmann et al. (2015) and Gomes & Waelbroeck (2015), not from either Donier paper.
+
+## (d) Checks of 2026-12-10 (references given with the user's pre-freeze review)
+
+Each item was checked against its Crossref record (DOI, title, authors, venue, volume, issue, pages) or its arXiv
+abstract page, on 2026-12-10. Item numbers are those of `docs/references.md` after that day's renumbering.
+
+- **The two titles the user asked us to verify:**
+  - **arXiv:1407.3390** is Brokmann, Sérié, Kockelkoren & Bouchaud (2015), *Slow decay of impact in equity
+    markets* (item 3). It is not Bucci et al. (2018, arXiv:1901.05332, item 4), whose title is almost the same.
+  - **doi:10.1093/aje/kwae162** is Mooldijk, Labrecque, Ikram & Ikram, *Ratios in regression analyses with causal
+    questions*, *American Journal of Epidemiology* 194(1), 311–313 (issue 2025, online 2024; item 26).
+- **Confirmed as given, with details added:**
+  - Bucci et al. arXiv:1804.09565 is *Co-impact: Crowding effects in institutional trading activity*,
+    *Quantitative Finance* 20(2), 193–205, doi:10.1080/14697688.2019.1660398 (online 26 Sep 2019; item 9).
+  - Taranto et al. arXiv:1602.02735: the preprint title differs from the journal title (item 11; see (b)).
+  - Gatheral (2010), *Quantitative Finance* 10(7), 749–759, doi:10.1080/14697680903373692 (item 15).
+  - Perold (1988), *J. Portfolio Management* 14(3), 4–9, doi:10.3905/jpm.1988.409150 (item 18).
+  - Holm (1979) and the NIST handbook §4.1.4.3 page were already in the list (items 16, 17).
+  - Gneiting (2011), *JASA* 106(494), 746–762, doi:10.1198/jasa.2011.r10138 (item 21).
+  - Diebold & Mariano (1995), *JBES* 13(3), 253–263, doi:10.1080/07350015.1995.10524599 (item 22).
+  - Cameron, Gelbach & Miller (2011), *JBES* 29(2), 238–249, doi:10.1198/jbes.2010.07136 (item 23).
+  - MacKinnon, Nielsen & Webb (2023), *J. Econometrics* 232(2), 272–299, doi:10.1016/j.jeconom.2022.04.001
+    (item 24).
+  - MacKinnon, Nielsen & Webb arXiv:2205.03288 is the *Stata Journal* paper *Leverage, influence, and the
+    jackknife in clustered regression models: Reliable inference using summclust*, 23(4), 942–982,
+    doi:10.1177/1536867X231212433 (item 25). It is a different paper from item 24.
+  - Bacry & Muzy arXiv:1301.1135, *Quantitative Finance* 14(7), 1147–1166, doi:10.1080/14697688.2014.897000
+    (item 30).
+  - Balch et al. arXiv:1906.12010: an ICML 2019 workshop paper; Crossref has no proceedings DOI (item 31).
+  - Zarinelli et al. arXiv:1412.2152 and Donier & Bonart arXiv:1412.4503 were already in the list (items 8, 5).
+- **Donier & Bonart §5.3 (isolation rule), rechecked:** metaorders that account for more than 75% of the market's
+  net order-flow imbalance over [t₀, t₀ + 10T], about 3% of the sample, labelled "uninformed" (as in (c) above).
+  The window extends past the end of execution, so in Amendment 5 the rule defines a descriptive subset only
+  (5.18, 5.32 C4). Our implementation reads it symmetrically: the rest of the market's net flow over that window,
+  without trades involving the master, is within Q / 3 of zero.
+- **Added after the review, for C1a:** CPMP (2000), *Points to consider on switching between superiority and
+  non-inferiority*, CPMP/EWP/482/99 (item 27). Checked against the EMA page and the copy in *Br J Clin
+  Pharmacol* 52(3), 223–228 (2001), doi:10.1046/j.1365-2125.2001.01397-3.x (Crossref). §IV.1: a 95% CI lying
+  entirely above zero, not only above −Δ, shows superiority, and there is no multiplicity issue because this is a
+  simple closed test. §III: the margin must be fixed in advance. The EMA page marks the document as superseded by
+  EMA/301654/2025, a draft (consultation closed 31 May 2026) at the time of checking.
+- **How each is used:** in `docs/references.md`, next to the entry.
