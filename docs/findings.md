@@ -300,8 +300,9 @@ It is descriptive, not causal.
 HL metaorders lie inside the benchmark's joint range. The institutional-regime stratum holds 5,962 metaorders
 from 314 masters (Kish n_eff 758). Its amplitude MDE for June–August is 0.52, so Pillar 3 cannot validate the
 amplitude for the simulator's regime (under the amplitude MMI of 0.25, accepted provisionally by the user on
-2026-12-10). In bp of execution cost for the benchmark orders, 0.25 is about 0.42 / 0.85 / 1.34 bp (5 / 20 /
-50 BTC), and the stratum's MDE is about 0.88 / 1.76 / 2.79 bp.
+2026-12-10). In bp of execution cost for the benchmark orders, 0.25 is about 0.43 / 0.85 / 1.35 bp (5 / 20 /
+50 BTC), and the stratum's MDE is about 0.89 / 1.77 / 2.80 bp (`p3_amp_mmi_bp.json` v2, with the env's frozen
+causal σ_D / V_D; v1 gave 0.42 / 0.85 / 1.34 and 0.88 / 1.76 / 2.79).
 *Source:* `scripts/sim/p3_bybit_benchmark.py`, `p3_power.json` (`representativeness`),
 `results/sim/p3_amp_mmi_bp.json`. *Status:* **confirmed** (calibration power).
 
@@ -354,3 +355,44 @@ For prediction x and truth a·x, the gain over E0 is (2a − 1) mean(w x²). On 
 (a ≈ 0.02) loses badly. With the refit, every model beats E0 (z ≈ 2.5). "E2 does not beat zero" referred to the
 unweighted bps² loss.
 *Source:* `p3_power.json` (`prefreeze_checks.C6_E0`). *Status:* **confirmed** (April–May).
+
+**F-44 · The HL amplitude depends on whose metaorders carry the weight.** The refit amplitude (E2 units) is 0.39 under
+the noise weights (3.6 effective clusters), 0.28 without its five largest masters, 0.70 in the institutional
+regime under the noise weights (one account holds 82%; cluster-jackknife SE 0.34), −0.10 (two-way SE 0.23; 95% CI
+[−0.55, 0.36]) account-balanced within the institutional regime (310 effective clusters), and −0.96 (two-way SE 0.46)
+account-balanced over all accounts.
+*Source:* `results/sim/p3_estimand.json`, `results/sim/p3_estimand_sizes.json`. *Status:* **confirmed** (April–May;
+descriptive).
+
+**F-45 · Account-balancing over all accounts changes the population, not only the weights.** Weighted median 0.026
+BTC over 23 minutes; 61% of the weight on masters with at most three metaorders; 4% institutional; negative refit
+amplitude. Within the institutional regime it gives a median of 4.7 BTC over 6.2 minutes and Q / V_D 1.7 × 10⁻⁴,
+close to the 20-BTC benchmark (2.1 × 10⁻⁴), with 310 effective clusters and jackknife / bootstrap CI widths within
+2%.
+*Source:* `p3_estimand_sizes.json`, `p3_estimand.json`. *Status:* **confirmed** (April–May).
+
+**F-46 · The primary E2-vs-E0 comparison cannot reach 80% power under any candidate estimand.** Projected power at
+the pre-specified effect over June–August: 40% (noise-weighted), 0% (account-balanced), 0.4% (account-balanced
+institutional; the frozen refit is negative), 18% (noise-weighted institutional). By the user's rule Pillar 3 makes
+no primary confirmatory claim.
+*Source:* `p3_estimand.json` (`C2_power`). *Status:* **confirmed** (calibration power).
+
+**F-47 · P-1's economic margin is about 9–10 × the largest difference E3 and SQ-cal can produce.** m = 0.0625 S2 (a
+cost error of 25% of E2's prediction; 0.43 / 0.85 / 1.35 bp for 5 / 20 / 50 BTC over 300 s) against an attainable
+|d| of 0.0085 (institutional, account-balanced) or 0.0056 (noise-weighted). Equivalence at m is expected and says
+nothing about structure. Under the institutional account-balanced estimand its power is 22% (95% CI rule).
+*Source:* `p3_estimand.json` (`C3_P1`). *Status:* **confirmed** (calibration power).
+
+**F-48 · For all-taker schedules on Bybit, fees dominate cost and impact comes second.** FIT-a medians, bp: E2
+impact 1.70 / 3.41 / 5.38 for 5 / 20 / 50 BTC (any schedule); mechanical slippage 0.22 / 1.25 / 3.25 for an
+immediate sweep (p90 1.09 / 4.60 / 11.57) and below 0.1 when sliced over 5 or 30 minutes; half-spread 0.006; taker
+fee 5.5. Total over 5 minutes 7.2 / 8.9 / 11.0. The amplitude MMI (0.25) is about 6–12% of total cost.
+*Source:* `results/sim/p3_magnitude.json`. *Status:* **confirmed** (FIT-a; replay without depletion between child
+orders).
+
+**F-49 · Talos's published BTC example is about 0.7 × E2.** For USD 1 million over one hour, Talos gives a liquidity
+cost (spread + impact) of 1.8 bp (total 4.4 bp with time risk). The same order on Bybit (11.65 BTC, 0.30% of
+hourly volume) costs 2.60 bp under E2, 2.41 bp under E3 and 0.86 bp under E2×0.33.
+*Source:* `p3_magnitude.json` (`talos_usd1m_1h`); Talos's "Before the First Fill" page (references.md). *Status:*
+**tentative** (qualitative; one pre-trade model example across many venues, not a measurement).
+

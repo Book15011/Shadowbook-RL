@@ -112,3 +112,27 @@ Rule: explain each strategy's or agent's behaviour before building the next one.
   15%); the weight concentration (3 masters carry 73% of the weight); the C1 tail criterion; and applying the C5
   rule to June–August.
 
+## Part A validation review (the user, 2026-12-10, second; details in `docs/p3_amendment_draft.md` 5.33–5.35)
+
+- **Understanding:** Pillar 3 cannot discriminate model structures (state dependence is studied mainly on Bybit,
+  Pillar 2) and cannot validate the amplitude at our order sizes. The weight concentration is a design problem.
+  E3's decay is retained, not validated. "Realism" means backtesting execution strategies more realistically than
+  replay; conditional response curves and strategy-level evidence are added.
+- **Decisions:**
+  - estimand: account-balanced weighting if it meets the C1 criteria (recommended variant: within the
+    institutional regime; open for the user);
+  - primary: E2 (refit) vs E0 out of sample, only if powered at 80%. It is not (C2), so Pillar 3 is descriptive
+    and makes no primary confirmatory claim;
+  - P-1: key secondary, with an economic margin (non-inferiority, superiority, equivalence; C3);
+  - P-2 / P-3: secondary, underpowered;
+  - E2×0.33: a stress member, frozen now; Part B reported under the original and the expanded ensemble (C4);
+  - no simulator change before A4.
+- **A4 additions:** D1 (conditional response curves: Bybit P2-B / P2-A in curve form, and new HL trajectories
+  during execution) and D2 (a controlled intervention on 300 V1 windows: E0, E2, E3, P-weak, P-strong, E2×0.33;
+  SWEEP, TWAP, CONST3, R4; rankings rule).
+- **Memos only:** Noble et al. 2026 (A5 / future), Li et al. 2022 (not in A4), an ABIDES-style comparison (Part B
+  robustness).
+- **Process:** one iteration on C1–C5; freeze every rule and threshold; the user approves the amendment; then
+  June–August opens. The confirmation set stays sealed; Part B's val and test stay untouched; D2 uses V1 days
+  only.
+

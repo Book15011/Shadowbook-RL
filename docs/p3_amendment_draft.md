@@ -1,6 +1,10 @@
 ### Amendment 5 (DRAFT, 2026-12-10): Pillar 3 protocol (Hyperliquid); written before any Jun–Aug 2026 outcome
 
-**Status:** draft v5, for the user's review. It adds the pre-freeze checks C1–C7 that the user asked for on
+**Status:** draft v6, the final amendment for the user's approval. v6 adds the user's second review of
+2026-12-10 (5.33): the decisions, the checks C1–C5 with their April–May results, and every rule and threshold
+frozen for June–August. It also specifies D1 / D2 for A4 (5.34) and three memos (5.35). One decision is open
+(5.31): the C1 estimand, (iii) recommended. Where 5.33 and earlier sections disagree, 5.33 governs.
+v5 added the pre-freeze checks C1–C7 that the user asked for on
 2026-12-10, with their rules, thresholds and April–May results (5.32), and the open decisions they raise (5.31).
 The decisions of 2026-12-09 are included (testing structure, loss, arrival price, amplitude diagnostics,
 representativeness, decay horizons, retained experiments). Freeze conditions 1–4 in 5.31 are met; the final
@@ -156,6 +160,11 @@ All in normalised units: cost / (σ_D · 10⁴) against Q / V_D, and duration in
   predictor as SQ-cal, Y σ_D √(Q/V_D), fitted on the same data.
 - **E2 vs SQ-cal under V2 is identical by construction** (skill exactly 0). It cannot be a test.
 
+**Superseded by 5.33 (user, 2026-12-10, second review):** the primary test became E2 (refit) vs E0 (C2). Its power
+is below 80% under every candidate estimand, so it is descriptive only and Pillar 3 makes no primary confirmatory
+claim. P-1 is a key secondary result, read for non-inferiority, superiority and equivalence (C3). The loss weights
+follow the estimand chosen in C1; the inference is 5.33 C1's (D-13 to D-15).
+
 **Testing structure (user decision, 2026-12-09)** (hidden metaorders, primary cell, primary exclusions, V2,
 holdout as chosen in 5.21):
 - **P-1, the sole primary confirmatory test:** E3 vs SQ-cal, two-sided, at the full α = 0.05. Does state and
@@ -263,7 +272,8 @@ On Apr–May only, and committed with md5 before any Jun–Aug cost is computed:
 - the taker-share cut points (0.2, 0.8) and the 30-min pre-start drift tercile cuts (5.27);
 - the institutional-stratum bounds, the Bybit benchmark file and its md5, and the amplitude MMI (5.28);
 - the pre-freeze rules of 5.32: the C4 decay rule, the C5 TWAP rule and its specification, the C2 robustness
-  requirement, the C6 and C7 readings, and, if the user adopts it, the P-1 non-inferiority margin (C1a).
+  requirement, the C6 and C7 readings, and, if the user adopts it, the P-1 non-inferiority margin (C1a);
+- everything listed under "Frozen by 5.33", and the D1 / D2 specifications of 5.34.
 
 #### 5.13 Data-quality gates
 - **Day:** fills present; trade pairing passes; at least 1,430 book snapshots.
@@ -716,8 +726,8 @@ Apr–Aug 2026.
   - Amplitude: 0.70 (SE 0.20). MDE (α = 0.05, June–August) **0.52**; for the full sample 0.27.
 - **Rule:** the stratum is powered for amplitude if its June–August amplitude MDE (α = 0.05, 80% power) is at
   most **0.25** (amplitude MMI, in E2-amplitude units; accepted provisionally by the user on 2026-12-10). For the
-  benchmark orders 0.25 is about 0.42 / 0.85 / 1.34 bp of execution cost for 5 / 20 / 50 BTC over 300 s, and the
-  stratum's MDE of 0.52 is about 0.88 / 1.76 / 2.79 bp (5.32).
+  benchmark orders 0.25 is about 0.43 / 0.85 / 1.35 bp of execution cost for 5 / 20 / 50 BTC over 300 s, and the
+  stratum's MDE of 0.52 is about 0.89 / 1.77 / 2.80 bp (5.32; values updated in v6, see there).
   - **If it is not powered, we state that Pillar 3 cannot validate amplitude for the simulator's regime.**
   - **Result on calibration:** 0.52 > 0.25, so under the proposed MMI **the stratum is not powered for
     amplitude.** Pillar 3 cannot validate the amplitude for the simulator's regime. It can still test P-1 there.
@@ -742,9 +752,13 @@ execution speed:
 | D-7 | Mapping coverage: not needed. The final mapping covers 91.7% of taker volume and 95.0% of two-sided volume | 2026-12-09 |
 | D-8 | Bootstrap clusters: coordinated masters (sharing exact starts and ends at least twice) are merged into one cluster (5.9) | independent review, 2026-12-09 |
 | D-9 | The slow-decay trigger (5.18) is replaced by the conditional response regression rule (5.32 C4) | user, 2026-12-10 |
-| D-10 | Robustness requirement: a significant P-1 is stated as robust only if d keeps its sign with the largest cluster left out; effective clusters, leave-largest-out and equal-master results are reported with every result (5.32 C2) | proposed 2026-12-10, for the user to confirm |
+| D-10 | Robustness requirement: a result is robust only if, with the largest and with the three largest clusters left out, it keeps its sign and stays inside the full-sample 95% CI; effective clusters, leave-out and equal-master results are reported with every result (5.33 C1; it replaces the 5.32 C2 proposal) | user, 2026-12-10 (second review) |
 | D-11 | The market-making classification sums fill sizes in exact integer units of 1e-5 BTC (sizes are exact multiples). Parallel floating-point sums are not order-deterministic, and the count flipped between runs (1,354 or 1,355). With exact sums it is 1,358: four masters lie exactly on the 0.70 or 0.10 boundary. None has a metaorder in any sample, so no other value changed | reproducibility fix, 2026-12-10 |
-| D-12 | P-1's 95% CI is read against a non-inferiority margin δ = MMI_cost as well as against 0 (5.32 C1a, option (b)) | pending the user's choice |
+| D-12 | P-1's 95% CI is read for non-inferiority, then superiority (fixed sequence), and equivalence, with the margin m = 0.0625 S2 (5.33 C3) | user, 2026-12-10 (second review) |
+| D-13 | The primary test changes from P-1 to E2 (refit) vs E0. Its projected power is below 80% under every candidate estimand, so it is descriptive only: Pillar 3 makes no primary confirmatory claim. P-1 is a key secondary result (5.33 C2, C3). D-3 is superseded | user's rule, 2026-12-10 (second review) |
+| D-14 | The estimand: account-balanced weighting is adopted under the user's rule; variant (iii), within the institutional regime, is recommended over (ii) (5.33 C1) | pending the user's choice |
+| D-15 | Inference: the two-way block bootstrap of 5.9 is replaced by the two-way CV3 jackknife and the wild cluster restricted bootstrap; the reported CI is their outermost bounds (5.33 C1) | user, 2026-12-10 (second review) |
+| D-16 | The × 0.33 E2-amplitude member is added now as a stress scenario; the 5.32 C5 TWAP rule no longer changes the ensemble, and the June–August TWAP amplitude is reported only (5.33 C4) | user, 2026-12-10 (second review) |
 
 #### 5.31 Freeze conditions (user, 2026-12-09)
 The amendment is frozen only after all of these:
@@ -777,6 +791,12 @@ The amendment is frozen only after all of these:
    - **C1 criterion (ii):** keep the 20% tail-share criterion as a reported diagnostic only (recommended), since
      no mean-consistent loss can meet it on this data.
    - **C5:** apply the TWAP rule once, to June–August institutional-bound TWAPs only (recommended).
+   - **Settled by the user's second review (2026-12-10; 5.33):** P-1's reading (C3), the weight concentration
+     (C1, estimand), and the C5 rule (superseded by C4). The C1 tail criterion stays a reported diagnostic, as
+     recommended.
+   - **Open (v6):** the C1 estimand: **(iii)** account-balanced within the institutional regime (recommended) or
+     (ii) account-balanced over all accounts (the rule read literally). Then the user's approval of v6 as the
+     frozen amendment.
 6. Not blocking: the identity-shuffle diagnostic (5.22) runs on April–May in parallel.
 
 #### 5.32 Pre-freeze checks: rules, thresholds and April–May results (user review, 2026-12-10)
@@ -1063,13 +1083,16 @@ The amendment is frozen only after all of these:
 ##### Amplitude MMI in bp (user item B5; `results/sim/p3_amp_mmi_bp.json`)
 - The amplitude MMI of 0.25 (E2-amplitude units), converted to bp of execution cost for the benchmark orders. The
   orders are parent orders executed over one 300-s episode on FIT-a days, with E2 cost = (2/3) × 1.396 × σ_D
-  √(Q/V_D) × 10⁴. Values are day medians (p10–p90 across the 78 days):
+  √(Q/V_D) × 10⁴. Values are day medians (p10–p90 across the 79 days). **Updated in v6:** σ_D and V_D are now the
+  env's frozen causal values (`results/t20_impact_calib.json`, which include the January history), as the
+  independent review of 2026-12-10 (evening) found; v5 recomputed them from the F2 extracts alone (78 days,
+  costs 0.3–0.7% lower):
 
 | Parent order | E2 cost, bp | MMI 0.25, bp | Stratum amplitude MDE 0.52, bp | Full-sample amplitude MDE 0.27, bp |
 |---|---|---|---|---|
-| 5 BTC | 1.70 (1.33–2.20) | 0.42 (0.33–0.55) | 0.88 | 0.46 |
-| 20 BTC | 3.39 | 0.85 | 1.76 | 0.92 |
-| 50 BTC | 5.37 (4.21–6.97) | 1.34 (1.05–1.74) | 2.79 | 1.45 |
+| 5 BTC | 1.70 (1.33–2.20) | 0.43 (0.33–0.55) | 0.89 | 0.46 |
+| 20 BTC | 3.41 (2.67–4.41) | 0.85 (0.67–1.10) | 1.77 | 0.92 |
+| 50 BTC | 5.38 (4.22–6.97) | 1.35 (1.05–1.74) | 2.80 | 1.45 |
 
 - The MMI is kept at 0.25: a quarter of E2's predicted cost, about 0.4–1.3 bp for these orders. The stratum
   cannot detect less than about 0.9–2.8 bp, so it is not powered for amplitude (5.28).
@@ -1080,3 +1103,411 @@ The amendment is frozen only after all of these:
 - Alternative decay forms: A5, only if triggered.
 - Before any RL training on a changed impact model: a check for profitable round trips (Gatheral 2010).
 - Hawkes models: future work (Bacry & Muzy 2014; Bacry, Mastromatteo & Muzy 2015).
+
+#### 5.33 Part A review of 2026-12-10 (second): decisions, checks C1–C5 and frozen rules
+- **Scope:** the user's review "Part A validation: decisions and open questions before the Pillar 3 freeze"
+  (2026-12-10). One iteration on C1–C5. C1–C3 use April–May only; C5 uses Bybit FIT-a only. Where April–May
+  settles a question it is decided here. Where it does not, the uncertainty is stated and nothing is added.
+- **Code** (independently reviewed before the results were used; `docs/decisions.md`, 2026-12-10 evening):
+  - `scripts/sim/p3_estimand.py` (C1–C3) → `results/sim/p3_estimand.json`. It reads only the April–May primary
+    table built by `p3_calib.py` and `results/sim/p3_amp_mmi_bp.json` (md5s in `inputs_md5`). Seed 20261211,
+    9,999 bootstrap replications.
+  - `scripts/sim/p3_estimand_sizes.py` → `results/sim/p3_estimand_sizes.json`: who carries the weight under each
+    estimand, and a cluster-robust SE of the refit amplitude.
+  - `scripts/sim/p3_magnitude.py` (C5) → `results/sim/p3_magnitude.json`. Bybit FIT-a days only.
+  - `scripts/sim/p3_amp_mmi_bp.py` v2 → `results/sim/p3_amp_mmi_bp.json`: σ_D / V_D are now the env's frozen causal
+    values (review finding); the bp conversions in 5.28, 5.32 and here use it.
+
+**What changed in our understanding (user, 2026-12-10):**
+- Pillar 3 cannot discriminate model structures (F-40). State-dependent structure is studied mainly on Bybit
+  (Pillar 2).
+- The concentration of weight in three accounts (73%) is a structural design problem, not only a limitation to
+  report.
+- Decay is uninformative (5.32 C4). E3's decay is retained, not validated.
+- The TWAP institutional subset cannot resolve the amplitude (5.32 C5).
+- Pillar 3 cannot validate the amplitude at our order sizes (5.28).
+- "Realism" means backtesting execution strategies more realistically than replay does. Conditional response
+  curves and strategy-level evidence are added (D1 and D2, 5.34).
+
+**Decisions (user, 2026-12-10):**
+
+| Item | Decision |
+|---|---|
+| Estimand | Account-balanced weighting is evaluated once on April–May (C1) and adopted if it meets the criteria |
+| Primary test | E2 (amplitude refit on April–May) vs E0, out of sample on June–August, subject to power and inference (C2). E2 because it is the deciding environment |
+| P-1 | Key secondary: superiority plus a non-inferiority / equivalence analysis (C3). It is no longer the sole primary test (D-3 superseded; D-13) |
+| P-2 / P-3 | Secondary and underpowered (unchanged) |
+| × 0.33 member | Added now, as a stress scenario (C4) |
+| E3 decay | Retained; the evidence cannot show a weakness |
+| Simulator changes before A4 | None |
+
+##### C1. The estimand
+- **Candidates.** Each keeps the amplitude refit inside the April ↔ May cross-fit, as in `p3_calib.py`.
+  d > 0 favours the model.
+  - (i) **current:** the floored noise weight w (5.9);
+  - (ii) **account-balanced:** noise weights within each master, and equal total weight per master
+    (w′ = w / W_master × W / M);
+  - (iii) **account-balanced within the institutional regime** (5.28);
+  - also reported: (i) within the institutional regime.
+- **Estimates** are in ratio form, θ = c Σ w l / Σ w, with c fixed on the full sample. Leave-out estimates are
+  therefore on the same scale as the full estimate.
+- **Inference (frozen; it also applies to June–August, D-15):**
+  - two-way (cluster × day) CV3 jackknife, V_G + V_H − V_GH with the maximum fallback (summclust eq. 34;
+    MacKinnon, Nielsen & Webb 2023b), t with min(G, H) − 1 df;
+  - wild cluster restricted bootstrap (WCR): Rademacher weights, one dimension at a time (clusters, then days),
+    two-way CV1 t-statistic, CI by test inversion, B = 9,999 (MacKinnon, Nielsen & Webb 2021; 2023a);
+  - **reported CI:** the outermost bounds of the jackknife CI and both bootstrap CIs;
+  - **agreement:** the ratio of the wider to the narrower of the jackknife CI and the wider bootstrap CI;
+  - a bootstrap CI narrower than 0.8 × z × the CV1 SE, or with a non-contiguous acceptance set, is flagged (too
+    few effective clusters in that dimension). On April–May it flags 13 of 112 intervals, all under (i), (i)-
+    institutional or (ii), none under (iii). The reported CI uses the outermost bounds, so a collapsed bootstrap
+    CI cannot narrow it.
+- **Results, E2 vs E0 (refit)** (`p3_estimand.json`):
+
+| Estimand | Metaorders / masters | Effective clusters (Kish, by weight) | Largest cluster's weight | θ | Jackknife 95% CI | WCR 95% CI, clusters / days | Width ratio | Without largest 1 / 3 | Reliable |
+|---|---|---|---|---|---|---|---|---|---|
+| (i) current | 51,188 / 3,986 | 3.6 | 44.8% | +0.140 | [−0.004, 0.283] | [0.009, 0.364] / [0.049, 0.240] | 1.24 | +0.107 / +0.160 | **No** (clusters) |
+| (ii) account-balanced | 51,188 / 3,986 | 62.1 | 12.6% | −1.239 | [−3.12, 0.64] | [−2.94, 0.51] / [−3.08, 0.50] | 1.05 | −1.286 / −1.303 | Yes |
+| (iii) account-balanced, institutional | 5,962 / 314 | 310.1 | 0.6% | −0.153 | [−0.395, 0.089] | [−0.375, 0.071] / [−0.385, 0.087] | 1.02 | −0.152 / −0.153 | Yes |
+| (i), institutional | 5,962 / 314 | 1.5 | 81.7% | +0.324 | [−0.34, 0.99] | [−0.20, 1.02] / [0.20, 0.45] | 1.08 | +0.126 / +0.087 | **No** (clusters) |
+
+- **The user's rule, applied:** (ii) and (iii) meet every reliability criterion: at least 30 effective clusters,
+  widths within 25%, and a leave-three-largest shift below half the CI half-width. (i) fails on effective
+  clusters (3.6). The institutional regime has adequate master coverage (314 masters, 310 effective). So the
+  rule says: **adopt account-balanced weighting as primary, and keep (i) as secondary.**
+- **Which account-balanced variant (a challenge: the rule does not say).** Who carries the weight
+  (`p3_estimand_sizes.json`; weighted medians):
+
+| Estimand | Q (BTC) | Duration | Q / V_D | Weight on Q ≥ 5 BTC | Weight on institutional | Weight on masters with ≤ 3 metaorders | Refit amplitude λ (SE) |
+|---|---|---|---|---|---|---|---|
+| (i) | 0.16 | 15 s | 5.4 × 10⁻⁶ | 8% | 6% | 4% | 0.39 (0.07–0.10; unreliable: 3.6 effective clusters) |
+| (ii) | 0.026 | 23 min | 9.3 × 10⁻⁷ | 7% | 4% | 61% | −0.96 (0.37–0.46) |
+| (iii) | 4.7 | 6.2 min | 1.7 × 10⁻⁴ | 48% | 100% | 79% | −0.10 (0.22–0.23) |
+| (i), institutional | 2.4 | 2.9 min | 8.9 × 10⁻⁵ | 26% | 100% | 4% | 0.70 (0.09–0.34; one account holds 82%) |
+
+  SEs: clustered as the inference above (coordinated-account clusters and days); the range gives the cluster
+  jackknife and the two-way CV1.
+
+  - **(ii) changes the population**, not just the weighting. Its median metaorder is 0.026 BTC, and
+    61% of its weight sits on masters with at most three metaorders. Its refit amplitude is
+    negative: across small accounts, realised costs run against the square-root prediction. That is the
+    selection and pre-start drift of 5.27, not impact. It is not an estimand about orders like ours.
+  - **(iii) matches the benchmark orders.** Its median Q / V_D of 1.7 × 10⁻⁴ is close to the 20-BTC benchmark's
+    2.1 × 10⁻⁴ (C5), and its p10–p90 (4.2 × 10⁻⁵ to 5.9 × 10⁻⁴) spans the 5–50 BTC range.
+- **Recommendation, open for the user (5.31):** **(iii) as the primary estimand**, (i) secondary (continuity with
+  5.9), (ii) reported as descriptive. This applies the user's rule (account-balanced, reliable, adequate
+  institutional coverage) and picks the variant whose population matches the simulator's target orders. The
+  alternative is (ii), the rule read literally. The choice was made after seeing April–May results for all
+  candidates; its stated reason, the population, is a design property and does not depend on June–August.
+- **Robustness (the user's definition; frozen; replaces the proposal in D-10):** a result is robust if, with the
+  largest and with the three largest clusters (by weight) left out, it keeps its sign and stays inside the
+  full-sample 95% CI. Magnitude and uncertainty are always reported. On April–May, E2 vs E0 (refit) and P-1 are
+  robust under (i), (ii) and (iii). P-1 under (i)-institutional changes sign.
+- **Finding (F-44):** the HL amplitude depends on whose metaorders carry the weight: 0.39 (i), 0.28 without its five
+  largest masters, 0.70 in the institutional regime under (i) (one account), −0.10 under (iii), −0.96 under (ii).
+  The weight concentration is therefore not just a precision problem. It decides what the amplitude means.
+
+##### C2. Primary test: E2 (refit) vs E0, out of sample
+- **Meaningful effect (frozen):** the out-of-sample gain of the frozen April–May refit when the true amplitude is
+  a* = max(λ, 0.25), with 0.25 the amplitude MMI: δ* = (2a* − λ) λ S2, where S2 = mean(w x²) for E2's prediction
+  shape x. In bp, a* is E2's cost at amplitude a* for the 300-s benchmark orders.
+- **Projection:** three June–August months, the production projection of `p3_calib.py` (5.21), scaled to the
+  conservative SE (the larger of the CV3 SE and the wider bootstrap half-width / 1.96).
+
+| Estimand | λ (April–May) | a* | a* in bp, 5 / 20 / 50 BTC | δ* | Projected SE | Power at δ* (CV3-only SE) | MDE (amplitude) |
+|---|---|---|---|---|---|---|---|
+| (i) | 0.392 | 0.392 | 0.67 / 1.33 / 2.11 | +0.142 | 0.084 | **40%** (57%) | 0.23 (0.50) |
+| (ii) | −0.958 | 0.25 | 0.43 / 0.85 / 1.35 | −1.44 | 0.886 | 0% | 2.48 (1.55) |
+| (iii) | −0.095 | 0.25 | 0.43 / 0.85 / 1.35 | −0.071 | 0.102 | 0.4% | 0.29 (0.48) |
+| (i), institutional | 0.702 | 0.702 | 1.20 / 2.39 / 3.78 | +0.344 | 0.327 | 18% | 0.92 (1.15) |
+
+  - Under (iii) and (ii) the frozen refit is negative, so it is expected to lose to E0 even if the true amplitude
+    is 0.25.
+  - Under (i), power reaches 80% only if the true amplitude is about 0.55 (0.5: 75%; 0.6: 94%).
+- **Rule (user), applied:** power is below 80% under every candidate estimand. **The E2-vs-E0 comparison is
+  descriptive only, and Pillar 3 makes no primary confirmatory claim** (D-13). E3 vs E0 is also descriptive.
+- **Zero-refit variant** (Bybit's amplitude, no refit; expected to fail, F-43): (i) −0.200, CI [−1.80, 0.49];
+  (iii) −1.49, CI [−2.67, −0.31].
+- **What a refit success would show:** that the model form and the local calibration procedure work on HL. It
+  says nothing about Bybit's parameters.
+- **Frozen descriptive output for June–August** (replaces a test), under the primary estimand:
+  - θ (the frozen-refit E2 vs E0) with the reported CI;
+  - the June–August amplitude λ_JA (WLS through the origin, same weights) with its two-way 95% CI, read against
+    the ensemble amplitudes 1.5, 1 (E2), 0.5, 0.33 and 0 (E0). A member is "consistent" if its amplitude lies
+    inside the CI. Statements are limited to "HL institutional metaorders are more consistent with …". There is
+    no Bybit claim.
+  - For reference, April–May under (iii): λ = −0.10, two-way 95% CI [−0.55, 0.36]. That is consistent with 0 and
+    0.33, and not with 0.5, 1 or 1.5.
+
+##### C3. P-1: margin, non-inferiority and equivalence
+- **Margin (frozen):** m = 0.0625 S2. This is the squared-error penalty, in the primary loss, of a cost error
+  equal to 25% of E2's prediction (the amplitude MMI). In bp of execution cost for 300-s benchmark orders it is
+  0.43 / 0.85 / 1.35 for 5 / 20 / 50 BTC. Under (iii) m = 0.078; under (i) m = 0.058.
+- **Economic justification:**
+  - **Tolerable for ranking strategies.** A uniform 25% amplitude error shifts every strategy's cost by about
+    0.8 bp. E2's impact increment over E0 is 3.08–3.28 bp for SWEEP, TWAP, CONST3 and R4 (IMPACT_AUDIT §6.4), so
+    the strategies' differences move by at most 0.05 bp (25% of the 0.20 bp spread). That is about one SE of a
+    large Part B ranking comparison (an SE of 0.05 bp needs about 1,900 orders).
+  - **Not tolerable for absolute cost forecasts.** 0.85 bp is about 10% of the total cost of a 20-BTC order over
+    5 minutes (8.9 bp, C5).
+  - So P-1 at m can support "E3 and a calibrated square-root law rank strategies alike". It never supports
+    "accurate absolute cost".
+- **Reading (frozen):** both non-inferiority and equivalence, read from one two-sided 95% CI (EMA/301654/2025
+  draft: section 5, both comparisons use the two-sided 95% CI; section 8, the margin is pre-specified).
+  - non-inferiority: the lower bound exceeds −m;
+  - then superiority, in a fixed sequence at the same α: the lower bound exceeds 0 (CPMP 2000 §IV.1; EMA draft
+    section 10: reducing the margin to zero only as a pre-specified, type-1-error-controlled step);
+  - equivalence: the CI lies within ±m. Reported from the same CI; Schuirmann's 90% TOST is reported as the
+    conventional variant.
+- **Power** (three months, d = 0, conservative SE):
+
+| Estimand | m | Largest attainable d | Non-inferiority | Equivalence (95% CI) | 90% TOST | Superiority at the attainable d | April–May CI |
+|---|---|---|---|---|---|---|---|
+| (iii) | 0.078 | 0.0085 | 61% | 22% | 45% | 4% | [−0.120, 0.048] |
+| (i) | 0.058 | 0.0056 | 90% | 80% | 89% | 5% | [−0.038, 0.038] |
+
+- **Pre-registered interpretation (a challenge to "probable equivalence"):**
+  - The largest |d| that E3 and SQ-cal can produce, if either is the true mean, is about 9–10 × smaller than m.
+    Equivalence at m is therefore expected whenever the CI is narrow enough. It says that E3's state and
+    transient structure makes no practical difference to HL cost prediction relative to a calibrated square-root
+    law. **It does not validate E3**, and it does not show that the two structures are equal.
+  - Under (iii), equivalence has 22% power. Failing to show it would most likely mean the CI is too wide, not that
+    the models differ by m.
+  - P-1 is a key secondary result; no confirmatory claim rests on it.
+
+##### C4. The × 0.33 ensemble member (frozen now, before A4 and Part B)
+- **Definition:** E2×0.33. E2 with amplitude Y × 0.33 = 0.4607 (Y = 1.396, `results/sim/f2_frozen.json`);
+  everything else as E2 (integrated charge, causal σ_D / V_D, depletion 0.3 s).
+- **Implementation:** one new entry in `MEMBERS` of `benchmarks/t20_members.py` (the existing E2 code with a scaled
+  amplitude). No new mechanism and no simulator change.
+- **Status:** a stress scenario, not a validated coefficient.
+- **Evidence behind it:**
+  - pooled TWAP amplitude 0.31, 95% CI [0.13, 0.49] (5.32 C5);
+  - hidden metaorders: 0.39 under (i), −0.10 [−0.55, 0.36] under (iii) (C1–C2);
+  - Talos's published example is about 0.7 × E2 (C5). The member is a lower stress case, not a central estimate.
+- **Ensembles:**
+  - **original** = E2, E2×0.5, E2×1.5, E2T, E3, P-weak, P-strong, E2NX (IMPACT_AUDIT §5.5);
+  - **expanded** = original + E2×0.33.
+- **Part B reporting:** every Part B conclusion is reported under both. "Robust" requires the sign in every member
+  of the expanded ensemble. A conclusion that keeps its sign in the original ensemble but not in E2×0.33 is
+  reported as "holds only if the impact amplitude is at least 0.5 × E2".
+- **Part A envelope (prereg §9):** [E2×0.5, E2×1.5] ∪ {E3} stays the reported envelope. [E2×0.33, E2×1.5] ∪ {E3}
+  is reported alongside it.
+- **Effect on 5.32 C5:** the TWAP rule no longer changes the ensemble, because the member is added now. The
+  June–August institutional-bound TWAP amplitude is reported only (D-16).
+
+##### C5. Economic magnitude (Bybit FIT-a; `results/sim/p3_magnitude.json`)
+- **Design:**
+  - parent orders of 5, 20 and 50 BTC, buy and sell averaged;
+  - started at sampled gap-free 5-minute buckets (hourly; 79 days; 1,892 orders per cell);
+  - three all-taker schedules: immediate (one sweep); TWAP of market child orders every 10 s over 5 minutes
+    (30 children) or 30 minutes (180 children). All-taker keeps every component mechanical and comparable;
+    passive strategies need the simulator (D2);
+  - σ_D and V_D are the env's frozen causal values; the participation charge uses the env's decayed market tape at
+    each child order (both corrected after the independent review; `docs/decisions.md`).
+  - The `definition` field of the output gives every formula.
+- **Market context (medians):**
+  - σ_D 2.45% per day; V_D 94,290 BTC per day;
+  - tape volume 216 BTC per 5 minutes and 1,365 BTC per 30 minutes;
+  - opposite-side 20-level depth 7.95 BTC;
+  - mid USD 85,811.
+- **Table** (medians over orders, bp of the arrival mid). E2's average cost is (2/3) of its peak for every
+  schedule; E2's peak equals its terminal (permanent).
+
+| Order | Schedule | Participation | Q / depth | Half-spread | Mechanical | Fee | E2 peak = terminal | E2 average | E3 peak / terminal / average | E2×0.33 average | P-weak / P-strong extra | Total (E2) |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 5 BTC | immediate | 2.3% | 0.63 | 0.006 | 0.22 | 5.5 | 2.55 | 1.70 | 2.70 / 2.32 / 1.80 | 0.56 | 0.26 / 1.05 | 7.45 |
+| 5 BTC | 5 min | 2.3% | 0.63 | 0.006 | 0.010 | 5.5 | 2.55 | 1.70 | 2.44 / 2.32 / 1.66 | 0.56 | 0.13 / 0.50 | 7.22 |
+| 5 BTC | 30 min | 0.36% | 0.63 | 0.006 | 0.002 | 5.5 | 2.55 | 1.70 | 2.37 / 2.32 / 1.59 | 0.56 | 0.06 / 0.23 | 7.21 |
+| 20 BTC | immediate | 8.5% | 2.5 | 0.006 | 1.25 | 5.5 | 5.11 | 3.41 | 5.41 / 4.65 / 3.60 | 1.12 | 0.44 / 1.76 | 10.23 |
+| 20 BTC | 5 min | 8.5% | 2.5 | 0.006 | 0.037 | 5.5 | 5.11 | 3.41 | 4.88 / 4.65 / 3.32 | 1.12 | 0.24 / 0.96 | 8.95 |
+| 20 BTC | 30 min | 1.4% | 2.5 | 0.006 | 0.007 | 5.5 | 5.11 | 3.41 | 4.74 / 4.65 / 3.18 | 1.12 | 0.11 / 0.46 | 8.92 |
+| 50 BTC | immediate | 18.8% | 6.3 | 0.006 | 3.25 | 5.5 | 8.08 | 5.38 | 8.55 / 7.35 / 5.70 | 1.78 | 0.56 / 2.24 | 14.30 |
+| 50 BTC | 5 min | 18.8% | 6.3 | 0.006 | 0.093 | 5.5 | 8.08 | 5.38 | 7.71 / 7.35 / 5.25 | 1.78 | 0.35 / 1.40 | 11.00 |
+| 50 BTC | 30 min | 3.5% | 6.3 | 0.006 | 0.017 | 5.5 | 8.08 | 5.38 | 7.49 / 7.35 / 5.03 | 1.78 | 0.18 / 0.71 | 10.91 |
+
+  - Participation = Q / (Q + tape volume in the window); for "immediate" it uses the 5-minute bucket, for
+    reference. Total = half-spread + mechanical + fee + E2 average, per order; the column is the median of the
+    per-order totals.
+  - The mechanical cost of an immediate sweep has a heavy tail: p90 1.09 / 4.60 / 11.57 bp for 5 / 20 / 50 BTC.
+- **Check:** 0.85 bp ÷ 0.25 = 3.4 bp for 20 BTC over 300 s. Confirmed: E2's average cost is 3.41 bp here and as a
+  day median (`p3_amp_mmi_bp.json`).
+- **By liquidity tercile** (depth5m at the start, with F2's frozen 5-minute cuts 7.66 / 9.99 BTC, also used by D2;
+  637 / 621 / 634 orders), 20 BTC over 5 minutes, thin / middle / thick: E2 average 4.18 / 3.38 / 3.02 bp; total
+  9.74 / 8.93 / 8.55 bp. Immediate: mechanical 1.99 / 1.16 / 0.80 bp.
+- **What the table says:**
+  - For all-taker schedules, the taker fee (5.5 bp) is the largest component; E2's impact is second (1.70 / 3.41 /
+    5.38 bp); the spread is negligible (one tick is about 0.012 bp).
+  - Mechanical slippage matters only for immediate sweeps (0.22 / 1.25 / 3.25 bp). Sliced, it is below 0.1 bp.
+  - The amplitude MMI (0.43 / 0.85 / 1.35 bp) is about 6–12% of the total cost of a 5-minute order.
+  - P-weak and P-strong add 0.06–2.2 bp, mostly for immediate execution.
+- **Talos comparison (qualitative; F1 found no Talos parameters):**
+  - Talos's "Crypto Market Impact Model" page: 50,000+ parent and 50M+ child orders, top-60 spot and perpetual
+    assets, 50+ venues, June 2024 – July 2025. Cost = spread + impact (a square-root law in participation,
+    adjusted by a sigmoid, scaled by σ) + time risk. A journal version is planned.
+  - Talos's "Before the First Fill" page gives one BTC example: USD 1 million over one hour (VWAP), total 4.4 bp
+    = liquidity cost (spread + impact) 1.8 bp + time risk 2.6 bp, at a participation well under 1%.
+  - The same order on Bybit (11.65 BTC at the FIT-a median mid, one-hour TWAP): participation 0.30% of hourly
+    volume; E2 average impact 2.60 bp, E3 2.41 bp, E2×0.33 0.86 bp.
+  - Reading: E2 is about 1.4 × Talos's liquidity cost; Talos's figure lies between E2×0.5 (1.30 bp) and E2. That
+    is no contradiction with the ensemble's range. Talos's figure is a pre-trade model estimate across many venues
+    and order types, not a Bybit measurement, and it is one example. It does not make E2×0.33 a central case.
+
+##### Frozen by 5.33 (summary)
+- The C1 inference method, the robustness definition and the reported CI (outermost bounds), for every
+  June–August Pillar 3 result.
+- The estimand: the user's choice between (iii), recommended, and (ii) (5.31).
+- C2: descriptive only; the June–August output and its reading against the ensemble amplitudes.
+- C3: m = 0.0625 S2 under the chosen estimand; NI → superiority in a fixed sequence, equivalence from the same 95%
+  CI, the 90% TOST as a variant; the pre-registered interpretation.
+- C4: E2×0.33 (Y = 0.4607) and the two-ensemble reporting rule.
+- C5: the table, and F2's depth5m tercile cuts (7.66 / 9.99 BTC) for D2.
+
+#### 5.34 Specified now, run in A4: conditional response curves (D1) and a controlled intervention (D2)
+Nothing here is run before the freeze, and nothing changes the simulator. June–August HL data are used only
+after the freeze. D2 uses Bybit V1 days only. Part B's val and test stay untouched.
+
+##### D1. Conditional response-curve calibration
+- **What the existing pillars already cover:**
+
+| D1 element | Covered by | What D1 adds |
+|---|---|---|
+| Bybit event-response curves by size (T18-style) | Pillar 2: P2-B (bursts; next snapshot, 1, 5, 60 and 300 s; size / touch buckets) and P2-D (state terciles), V1 | The curve read as a whole with the D1 rule below, per bucket; size scaling across buckets |
+| Bybit participation and duration dependence | P2-A (1- and 5-minute buckets; participation buckets of §8) | The D1 rule across participation buckets and between the 1- and 5-minute scales |
+| HL recovery after completion | 5.18 and 5.32 C4 (5–30 min) | Reported in the D1 format only |
+| HL trajectory during execution: impact against fraction executed (Donier & Bonart 2015; Zarinelli et al. 2015) | **Not covered** | **New** (D1-HL-T) |
+| HL size scaling | A4's exponent comparison (plan) | Nothing |
+
+- **D1-HL-T (new; descriptive; June–August after the freeze):**
+  - population: the primary sample's hidden metaorders (5.5) with duration ≥ 60 s and at least 5 fills, under
+    the primary estimand's weights;
+  - grid: fraction executed u = 0.1, 0.2, …, 1.0 (by executed quantity), then 5, 15 and 30 minutes after
+    completion;
+  - empirical amplitude path λ(u) = Σ w x y(u) / Σ w x². Here y(u) is the signed mid-price change (bp) from the
+    primary arrival price (5.6) to the time fraction u is reached, and x is E2's terminal prediction (the primary
+    loss's shape). A ratio of weighted sums, as in 5.32 C4 (Mooldijk et al. 2025);
+  - model paths: each model's predicted path for each metaorder's actual fills (E2: permanent, concave in
+    executed quantity; E3: with its transient share and 60-s half-life), aggregated the same way and scaled by
+    the empirical λ(1). The shape is compared, not the amplitude (the amplitude is C2's output);
+  - bands: two-way (cluster × day) CV3 jackknife 95% CIs.
+- **Rule (the user's, made measurable; frozen).** D(u) = empirical λ(u) − the model's path at u, in amplitude
+  units, so 0.25 is the MMI. D̄_exec is the weighted mean of D(u) over u = 0.1–0.9; D̄_post is the mean over the
+  three post-completion points. Each has a jackknife 95% CI.
+  - **"Consistent with empirical average behaviour":** both CIs lie within ±0.25.
+  - **Demonstrated weakness (an A5 candidate):** either CI lies entirely outside ±0.25.
+  - **Inconclusive:** otherwise. Reported as such.
+  - **Not estimable:** if λ(1)'s 95% CI contains 0, the shape is not estimable and is reported as such (on
+    April–May this would be the case under (iii)).
+- **Bybit:** the same statistics per P2-B size bucket and pooled, with the models' frozen Bybit parameters (no
+  refit). Deviations are expressed as a fraction of E2's predicted response at 300 s, so 0.25 is again the MMI.
+
+##### D2. Controlled intervention (Balch et al. 2019, §§2.2–4)
+- **Purpose:** whether the choice of impact model changes what a backtest concludes about strategies. It is
+  self-injection, so it is **not evidence that any impact model is right** (plan: "self-injection as validation:
+  circular").
+- **Data:** Bybit V1 evaluation days only (91 days, 2025-08-21..2026-02-28, prereg §2). Prerequisite: daily σ_D
+  and V_D for the V1 days, so that `impact_state.causal_sv` runs on them with the frozen T20 definition (a data
+  table; no parameter is refitted on V1).
+- **Windows:**
+  - start s0 at a 5-minute bucket boundary with the next 30 minutes gap-free;
+  - stratified by depth5m tercile at s0 (F2's frozen 5-minute cuts, 7.66 / 9.99 BTC; C5);
+  - 100 windows per tercile, 300 in total, drawn at random (seed 20261212), at most 2 per day per tercile and at
+    least 60 minutes apart within a day. If a tercile has fewer eligible windows, all are taken and the shortfall
+    is reported.
+- **Grid per window:**
+  - sizes 5, 20 and 50 BTC; buy and sell;
+  - environments E0, E2, E3, P-weak, P-strong and E2×0.33;
+  - schedules: SWEEP at s0 (immediate); TWAP, CONST3 and R4 with a 5-minute horizon; the same three with a
+    30-minute horizon;
+  - strategies are fixed as in `benchmarks/t20_members.py` (no tuning). Seeds are fixed per window and shared
+    across environments (common random numbers);
+  - 252 episodes per window, 75,600 in total.
+- **Control and impact path:**
+  - control = the replay without our order (the historical mid);
+  - I(t) = 10⁴ · side · (P_treat(t) − P_ctrl(t)) / P_ctrl(t), at 1-s resolution during execution, and from the
+    env's own impact state and decay functions up to 30 minutes after completion;
+  - for E2, E3 and E2×0.33, I(t) is an implementation check only: it must equal the model's formula (to
+    10⁻⁹ bp); a mismatch is a bug;
+  - P-weak and P-strong charge fills and move no price, so they are assessed through costs only. E0's I(t) is 0
+    by construction.
+- **Evidence:**
+  - (i) the env's average I(t) for TWAP orders, by size and horizon, against the D1 curves, with D1's D̄
+    statistics (reported; no separate rule);
+  - (ii) strategy consequences per (size, horizon, environment): mean IS (bp of the arrival mid, fees included),
+    p10 / p50 / p90 / p99, passive-fill share, forced-sweep share, and rankings.
+- **Ranking pairs (24 per environment):** within each (size, horizon) cell, TWAP vs CONST3, R4 vs CONST3, R4 vs
+  TWAP, and SWEEP vs CONST3.
+- **Inference:** paired differences per window (buy and sell averaged), SEs clustered by day, two-sided 5%, Holm
+  over the 24 pairs within each comparison.
+- **Rules (frozen):**
+  - a pair's ranking **differs** between two environments if the point estimates have opposite signs and the
+    paired difference-in-differences is significant (Holm);
+  - **decision-relevant:** some pair's ranking differs between E0 and E2 or E3. Then impact-aware backtesting
+    matters for that decision;
+  - **robust:** a pair has the same sign in all six environments, including E2×0.33, and is significant (Holm)
+    in E2;
+  - **sensitive:** a pair's sign differs among E2, E3, P-weak, P-strong and E2×0.33. It is reported, and no
+    Part B claim can rest on it (claims keep their sign in every member).
+- **Power and window count:**
+  - IMPACT_AUDIT §6.4 (40 FIT orders, 300-s episodes): within an environment, the paired per-order SD of
+    R4 − CONST3 and TWAP − CONST3 is 2.2 bp; between environments for the same strategy (E3 − E2) it is
+    0.6–1.3 bp;
+  - with 300 windows: pair SE about 0.09–0.13 bp, so an MDE (80% power) of about 0.36 bp unadjusted and 0.50 bp
+    under the worst Holm step. Difference-in-differences SE about 0.075 bp, so an MDE of about 0.21–0.29 bp;
+  - on FIT, E2 moved TWAP − CONST3 from 0.22 to 0.34 bp and R4 − CONST3 from −0.27 to −0.23 bp. Ranking changes at
+    5 minutes are therefore not expected;
+  - 30-minute SDs are unknown. The smoke run measures them. If the 30-minute pair SD exceeds 4.4 bp (SE above
+    0.25 bp with 300 windows), the 30-minute cells are reported descriptively, without ranking claims.
+- **Compute:** from T9's timing (about 1.3 s per 300-s episode per worker, about 7.8 s per 30-minute episode),
+  about 1,000 CPU-seconds per window. 300 windows take about 83 CPU-hours, about 6.4 hours on 13 workers.
+- **Process:** a smoke run (2 windows), an independent review, then the long run.
+
+#### 5.35 Memos (no implementation)
+
+##### E1. Noble, Rosenbaum & Souilmi (2026), arXiv:2603.24137 (§§2.8, 4, 5; App. E)
+- **What they do:** a queue-reactive (QR) model for large-tick assets, tested on one US stock (PFE, Databento
+  MBP-10); no crypto.
+  - §4.1 adds an impact state φ_t = Σ_k G(t − t_k) ε_k √V_k with a power-law kernel G(t) = (1 + t/τ)^(−3/2),
+    τ = 50 s. It biases the probabilities of trade sides by e^(m [φ]₊).
+  - m is set by matching a published average metaorder profile (TWAP, 10% of hourly volume, 10 minutes): 0.036
+    in §4.1 (100,000 paths) and 0.035 in App. D (50,000 paths), a small inconsistency in v1.
+  - App. E: maximum likelihood for (τ, β, m) on trade data.
+  - §5.2: strategies evaluated with and without self-impact (ε_k = 0 for the strategy's own trades).
+- **Validation methods we can adopt now:**
+  - the average path over many simulated metaorders against an empirical profile (their Fig. 15). This is D1 and
+    D2 evidence (i);
+  - the with / without self-impact evaluation. It maps directly onto D2: our E0 is "without", E2 and E3 are
+    "with". One difference: in their model impact feeds back into other traders' order flow; in ours it is a
+    price offset on a replayed book. D2 therefore measures the cost consequences of an offset model, not of a
+    reactive market.
+- **A simplified signed-flow feedback with power-law decay on our architecture:**
+  - computing φ_t from our own flow is easy. It is a propagator for own impact, i.e. the propagator already
+    deferred as an A5 candidate (5.32, "Deferred");
+  - their mechanism, biasing other traders' event probabilities, needs an event-level generative model. Our
+    replay has none.
+- **Obstacle on Bybit BTCUSDT:** the asset suits QR (large tick: the spread is one tick 99.7% of the time).
+  Calibration needs event-level order-book messages with queue sizes at each event. We have 100-ms top-20
+  snapshots and trades; event timing and cancellations are not observed.
+- **Conclusion:** A5 or future work only. The own-flow propagator variant is considered only if D1 or 5.32 C4
+  shows a decay weakness.
+
+##### E2. Li et al. (2022), arXiv:2205.13423: can trajectory data improve HL amplitude estimation?
+- **What it shows:** a Fisher-information argument that prices during execution, not only the final cost, can
+  make impact parameters more efficiently estimable, under Almgren–Chriss and propagator models. It is
+  asymptotic, with conditions (Theorem 1), and has no empirical application.
+- **Caveats:**
+  - the gain comes from the assumed model's structure. Under misspecification, extra efficiency can become bias;
+  - the schedule must be exogenous to prices (their Remark 1). HL metaorders are not: 5.27 found pre-start drift
+    and selection, and early prices on the path are the most exposed to them.
+- **Conclusion:** optional and exploratory. We recommend not adding it to A4: its efficiency gain rests on the
+  exogeneity that 5.27 shows is violated. D1-HL-T reports the same trajectories descriptively.
+
+##### E3. An ABIDES-style interactive comparison (later; a Part B robustness benchmark)
+- **Why:** Balch et al. (2019) show that replay and interactive agent-based simulation disagree after an order. In
+  their event study the replay reverts and the interactive market does not. Our simulator is a replay with
+  impact models on top.
+- **What it would be:** Part B's final strategies run in an ABIDES-style market (Byrd, Hybinette & Balch 2020)
+  with background agents, as a check that rankings hold in an interactive market.
+- **Limits:** the background agents are not calibrated to Bybit, so outcomes depend on an arbitrary agent mix. It
+  is not validation of our simulator.
+- **Conclusion:** Part B robustness only, after Part B's claims are frozen. No Part A role.

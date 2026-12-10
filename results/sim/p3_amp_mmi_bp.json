@@ -1,71 +1,71 @@
 {
- "definition": "Pillar 3: the amplitude MMI (E2-amplitude units) in bp of execution cost for the benchmark orders (user review\n2026-12-10, item B5). Reads only the F2 FIT-a extracts (2025-02-01..04-30; calibration data frozen in F2).\n\nE2 average cost of a parent order executed over the 300-s episode: (2/3) Y sigma_D sqrt(Q / V_D) 1e4 bp, with\nY = 1.396 (F2 frozen E2) and the causal sigma_D / V_D (impact_state.causal_sv). An amplitude deviation of a (E2 units)\nchanges that cost by a times it. Reported per parent size over FIT-a days (p10 / p50 / p90).",
- "fit_a_days": 78,
+ "definition": "Pillar 3: the amplitude MMI (E2-amplitude units) in bp of execution cost for the benchmark orders (user review\n2026-12-10, item B5). Reads only the F2 FIT-a extracts (2025-02-01..04-30; calibration data frozen in F2).\n\nE2 average cost of a parent order executed over the 300-s episode: (2/3) Y sigma_D sqrt(Q / V_D) 1e4 bp, with\nY = 1.396 (F2 frozen E2) and the env's frozen causal sigma_D / V_D (results/t20_impact_calib.json, frozen_params.causal_sv,\nwhich includes the January history; v2, independent review 2026-12-10). An amplitude deviation of a (E2 units)\nchanges that cost by a times it. Reported per parent size over FIT-a days (p10 / p50 / p90).",
+ "fit_a_days": 79,
  "by_parent_btc": {
   "5": {
    "E2_cost_bps_p10_p50_p90": [
-    1.3325865353582762,
-    1.6966204866737296,
-    2.2049435599458174
+    1.3330766465914066,
+    1.7025132311101627,
+    2.2040502100748007
    ],
    "amplitude_MMI_0.25": [
-    0.33314663383956905,
-    0.4241551216684324,
-    0.5512358899864543
+    0.33326916164785164,
+    0.4256283077775407,
+    0.5510125525187002
    ],
    "stratum_amplitude_MDE_K3_0.52": [
-    0.6929449983863036,
-    0.8822426530703394,
-    1.146570651171825
+    0.6931998562275314,
+    0.8853068801772846,
+    1.1461061092388964
    ],
    "full_sample_amplitude_MDE_K3_0.27": [
-    0.3597983645467346,
-    0.458087531401907,
-    0.5953347611853708
+    0.3599306945796798,
+    0.45967857239974397,
+    0.5950935567201963
    ]
   },
   "20": {
    "E2_cost_bps_p10_p50_p90": [
-    2.6651730707165524,
-    3.393240973347459,
-    4.409887119891635
+    2.666153293182813,
+    3.4050264622203255,
+    4.4081004201496015
    ],
    "amplitude_MMI_0.25": [
-    0.6662932676791381,
-    0.8483102433368648,
-    1.1024717799729087
+    0.6665383232957033,
+    0.8512566155550814,
+    1.1020251050374004
    ],
    "stratum_amplitude_MDE_K3_0.52": [
-    1.3858899967726073,
-    1.7644853061406789,
-    2.29314130234365
+    1.3863997124550629,
+    1.7706137603545693,
+    2.292212218477793
    ],
    "full_sample_amplitude_MDE_K3_0.27": [
-    0.7195967290934692,
-    0.916175062803814,
-    1.1906695223707415
+    0.7198613891593596,
+    0.9193571447994879,
+    1.1901871134403925
    ]
   },
   "50": {
    "E2_cost_bps_p10_p50_p90": [
-    4.214008631004656,
-    5.365185062792339,
-    6.972643761548795
+    4.215558498808184,
+    5.383819556880753,
+    6.969818741208966
    ],
    "amplitude_MMI_0.25": [
-    1.053502157751164,
-    1.3412962656980847,
-    1.7431609403871988
+    1.053889624702046,
+    1.3459548892201882,
+    1.7424546853022416
    ],
    "stratum_amplitude_MDE_K3_0.52": [
-    2.191284488122421,
-    2.789896232652016,
-    3.6257747560053737
+    2.1920904193802557,
+    2.799586169577992,
+    3.6243057454286625
    ],
    "full_sample_amplitude_MDE_K3_0.27": [
-    1.1377823303712573,
-    1.4485999669539316,
-    1.8826138156181749
+    1.1382007946782098,
+    1.4536312803578033,
+    1.8818510601264211
    ]
   }
  }

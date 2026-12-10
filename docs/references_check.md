@@ -235,3 +235,39 @@ abstract page, on 2026-12-10. Item numbers are those of `docs/references.md` aft
   simple closed test. §III: the margin must be fixed in advance. The EMA page marks the document as superseded by
   EMA/301654/2025, a draft (consultation closed 31 May 2026) at the time of checking.
 - **How each is used:** in `docs/references.md`, next to the entry.
+
+## (e) Checks of 2026-12-10, evening (references for the user's second review)
+
+Item numbers are those of `docs/references.md`. Each was checked on 2026-12-10.
+
+- **Item 32, MacKinnon, Nielsen & Webb (2023), JAE:** Crossref (doi:10.1002/jae.2969): title, three authors,
+  38(5), 671–694 (issued 27 Mar 2023); arXiv:2301.04527 abstract page (title, 11 Jan 2023). Content used: CV3
+  (eq. 10) and the WCR bootstrap; CV1 is reliable only with many, balanced clusters; at least 9,999 replications.
+- **Item 33, MacKinnon, Nielsen & Webb (2021), JBES:** Crossref (doi:10.1080/07350015.2019.1677473): title,
+  authors, 39(2), 505–519, online 2 Dec 2019. Content read in the working-paper version (CREATES RP 2020-06): the
+  wild bootstrap clusters in one dimension only (WCR-G / WCR-H), with modest evidence for the dimension with fewer
+  clusters, and a caveat.
+- **Item 25, summclust (arXiv:2205.03288), recheck:** correctly labelled as the *Stata Journal* paper, distinct
+  from item 24. Content used: G* = G / (1 + Γ) (eq. 14); CV3 recommended routinely; the two-way jackknife
+  V_G + V_H − V_GH with the maximum fallback (eq. 34).
+- **Item 34, Schuirmann (1987):** Crossref (doi:10.1007/BF01068419): title, author, 15(6), 657–680, Dec 1987.
+- **Item 35, EMA/301654/2025:** the draft PDF (title page, dates, the documents it replaces; sections 4, 5, 8 and
+  10 read). Section 5: superiority, non-inferiority and equivalence are each read from the two-sided 95% CI
+  (equivalence: the CI within −Δ and +Δ). Section 8: margins are design features, pre-specified; post-hoc changes
+  are strongly discouraged. Section 10: multiple objectives need a pre-specified multiple-testing procedure;
+  reducing the margin to zero (superiority) only if pre-specified and type-1-error controlled.
+- **Item 36, Noble, Rosenbaum & Souilmi:** arXiv abstract page (title; date 25 Mar 2026) and the v1 PDF (authors;
+  dated 26 March 2026). Content used: §4.1 (impact state with kernel (1 + t/τ)^(−3/2), τ = 50 s; m = 0.036), App. D
+  (m = 0.035 over 50,000 paths), App. E (MLE), §5.2 (with / without self-impact); data PFE, Databento MBP-10.
+- **Item 37, Li et al.:** arXiv abstract page (title; 26 May 2022) and the v3 PDF (eight authors; Fisher
+  information; Theorem 1; Remark 1 on exogeneity; no empirical application).
+- **Item 38, Byrd, Hybinette & Balch (2020):** Crossref (doi:10.1145/3384441.3395986): title "ABIDES", subtitle
+  "Towards High-Fidelity Multi-Agent Market Simulation", SIGSIM-PADS '20, pp. 11–22. arXiv:1904.12066 abstract
+  page: an earlier preprint with a different subtitle (26 Apr 2019).
+- **Items 39–40, Talos pages:** page titles fetched on 2026-12-10. Content used: the model page (50,000+ parent
+  and 50M+ child orders, top-60 assets, 50+ venues, June 2024 – July 2025; spread + impact + time risk) and the
+  pre-trade page (BTC, USD 1 million over one hour: 4.4 bp = 1.8 bp liquidity cost + 2.6 bp time risk). The
+  research paper's PDF was not accessible. The pages show no publication date.
+- **Not added:** LOB-Bench (Nagy et al. 2025, PMLR 267) was checked (PMLR page) but is not cited in the amendment;
+  plan.md already explains why its distributional metrics are not used.
+

@@ -122,7 +122,46 @@ opens the values only after the relevant freeze. Status today:
     Finance*, 14(7), 1147–1166. doi:10.1080/14697688.2014.897000. arXiv:1301.1135.
 31. **Balch, T. H., Mahfouz, M., Lockhart, J., Hybinette, M., & Byrd, D. (2019).** How to evaluate trading
     strategies: Single agent market replay or multiple agent interactive simulation? Presented at the 2019 ICML
-    Workshop on AI in Finance. arXiv:1906.12010. No proceedings DOI found (Crossref, 2026-12-10).
+    Workshop on AI in Finance. arXiv:1906.12010. No proceedings DOI found (Crossref, 2026-12-10). Now also used
+    for the design of D2, the controlled intervention in A4 (Amendment 5, 5.34), and for memo E3 (5.35).
+
+## Added with the user's second review of 2026-12-10 (Amendment 5, 5.33–5.35)
+
+32. **MacKinnon, J. G., Nielsen, M. Ø., & Webb, M. D. (2023).** Fast and reliable jackknife and bootstrap methods
+    for cluster-robust inference. *Journal of Applied Econometrics*, 38(5), 671–694. doi:10.1002/jae.2969.
+    arXiv:2301.04527. The CV3 jackknife and the wild cluster restricted bootstrap; at least 9,999 replications
+    (5.33 C1).
+33. **MacKinnon, J. G., Nielsen, M. Ø., & Webb, M. D. (2021).** Wild bootstrap and asymptotic inference with
+    multiway clustering. *Journal of Business & Economic Statistics*, 39(2), 505–519 (online 2019).
+    doi:10.1080/07350015.2019.1677473. The wild bootstrap clustered in one dimension at a time under two-way
+    clustering (5.33 C1).
+34. **Schuirmann, D. J. (1987).** A comparison of the two one-sided tests procedure and the power approach for
+    assessing the equivalence of average bioavailability. *Journal of Pharmacokinetics and Biopharmaceutics*,
+    15(6), 657–680. doi:10.1007/BF01068419. The 90% TOST, reported as the conventional variant (5.33 C3).
+35. **European Medicines Agency (2025).** Guideline on non-inferiority and equivalence comparisons in clinical
+    trials. Draft, EMA/301654/2025, CHMP / Methodology Working Party, dated 24 October 2025 (consultation
+    13 November 2025 – 31 May 2026). Section 5: non-inferiority and equivalence are both read from the two-sided
+    95% CI; section 8: the margin is pre-specified; section 10: multiple objectives and margin reduction
+    (5.33 C3). A draft when checked; it replaces CPMP/EWP/482/99 (item 27).
+36. **Noble, P., Rosenbaum, M., & Souilmi, S. (2026).** Bridging the reality gap in limit order book simulation.
+    arXiv:2603.24137 (v1, 26 March 2026). Memo E1 (5.35).
+37. **Li, F., Ihnatiuk, V., Chen, Y., Lin, J., Kinnear, R., Schneider, A., Nevmyvaka, Y., & Lam, H. (2022).** Do
+    price trajectory data increase the efficiency of market impact estimation? arXiv:2205.13423 (v3 checked; the
+    PDF lists eight authors, the abstract page's metadata fewer). No journal version found. Memo E2 (5.35).
+38. **Byrd, D., Hybinette, M., & Balch, T. H. (2020).** ABIDES: Towards high-fidelity multi-agent market
+    simulation. *Proceedings of the 2020 ACM SIGSIM Conference on Principles of Advanced Discrete Simulation*,
+    11–22. doi:10.1145/3384441.3395986. Earlier preprint: arXiv:1904.12066 (2019, "ABIDES: Towards high-fidelity
+    market simulation for AI research"). Memo E3 (5.35).
+39. **Talos (accessed 2026-12-10).** Crypto market impact model: How Talos estimates execution costs.
+    https://www.talos.com/insights/understanding-market-impact-in-crypto-trading-the-talos-model-for-estimating-execution-costs.
+    The model's data and form (5.33 C5). The research paper itself, "An empirical model of market impact in
+    cryptocurrency trading: Decomposing execution costs into spread, temporary and risk components"
+    (https://www.talos.com/insights/an-empirical-model-of-market-impact-in-cryptocurrency-trading), could not be
+    accessed; F1 found no Talos parameters.
+40. **Talos (accessed 2026-12-10).** Before the first fill: Quantitative pre-trade analytics and the agentic future
+    of digital and multi-asset execution.
+    https://www.talos.com/insights/before-the-first-fill-quantitative-pre-trade-analytics-and-the-agentic-future-of-digital-and-multi-asset-execution.
+    The USD 1 million BTC example (5.33 C5).
 
 ## What the Donier papers say about long-term relaxation (checked against arXiv v3 / v4)
 

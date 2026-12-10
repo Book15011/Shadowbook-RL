@@ -441,3 +441,60 @@ Jun–Aug is listed here:
   superiority from one CI. One DOI as first copied (from PubMed Central) did not resolve; Crossref's DOI is used.
 - **Amendment v5** sent to the user for review. **Not frozen.** No June–August outcome has been computed, and the
   confirmation data have not been read.
+
+### 2026-12-10 (evening) — the user's second review: Part A decisions, checks C1–C5, D1 / D2; amendment v6 sent (not frozen)
+
+- **The user's review** ("Part A validation: decisions and open questions before the Pillar 3 freeze") revised the
+  framing: Pillar 3 cannot discriminate structures or validate amplitude at our sizes; the weight concentration is
+  a design problem; E3's decay is retained, not validated; "realism" means strategy backtesting more realistic than
+  replay. Decisions: the estimand by a C1 rule; E2 (refit) vs E0 as primary, subject to power (C2); P-1 key
+  secondary with a margin (C3); a × 0.33 stress member now (C4); a magnitude table (C5); D1 / D2 specified for A4;
+  three memos; no simulator change before A4.
+- **Code** (new; scratch-run on the server, then committed): `scripts/sim/p3_estimand.py` (C1–C3; two-way CV3
+  jackknife and the wild cluster restricted bootstrap; ratio-form estimates), `scripts/sim/p3_estimand_sizes.py`,
+  `scripts/sim/p3_magnitude.py` (C5, Bybit FIT-a). Inputs: the April–May primary table built by `p3_calib.py`
+  (md5 in `inputs_md5`) and FIT-a only. No June–August outcome, no confirmation data.
+- **Independent reviews of `p3_estimand.py`:** round 1 found a leave-out scale artifact under account-balancing, a
+  jackknife leverage that followed counts, an ignored grid edge, an anti-conservative projection clamp, and
+  ordering issues; all fixed (ratio form, edge widening, the production projection). Round 2 verified the ratio
+  form to about 1e-15 and found no result-changing bug; its four minor points (infinite bounds, one-sided bounds,
+  degenerate bootstrap CIs, labels) were fixed in v3. The reported CI was then changed to the outermost bounds
+  (v4).
+- **Independent review of the new code (evening):** E2, E3 and mechanical slippage in `p3_magnitude.py` reproduce the
+  env's own `MarketImpact` and `_sweep_fills` to 1e-9. Fixed:
+  - P-weak / P-strong were 4–21% low: the market tape M used a window-average rate. M is now the env's decayed tape
+    at each child order;
+  - σ_D / V_D were recomputed from the F2 extracts alone (78 days). They are now the env's frozen causal values
+    (79 days; costs +0.3–0.7%). The same fix was applied to `p3_amp_mmi_bp.py` (v2): the MMI in bp is
+    0.43 / 0.85 / 1.35 (was 0.42 / 0.85 / 1.34);
+  - D2's tercile cuts are now F2's frozen 5-minute cuts (7.66 / 9.99 BTC), not cuts from the sampled buckets;
+  - the bootstrap "degenerate" flag fired on noise. It now needs a half-width below 0.8 × z × the CV1 SE or a
+    non-contiguous acceptance set (13 of 112 flagged, all genuine; none under (iii));
+  - the amplitude SEs in `p3_estimand_sizes.py` were clustered by master. They now use the coordinated-account
+    clusters, as `p3_estimand.py` does ((ii) two-way SE 0.46, was 0.36).
+  A re-check by the same reviewer confirmed every fix and found no new bug. Every θ, CI, power and the C1 decision
+  are unchanged; only the bp conversions and the flags moved.
+- **Known, not changed:** `p3_bybit_benchmark.py` (5.28) also computes V_D from the extracts alone. It affects three
+  of 79 days (2025-02-01 missing; 02-02 and 02-03 differ). Its output defines the institutional-stratum bounds, a
+  definition frozen in 5.28 and accepted by the user, so it is not rerun.
+- **Results and rules:** amendment 5.33–5.35. In short:
+  - **C1:** (ii) and (iii) meet every reliability criterion, (i) does not (3.6 effective clusters), so the rule
+    adopts account-balancing. (ii) shifts the population to tiny single-shot orders with a negative amplitude;
+    (iii) matches the benchmark orders. **Recommended: (iii) primary, (i) secondary, (ii) descriptive. Open for the
+    user.**
+  - **C2:** power below 80% under every estimand (40% at best): descriptive only; no primary confirmatory claim
+    for Pillar 3. June–August output: θ and the amplitude read against the ensemble amplitudes.
+  - **C3:** m = 0.0625 S2 (0.43 / 0.85 / 1.35 bp), justified for strategy ranking, not for absolute cost. NI then
+    superiority in a fixed sequence, equivalence from the same two-sided 95% CI (EMA draft 2025). The margin is
+    9–10 × the attainable difference, so equivalence would not validate E3.
+  - **C4:** E2×0.33 (Y = 0.4607) frozen as a stress member; Part B reported under the original and the expanded
+    ensemble.
+  - **C5:** the magnitude table and the Talos comparison; 0.85 / 0.25 = 3.4 bp confirmed; tercile cuts 7.7 /
+    10.0 BTC frozen for D2.
+  - **D1 / D2:** specified with rules, power (300 windows) and compute (about 6.4 h on 13 workers); run in A4.
+  - **Memos:** Noble et al. (A5 / future only), Li et al. (not added to A4), ABIDES (Part B robustness only).
+- **References:** new items 32–40 checked against Crossref, arXiv abstract pages, the PDFs or the publisher's page on
+  2026-12-10 (`docs/references_check.md`, section (e)).
+- **Amendment v6** sent to the user for approval. **Not frozen.** No June–August outcome has been computed, and the
+  confirmation data have not been read.
+
