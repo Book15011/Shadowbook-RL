@@ -1,9 +1,16 @@
 ### Amendment 5 (DRAFT, 2026-12-10): Pillar 3 protocol (Hyperliquid); written before any Jun–Aug 2026 outcome
 
-**Status:** draft v6, the final amendment for the user's approval. v6 adds the user's second review of
-2026-12-10 (5.33): the decisions, the checks C1–C5 with their April–May results, and every rule and threshold
-frozen for June–August. It also specifies D1 / D2 for A4 (5.34) and three memos (5.35). One decision is open
-(5.31): the C1 estimand, (iii) recommended. Where 5.33 and earlier sections disagree, 5.33 governs.
+**Status:** draft v7, the final amendment for the user's approval. v7 adds the user's third review of
+2026-12-10 (5.36):
+- estimand (iii) is accepted;
+- amplitude transfer (H₁: λ ≥ 1, read from one interval with the lower thresholds) is the primary question;
+- the institutional bounds use the env's frozen V_D;
+- the power curve, the decomposition, the window composition, the taker-share / drift diagnostics and if–then
+  rules R0–R4 are added.
+Where 5.36 and earlier sections disagree, 5.36 governs.
+v6 added the user's second review of 2026-12-10 (5.33): the decisions, the checks C1–C5 with their April–May
+results, and every rule and threshold frozen for June–August. It also specified D1 / D2 for A4 (5.34) and three
+memos (5.35).
 v5 added the pre-freeze checks C1–C7 that the user asked for on
 2026-12-10, with their rules, thresholds and April–May results (5.32), and the open decisions they raise (5.31).
 The decisions of 2026-12-09 are included (testing structure, loss, arrival price, amplitude diagnostics,
@@ -273,7 +280,9 @@ On Apr–May only, and committed with md5 before any Jun–Aug cost is computed:
 - the institutional-stratum bounds, the Bybit benchmark file and its md5, and the amplitude MMI (5.28);
 - the pre-freeze rules of 5.32: the C4 decay rule, the C5 TWAP rule and its specification, the C2 robustness
   requirement, the C6 and C7 readings, and, if the user adopts it, the P-1 non-inferiority margin (C1a);
-- everything listed under "Frozen by 5.33", and the D1 / D2 specifications of 5.34.
+- everything listed under "Frozen by 5.33", and the D1 / D2 specifications of 5.34;
+- everything listed under "Frozen by 5.36": the λ definition, the hypotheses, the blind gate, the reference cell,
+  rules R0–R4, and benchmark v2 with the v2 institutional flag.
 
 #### 5.13 Data-quality gates
 - **Day:** fills present; trade pairing passes; at least 1,430 book snapshots.
@@ -628,6 +637,13 @@ Apr–Aug 2026.
 | Rolling or adaptive amplitude | A systematic residual trend across V1 quarters (Pillar 2) or across holdout months (Pillar 3) |
 | Queue-reactive models, Hawkes kernels, reactive agents | Future research; not identified by the current data (snapshots show net liquidity changes, not individual cancel and replenish events) |
 
+- **Added by 5.36 (user, third review):**
+  - **Amplitude level (scalar reduction):** triggered by R1 (U < 1 and U_ref < 1). The level is not HL's λ̂. It is
+    chosen from causal-response evidence (Pillar 2, D1), with HL's upper bounds as constraints.
+  - **Conditional amplitude (execution style or state):** triggered by R2 (U < 1, U_ref ≥ 1 and the reference
+    cell's λ significantly above the rest's). Under R3 (mechanism unresolved), both variants are evaluated side
+    by side.
+  - Neither is selected automatically. Both need the confirmation below.
 - **At most one or two** substantive changes, ranked by the size and economic importance of the demonstrated
   weakness.
 - **Directional sensitivity: no double counting.**
@@ -755,10 +771,13 @@ execution speed:
 | D-10 | Robustness requirement: a result is robust only if, with the largest and with the three largest clusters left out, it keeps its sign and stays inside the full-sample 95% CI; effective clusters, leave-out and equal-master results are reported with every result (5.33 C1; it replaces the 5.32 C2 proposal) | user, 2026-12-10 (second review) |
 | D-11 | The market-making classification sums fill sizes in exact integer units of 1e-5 BTC (sizes are exact multiples). Parallel floating-point sums are not order-deterministic, and the count flipped between runs (1,354 or 1,355). With exact sums it is 1,358: four masters lie exactly on the 0.70 or 0.10 boundary. None has a metaorder in any sample, so no other value changed | reproducibility fix, 2026-12-10 |
 | D-12 | P-1's 95% CI is read for non-inferiority, then superiority (fixed sequence), and equivalence, with the margin m = 0.0625 S2 (5.33 C3) | user, 2026-12-10 (second review) |
-| D-13 | The primary test changes from P-1 to E2 (refit) vs E0. Its projected power is below 80% under every candidate estimand, so it is descriptive only: Pillar 3 makes no primary confirmatory claim. P-1 is a key secondary result (5.33 C2, C3). D-3 is superseded | user's rule, 2026-12-10 (second review) |
-| D-14 | The estimand: account-balanced weighting is adopted under the user's rule; variant (iii), within the institutional regime, is recommended over (ii) (5.33 C1) | pending the user's choice |
+| D-13 | The primary test changes from P-1 to E2 (refit) vs E0. Its projected power is below 80% under every candidate estimand, so it is descriptive only. P-1 is a key secondary result (5.33 C2, C3). D-3 is superseded. "No primary confirmatory claim" is superseded by D-17 | user's rule, 2026-12-10 (second review) |
+| D-14 | The estimand: (iii), account-balanced within the institutional regime (5.33 C1, 5.36) | user, 2026-12-10 (third review) |
 | D-15 | Inference: the two-way block bootstrap of 5.9 is replaced by the two-way CV3 jackknife and the wild cluster restricted bootstrap; the reported CI is their outermost bounds (5.33 C1) | user, 2026-12-10 (second review) |
 | D-16 | The × 0.33 E2-amplitude member is added now as a stress scenario; the 5.32 C5 TWAP rule no longer changes the ensemble, and the June–August TWAP amplitude is reported only (5.33 C4) | user, 2026-12-10 (second review) |
+| D-17 | Primary question: amplitude transfer under (iii), H₁: λ ≥ 1, rejected iff the reported 95% CI's upper bound U < 1; H₀.₅, H₀.₃₃ and L > 0 are secondary readings of the same interval; E2 (refit) vs E0 and P-1 stay secondary; blind gate, reliability rule, reference cell and rules R0–R4 (5.36) | user, 2026-12-10 (third review), provisional until approval of v7 |
+| D-18 | The institutional-stratum bounds use the env's frozen causal V_D on every FIT-a day (benchmark v2); (iii) loses 19 metaorders and gains 1 (5.36) | user, 2026-12-10 (third review) |
+| D-19 | The nested amplitude thresholds are read from one interval (family-wise error ≤ 2.5% one-sided, no adjustment) instead of separate Holm-adjusted tests (5.36) | user's question, 2026-12-10 (third review) |
 
 #### 5.31 Freeze conditions (user, 2026-12-09)
 The amendment is frozen only after all of these:
@@ -779,6 +798,11 @@ The amendment is frozen only after all of these:
    - **2026-12-10, the pre-freeze checks** (`docs/decisions.md`): no bug that changed an existing number. The
      findings on the decay ratio's SE, own versus external flow, the day-shift baseline, the stored rules text and
      robustness were fixed before the final run. The changes made after that review were reviewed separately.
+   - **2026-12-10, the third review's code** (`docs/decisions.md`): no error in λ, its SEs, the decomposition,
+     the strata or the benchmark fix. Fixed before the results were used: the Monte Carlo's resampling bias
+     (bias-centred; one set of resamples for the whole curve), the statement of which power curve governs (the
+     conservative Monte Carlo), and an assert for missing benchmark days. Recorded: the CI's lower bound is
+     anti-conservative, and λ depends on the share of one-day masters (5.36).
 5. The user reviews the final amendment. On approval it is appended to `docs/sim_validation_prereg.md`, and
    committed and pushed **before any June–August outcome is computed**. **Pending.** The 2026-12-09 open points
    are settled: the loss by the user's C1 rule (floored noise-weighted, 5.32 C1); the amplitude MMI of 0.25,
@@ -794,9 +818,8 @@ The amendment is frozen only after all of these:
    - **Settled by the user's second review (2026-12-10; 5.33):** P-1's reading (C3), the weight concentration
      (C1, estimand), and the C5 rule (superseded by C4). The C1 tail criterion stays a reported diagnostic, as
      recommended.
-   - **Open (v6):** the C1 estimand: **(iii)** account-balanced within the institutional regime (recommended) or
-     (ii) account-balanced over all accounts (the rule read literally). Then the user's approval of v6 as the
-     frozen amendment.
+   - **Settled by the user's third review (2026-12-10; 5.36):** the C1 estimand, (iii).
+   - **Open (v7):** the user's approval of v7 as the frozen amendment, after the team's challenge in 5.36.
 6. Not blocking: the identity-shuffle diagnostic (5.22) runs on April–May in parallel.
 
 #### 5.32 Pre-freeze checks: rules, thresholds and April–May results (user review, 2026-12-10)
@@ -1142,6 +1165,8 @@ The amendment is frozen only after all of these:
 | Simulator changes before A4 | None |
 
 ##### C1. The estimand
+- **Note (v7):** the (iii) and (i)-institutional values in 5.33 use the v1 institutional flag. 5.36 gives them
+  with the v2 flag (benchmark with the env's frozen V_D).
 - **Candidates.** Each keeps the amplitude refit inside the April ↔ May cross-fit, as in `p3_calib.py`.
   d > 0 favours the model.
   - (i) **current:** the floored noise weight w (5.9);
@@ -1225,7 +1250,8 @@ The amendment is frozen only after all of these:
     is 0.25.
   - Under (i), power reaches 80% only if the true amplitude is about 0.55 (0.5: 75%; 0.6: 94%).
 - **Rule (user), applied:** power is below 80% under every candidate estimand. **The E2-vs-E0 comparison is
-  descriptive only, and Pillar 3 makes no primary confirmatory claim** (D-13). E3 vs E0 is also descriptive.
+  descriptive only** (D-13). E3 vs E0 is also descriptive. (Superseded in part by 5.36: amplitude transfer is now
+  the primary question, D-17.)
 - **Zero-refit variant** (Bybit's amplitude, no refit; expected to fail, F-43): (i) −0.200, CI [−1.80, 0.49];
   (iii) −1.49, CI [−2.67, −0.31].
 - **What a refit success would show:** that the model form and the local calibration procedure work on HL. It
@@ -1237,7 +1263,8 @@ The amendment is frozen only after all of these:
     inside the CI. Statements are limited to "HL institutional metaorders are more consistent with …". There is
     no Bybit claim.
   - For reference, April–May under (iii): λ = −0.10, two-way 95% CI [−0.55, 0.36]. That is consistent with 0 and
-    0.33, and not with 0.5, 1 or 1.5.
+    0.33, and not with 0.5, 1 or 1.5. (With the v2 institutional flag and the reported-CI procedure, 5.36: λ = −0.13,
+    CI [−0.61, 0.36].)
 
 ##### C3. P-1: margin, non-inferiority and equivalence
 - **Margin (frozen):** m = 0.0625 S2. This is the squared-error penalty, in the primary loss, of a cost error
@@ -1350,13 +1377,17 @@ The amendment is frozen only after all of these:
   - The same order on Bybit (11.65 BTC at the FIT-a median mid, one-hour TWAP): participation 0.30% of hourly
     volume; E2 average impact 2.60 bp, E3 2.41 bp, E2×0.33 0.86 bp.
   - Reading: E2 is about 1.4 × Talos's liquidity cost; Talos's figure lies between E2×0.5 (1.30 bp) and E2. That
-    is no contradiction with the ensemble's range. Talos's figure is a pre-trade model estimate across many venues
-    and order types, not a Bybit measurement, and it is one example. It does not make E2×0.33 a central case.
+    is no contradiction with the ensemble's range.
+  - Talos's figure is a pre-trade model estimate across many venues and order types, not a Bybit measurement, and
+    it is one example.
+  - Its 1.8 bp includes spread and impact, with liquidity consolidated across more than 50 venues (user, third
+    review). So the ratio (Talos ≈ 0.69 × E2) is a plausibility comparison, not a comparable amplitude estimate.
+  - It does not make E2×0.33 a central case.
 
 ##### Frozen by 5.33 (summary)
 - The C1 inference method, the robustness definition and the reported CI (outermost bounds), for every
   June–August Pillar 3 result.
-- The estimand: the user's choice between (iii), recommended, and (ii) (5.31).
+- The estimand: (iii) (user, 2026-12-10, third review; 5.36).
 - C2: descriptive only; the June–August output and its reading against the ensemble amplitudes.
 - C3: m = 0.0625 S2 under the chosen estimand; NI → superiority in a fixed sequence, equivalence from the same 95%
   CI, the 90% TOST as a variant; the pre-registered interpretation.
@@ -1511,3 +1542,307 @@ after the freeze. D2 uses Bybit V1 days only. Part B's val and test stay untouch
 - **Limits:** the background agents are not calibrated to Bybit, so outcomes depend on an arbitrary agent mix. It
   is not validation of our simulator.
 - **Conclusion:** Part B robustness only, after Part B's claims are frozen. No Part A role.
+
+#### 5.36 Part A review of 2026-12-10 (third): amplitude transfer as the primary question
+- **Scope:** the user's third review (2026-12-10). The user accepts estimand (iii) and provisionally makes
+  amplitude transfer the primary confirmatory question, subject to the checks below and to the team's challenge.
+  There are no simulator changes and no further broad research rounds; Part A moves on to A4. April–May and Bybit
+  FIT-a only. Where 5.36 and earlier sections disagree, 5.36 governs.
+- **Code** (independently reviewed before the results were used; `docs/decisions.md`, 2026-12-10, third review):
+  - `scripts/sim/p3_bybit_benchmark.py` v2 → `results/sim/p3_bybit_benchmark.npz`: Q / V_D now uses the env's
+    frozen causal V_D on every FIT-a day (79 days; v1 recomputed V_D from the extracts alone, dropped 2025-02-01
+    and changed 02-02 and 02-03).
+  - `scripts/sim/p3_inst_v2.py` → `results/sim/p3_inst_v2.npz`: the institutional flag under the unchanged 5.28
+    rule with the v2 benchmark. It checks that the v1 benchmark reproduces the stored flag exactly.
+  - `scripts/sim/p3_estimand.py` and `p3_estimand_sizes.py` take the v2 flag as an optional input; the reruns
+    replace `results/sim/p3_estimand.json` and `p3_estimand_sizes.json`. (i) and (ii) are bit-identical.
+  - `scripts/sim/p3_amp_transfer.py` → `results/sim/p3_amp_transfer.json`: λ with the reported-CI procedure, the
+    June–August projection and power curve, a Monte Carlo of the actual procedure, the decomposition, the window
+    composition and the diagnostics below. Seed 20261212; 9,999 bootstrap replications (999 inside the Monte
+    Carlo).
+
+**Decisions (user, 2026-12-10, third review):**
+
+| Item | Decision |
+|---|---|
+| Estimand | (iii), account-balanced within the institutional regime (D-14 settled) |
+| Primary question | Amplitude transfer under (iii): whether E2's Bybit-calibrated amplitude transfers to HL realised costs. Lower thresholds are secondary readings (D-17) |
+| Secondary | E2 (refit) vs E0 and P-1 (5.33 C2, C3), unchanged |
+| Institutional bounds | Recomputed with the env's frozen V_D (D-18); no other metric tuning |
+| A5 | Amplitude level is the leading candidate, but it is not selected before independent validation (5.25) |
+| × 0.33 | An empirically motivated stress scenario, not the central causal estimate |
+| Simulator changes | None. No further broad research rounds |
+
+**What the amplitude evidence supports (user):**
+- It justifies prioritising the amplitude in A5. It does not identify the causal coefficient.
+- The sources are not independent, and none is a causal measurement at our sizes:
+  - the HL institutional metaorders and the HL TWAPs share one venue and one period;
+  - T18's response range (Pillar 2) is an empirical range, not a demonstrated causal bound;
+  - Donier & Bonart (2015) studied a different, historical BTC/USD market, with a different response definition;
+  - Talos's 1.8 bp is a pre-trade model estimate of spread plus impact, with liquidity consolidated across more
+    than 50 venues (5.33 C5). E2's 2.60 bp for the same order makes a plausibility comparison (Talos ≈ 0.69 × E2),
+    not an amplitude estimate.
+
+##### What λ measures (frozen)
+- **Definition:** λ = Σ w x y / Σ w x² (weighted least squares through the origin) over the (iii) sample.
+- **y, the target:** the realised cost of an HL hidden metaorder, in bp, before fees: ε (VWAP / p₀ − 1) × 10⁴ − s / 2.
+  - VWAP is over the metaorder's **taker fills only**. Metaorders are taker runs (5.2); the master's maker fills
+    during [t₀, t_end] are in neither Q nor y. Their share is the taker share, Q / (Q + maker BTC).
+  - p₀ is the last trade strictly before the first fill (D2, 5.17); s is the causal quoted spread.
+  - **Background price movement is not removed.** y contains the market's move during execution, whatever its
+    cause, including the traders' own timing and information.
+- **x, the prediction:** E2's predicted average cost for the same order, (2/3) × 1.396 σ_D √(Q / V_D) × 10⁴, with
+  HL's causal σ_D and V_D. λ = 1 means E2's Bybit-calibrated amplitude transfers; λ = 0 means no cost related to
+  E2's prediction.
+- **w, the weights:** the noise weights 1 / max(b, b_floor) (5.9, b_floor = 0.4118 bp², frozen), rescaled so that
+  every master has the same total weight within the institutional regime (5.28 rule, v2 bounds).
+- **Scale in bp:** λ × 1.70 / 3.41 / 5.38 bp is E2's average cost at amplitude λ for 5 / 20 / 50 BTC over 300 s
+  on Bybit (5.32). For example, λ = 0.5 is 1.70 bp for 20 BTC.
+- **What it is not:** λ is a realised-cost amplitude for HL institutional-regime taker metaorders. **It is not the
+  causal Bybit impact coefficient.** Realised costs include selection (when and why traders trade), and the venue
+  is Hyperliquid. Allowed claim: "E2's amplitude does not transfer to the realised taker costs of HL
+  institutional-regime metaorders." Not allowed: "Bybit's impact is lower than E2", or "E2 is wrong".
+
+##### The primary test (frozen)
+- **Data:** June–August, estimand (iii). The reported 95% CI for λ uses 5.33 C1's procedure (two-way CV3
+  jackknife t-interval; WCR on days and on account clusters; outermost bounds). U and L are its bounds.
+- **Primary hypothesis:** H₁: λ ≥ 1, i.e. E2's amplitude transfers. Rejected iff U < 1.
+- **Secondary readings of the same interval:**
+  - H₀.₅: λ ≥ 0.5, the previous ensemble's lower member. Rejected iff U < 0.5;
+  - H₀.₃₃: λ ≥ 0.33, the current stress member. Rejected iff U < 0.33;
+  - L > 0: a positive realised amplitude.
+- **One interval, not Holm (user's question):**
+  - The nulls are nested: H₁ ⊂ H₀.₅ ⊂ H₀.₃₃.
+  - A true H_c can be rejected only if U < c ≤ λ, which requires U < λ. That has probability at most 2.5%
+    (one-sided), whichever c are true.
+  - So one interval controls the family-wise error at 2.5% for all three readings without adjustment. It gives
+    the same decisions as a fixed-sequence test (1, then 0.5, then 0.33, each at 2.5%).
+  - Holm would test the first hypothesis at α/3, losing power with no gain in error control.
+- **What a rejection challenges:**
+  - rejecting H₀.₅ challenges the previous ensemble's lower member, not the current ensemble, which contains × 0.33;
+  - only rejecting H₀.₃₃ puts the whole current ensemble above the data, and then only for HL realised costs.
+- **Blind gate:** before any June–August cost statistic is looked at, (iii) must have at least 30 effective
+  clusters and at least 100 masters, computed from membership and weights only.
+- **Reliability:** 5.33 C1's rule, applied to λ (the width ratio of the jackknife and bootstrap intervals at most
+  1.25, and the leave-three-largest-clusters shift below half the CI half-width).
+- **If the gate or reliability fails:** Pillar 3 is estimation-only (R0 below).
+- **Code for June–August:**
+  - The table is built by `p3_calib.py`'s table code, changed only in its date window. It uses the frozen
+    exclusion lists, mapping, b_floor, D2-bc corrections, benchmark v2 and 5.28 rule.
+  - λ, U, the reference cell and the rule outcome come from `p3_amp_transfer.py`'s functions with the constants
+    frozen here.
+  - Any code change needed to read the new window is independently reviewed and logged before the first
+    June–August cost is computed.
+
+##### Sample after the volume fix (the checks the user asked for)
+- **Benchmark v2:** 67,788 orders on 79 days (v1: 66,930 on 78). Bounds: Q / V_D 3.16 × 10⁻⁵ to 7.74 × 10⁻⁴ (v1
+  upper 7.80 × 10⁻⁴); participation 0.00773 to 0.418 (v1 0.00768 to 0.416); duration 60–1,800 s.
+- **Membership:** 5,944 metaorders, 313 masters, 311 account clusters, 60 days (v1: 5,962 / 314 / 312). 19 rows
+  left (14 at the new participation floor, 5 at the new Q / V_D cap) and 1 entered; one master left.
+- **Effective clusters (Kish):** 309 on the estimand's weights, 176 on λ's weights (w x²). Effective days: 41.
+  The largest cluster has 1.4% of λ's weight.
+- **Account / day dependence:** the two-way variance equals the day-clustered one. V_G = 0.85 V_H and
+  V_GH = 0.85 V_H, so V_G + V_H − V_GH falls below V_H and the max rule applies. Day-level dependence dominates;
+  account clustering adds little beyond it.
+- **λ on April–May:** −0.125, reported 95% CI [−0.61, 0.36].
+  - Jackknife [−0.61, 0.36]; WCR on days [−0.61, 0.36]; on clusters [−0.59, 0.33]. No degenerate flag.
+  - Without the largest / three largest clusters: −0.131 / −0.132 (robust). Reliable under the C1 rule.
+  - April −0.31, May +0.16.
+- **5.33's (iii) results with the v2 flag** (`p3_estimand.json`; they replace the (iii) values in 5.33, which used
+  the v1 flag):
+  - E2 vs E0 (refit): θ −0.187, CI [−0.47, 0.10] (5.33: −0.153, CI [−0.39, 0.09]);
+  - P-1: −0.045, CI [−0.136, 0.045];
+  - zero-refit: −1.55, CI [−2.78, −0.32];
+  - C2 power 0.3%;
+  - C3: m = 0.077; power for non-inferiority 55%, equivalence 10%, TOST90 34% (5.33: 61 / 22 / 45%; the projected
+    SE rose from 0.035 to 0.037, and equivalence power is very sensitive to it near the margin);
+  - reliable; 309 effective clusters. The C1 decision string is unchanged.
+
+##### Power curve (user)
+- **Analytic projection.**
+  - SE_JA = 0.216: the two-way CV3 SE projected to three months by p3_calib's rule. A = 0, i.e. the
+    month-to-month variation is not persistent. The result is scaled by the reported interval's upper reach
+    (× 1.01). t on 91 df.
+  - The user's 0.19 is the simple √(60 / 92) scaling of the two-month SE. The production rule gives more because
+    May's single-month variance is 2.5 × April's.
+- **Monte Carlo of the actual procedure** (revised after the independent review).
+  - **Design:** 1,000 pigeonhole resamples. Each draws account clusters (311 draws) × days (92 draws, the
+    June–August length) from April–May, recomputes the weights, and computes the reported CI (jackknife + WCR with
+    B = 999 on both dimensions, outermost bounds).
+  - **One set of resamples gives the whole curve.** The procedure is translation-equivariant: replacing y by
+    y + δx moves λ̂ and both bounds by exactly δ.
+  - **Bias-centring:** re-balancing on a resample under-represents the masters that trade on only one day, so the
+    resampled λ̂ averages 0.046 above λ̂. The curve is centred on the true λ.
+  - **Results:** the SD of λ̂ is 0.25. The mean jackknife SE inside resamples is 0.30, and it is correlated −0.60
+    with λ̂: a low λ̂ comes with a wide interval.
+  - **Interval misses:** the upper bound falls below the truth in 0.2% of resamples (nominal 2.5%), so the tests
+    of H_c are conservative. The lower bound lies above the truth in 3.9%, so the L > 0 reading is
+    anti-conservative.
+  - **Day-block resamples** (days drawn, clusters kept) give an SD of only 0.12, against the projected SE of
+    0.19–0.22 and the pigeonhole's 0.25. Drawing days does redraw the one-day masters inside them, but
+    re-balancing then cancels the effect: every master gets the same total weight, so a day drawn twice adds
+    nothing to its masters. Each master is simply present or absent, and the scheme understates even the
+    day-clustered variance (mechanism confirmed by the independent review's rebuild). It is reported as a
+    rejected diagnostic, not a power model.
+- **Which curve governs:**
+  - the pigeonhole Monte Carlo is the pre-registered power statement, and it is pessimistic. It counts both
+    dimensions' variance without subtracting their intersection, so its SD of λ̂ (0.25) exceeds the projected SE
+    (0.19–0.22), and the interval inside resamples is wider still (mean SE 0.30);
+  - the analytic projection is the optimistic reference. It assumes a fixed SE and April–May's composition.
+
+| True λ | Reject H₁ (λ ≥ 1): analytic / MC | Reject H₀.₅: analytic / MC | Reject H₀.₃₃: analytic / MC |
+|---|---|---|---|
+| −0.10 | 99.9% / 98.9% | 79% / 50% | 50% / 19% |
+| 0.00 | 99.6% / 97.6% | 63% / 31% | 32% / 8% |
+| 0.10 | 98.5% / 94% | 45% / 16% | 18% / 3% |
+| 0.20 | 96% / 85% | 28% / 7% | 8% / 1% |
+| 0.33 | 87% / 64% | 12% / 2% | 2.3% (size) / 0.2% |
+| 0.50 | 63% / 31% | 2.3% (size) / 0.2% | 0.3% / 0% |
+| 1.00 | 2.3% (size) / 0.2% | 0% / 0% | 0% / 0% |
+
+  - For comparison, the user's H₀.₅ figures (SE 0.19, normal) are 88 / 56 / 35 / 14% at −0.10 / 0.10 / 0.20 /
+    0.33.
+  - **Reading:** H₁ is well powered if the true λ is at most about 0.2 (at least 85% even in the conservative
+    Monte Carlo). At the stress member (0.33) it is 64–87%. H₀.₅ and H₀.₃₃ are underpowered unless λ ≤ 0. They
+    are secondary readings, as the user proposed.
+
+##### Window composition: λ depends on the share of one-day masters (found by the independent review)
+- In (iii), 178 masters trade on only one April–May day; they hold 57% of the weight and have λ = −0.49, CI
+  [−1.34, 0.34]. The 135 multi-day masters hold 43% and have λ = +0.34, CI [0.03, 0.66]. Difference −0.83, CI
+  [−1.69, 0.03].
+- Because (iii) gives every master equal weight, λ depends on the mix of occasional and repeat traders. That mix
+  depends on the window's length: a master who trades once a month is a one-day master in a one-month window but
+  not over three months. λ_JA can therefore move up without any change in behaviour.
+- This does not change the test. Both groups lie below 1 on April–May. It is reported, not corrected (no metric
+  tuning): June–August reports the two groups' λ and CIs descriptively, and H₁'s reading for multi-day masters as
+  a sensitivity.
+
+##### Decomposition of the change from (i) 0.39 to (iii) −0.13 (user)
+
+| Change | Balance first | Filter first | Shapley average |
+|---|---|---|---|
+| Account balancing | −1.35 | −0.83 | **−1.09** |
+| Institutional filter | +0.83 | +0.31 | **+0.57** |
+| Total | −0.52 | −0.52 | −0.52 |
+
+- Account balancing drives the change. The institutional filter moves λ up.
+- The earlier positive estimates rest on one coordinated cluster:
+  - under (i) it holds 42% of λ's weight (λ 0.34 without it);
+  - under (i)-institutional it holds 75% (0.70, or 0.36 without it).
+  - Under (iii) the largest cluster holds 1.4%.
+- Two masters hold 78% of (iii)'s rows (2,545 and 2,067 metaorders). Balancing gives each 1/313 of the weight.
+
+##### Diagnostics within (iii): taker share and pre-start drift (5.27's frozen cuts; April–May; descriptive)
+
+| Stratum | n | Masters | Share of λ's weight | λ | Reported 95% CI |
+|---|---|---|---|---|---|
+| Aggressive-dominant (taker share ≥ 0.8) | 3,023 | 284 | 85% | +0.09 | [−0.33, 0.52] |
+| Mixed (0.2–0.8) | 2,693 | 60 | 15% | −1.37 | [−3.20, 0.46] |
+| Passive (< 0.2) | 228 | 3 | 0% | not estimable (2 clusters) | — |
+| Drift tercile 1, against the trade (median −29 bp) | 2,050 | 171 | 32% | −0.59 | [−1.54, 0.35] |
+| Drift tercile 2, middle (−1.4 bp) | 2,110 | 165 | 29% | +0.06 | [−0.64, 0.74] |
+| Drift tercile 3, with the trade (+25 bp) | 1,784 | 163 | 38% | +0.13 | [−0.68, 0.94] |
+| Aggressive × drift tercile 1 | 1,063 | 154 | 29% | −0.53 | [−1.61, 0.54] |
+| **Aggressive × drift tercile 2 (reference cell)** | 1,087 | 152 | 26% | **+0.26** | **[−0.28, 0.81]** |
+| Aggressive × drift tercile 3 | 873 | 146 | 31% | +0.54 | [0.01, 1.08] |
+
+- **Differences** (two-way delete-one-cluster jackknife): aggressive − rest +1.47, CI [−0.40, 3.33]; drift
+  tercile 3 − tercile 1 +0.72, CI [−0.46, 1.91]; reference cell − rest +0.52, CI [−0.33, 1.38]. None is
+  significant.
+- **Reading:**
+  - The negative overall estimate comes partly from mixed-taker-share metaorders and partly from contrarian
+    timing (drift against the trade). Neither difference is significant.
+  - In the reference cell (aggressive-dominant, middle drift), λ = 0.26 with upper bound 0.81, still below E2's
+    amplitude. On April–May, the discrepancy against H₁ survives the execution-style and state checks. It does
+    not survive them against H₀.₅.
+  - Within the aggressive stratum, λ rises with drift (−0.53 / 0.26 / 0.54), as in 5.27. That is consistent
+    with selection on the price path.
+  - **Taker share, by construction:** y covers taker fills only, so passive fills cannot lower y directly. They
+    enter through masters who also quote during the metaorder (taker share < 0.8), whose crossings may be
+    opportunistic. That is what the taker-share split tests.
+  - Selection and endogeneity caveats apply to every conditional comparison. The strata are defined by the
+    traders' own choices and by the price path.
+  - The lower bound of the reported interval is anti-conservative (Monte Carlo above). The aggressive × tercile 3
+    interval [0.01, 1.08] should not be read as evidence of a positive amplitude.
+- **Projected power in the reference cell** (P(U_ref < 1); SE_JA 0.230 analytic):
+  - analytic 90% if the cell's true λ is 0.25, 85% at 0.30, 57% at 0.50;
+  - conservative Monte Carlo 61% / 56% / 35%.
+  - In the cell the interval's asymmetry reverses: the upper bound misses the truth in 1.2% of pigeonhole
+    resamples and the lower bound in 0.3%, with the SE correlated +0.29 with λ̂. Both are within 2.5% plus
+    Monte Carlo error, but U_ref is less conservative than U (0.2%).
+  - So a true R1 situation like April–May's (0.26) is read as "U_ref ≥ 1" 10–40% of the time. The rules below
+    therefore do not treat U_ref ≥ 1 alone as evidence of a conditional mechanism.
+
+##### If–then decision rules (frozen; user, refined after the April–May data)
+Inputs, all on June–August under (iii) with the reported 95% CI:
+- U, for all metaorders;
+- U_ref, for the reference cell (taker share ≥ 0.8 and the middle 30-min drift tercile, 5.27's cuts);
+- D_ref, the 95% CI of the reference cell's λ minus the rest's (two-way delete-one-cluster jackknife).
+
+- **R0, uninformative:** the blind gate or the reliability rule fails.
+  - Pillar 3 is estimation-only: λ_JA and its CI are read against the ensemble amplitudes (5.33 C2), with no
+    confirmatory claim.
+  - No other hypothesis is substituted.
+- **R1, scalar amplitude candidate:** U < 1 and U_ref < 1. Amplitude level becomes the A5 priority (a scalar
+  reduction).
+  - The level is not set to HL's λ̂. That is a realised-cost amplitude that includes selection, and it may be at
+    or below 0, which no causal impact level can be.
+  - Candidate levels are chosen in A5 from evidence on the causal response (Pillar 2's Bybit responses, D1), with
+    HL's upper bounds (U, U_ref) as constraints.
+  - A candidate passes only on the reserved data (5.25).
+- **R2, conditional mechanism:** U < 1, U_ref ≥ 1, and D_ref lies entirely above 0. The discrepancy is
+  demonstrably concentrated outside aggressive executions in comparable conditions. A5 investigates the
+  conditional mechanism (execution style, taker share, pre-start state), not a global reduction.
+- **R3, transfer rejected, mechanism unresolved:** U < 1, U_ref ≥ 1, and D_ref includes 0. H₁'s rejection
+  stands, but the data cannot say whether the discrepancy is general or conditional.
+  - The expanded ensemble is kept and the uncertainty is reported.
+  - A5 may take up the amplitude, but only by evaluating a scalar and a conditional variant side by side.
+- **R4, not rejected:** U ≥ 1. E2's amplitude transfer is not rejected. The expanded ensemble is kept and λ_JA is
+  reported with its CI.
+- **In every case:**
+  - × 0.33 stays a stress member;
+  - venue differences cannot be tested inside Pillar 3 (one venue), so they stay a caveat in every reading;
+  - H₀.₅, H₀.₃₃, L > 0, the multi-day-master reading and λ by month are reported. They shape the A5 constraints,
+    but they do not change which rule applies.
+- **For reference (April–May, not a test):** U = 0.36 and U_ref = 0.81, which would read as R1.
+
+##### Challenge to the proposed test and rules (the team's, from the data)
+1. **Primary threshold.** Prioritising H₁ (λ ≥ 1) is right. It is the only threshold with adequate power. 0.5
+   and 0.33 are useful readings of the same interval, not tests that can carry the decision.
+2. **A negative realised amplitude cannot be a causal level.** On April–May, (iii)'s λ is −0.13. R1 therefore
+   never takes its level from HL's estimate. It uses HL only as an upper constraint.
+3. **"Passive execution" needs reframing.** y has no maker fills, so the relevant mechanism is concurrent quoting
+   by the same master. The reference cell excludes it (taker share ≥ 0.8).
+4. **"Survives the diagnostics" needs a power check.**
+   - The reference cell has about a quarter of λ's weight, so P(U_ref < 1) is 57–90% analytic and 35–61%
+     conservative for a cell λ of 0.25–0.50.
+   - A missing rejection in the cell is weak evidence. So "driven by composition" (R2) needs a significant
+     difference, and the in-between case is R3 (inconclusive: keep the ensemble), as the user's rules intend.
+   - The cell cannot resolve 0.5 at all: P(U_ref < 0.5) is 17% (analytic) at a cell λ of 0.26.
+5. **The estimand depends on window length.** One-day masters (57% of the weight, λ −0.49) and multi-day masters
+   (λ +0.34) differ. A 92-day window will hold fewer one-day masters, so λ_JA can rise without any behavioural
+   change. This does not threaten H₁ (both groups are below 1), but it is a property of (iii) to state, not a
+   result.
+6. **The power statement must be conservative.**
+   - The analytic SE (0.216) ignores that the interval widens when λ̂ is low (correlation −0.60), and it assumes
+     April–May's composition.
+   - The conservative Monte Carlo is lower: for H₁ at λ = 0.33 it gives 64% against 87%.
+   - The user's 0.19 is optimistic for both reasons.
+7. **Venue.** No Pillar 3 analysis can separate venue differences from selection. Every reading keeps the caveat,
+   and R1's A5 candidate must also pass on Bybit's reserved data.
+8. **Composition across months.** April and May already differ (−0.31 vs +0.16; May's variance is 2.5 ×
+   April's). The CI absorbs this; λ by month is reported descriptively.
+
+##### Part B (user)
+- Fees will probably stay a major driver of Part B. But an impact uncertainty of 1–3 bp can still change strategy
+  rankings when earlier improvements were fractions of a basis point.
+- Passive fill probability, adverse selection, deadline risk and maker / taker fees therefore stay central. Part B
+  is reported under both ensembles (5.33 C4).
+
+##### Frozen by 5.36 (summary)
+- The λ definition; H₁ as the primary hypothesis; H₀.₅, H₀.₃₃ and L > 0 as secondary readings of one interval.
+- The blind gate, the reliability rule for λ, the reference cell, D_ref, and rules R0–R4.
+- Benchmark v2 and the v2 institutional flag (md5s in `results/sim/p3_amp_transfer.json`).
+- The reporting of λ by month, the strata and their differences, the one-day / multi-day split (with H₁'s
+  multi-day reading as a sensitivity) and the decomposition, all descriptive.
+- The power statement: the conservative (pigeonhole, bias-centred) Monte Carlo; the analytic curve as reference.

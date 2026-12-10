@@ -1,9 +1,10 @@
 {
- "definition": "Pillar 3, amendment 5.33 C1: who carries the weight under each candidate estimand, and a cluster-robust SE of\nthe refit amplitude. April-May calibration table only (the primary table built by p3_calib.py).\n\nEstimands (as in p3_estimand.py): (i) floored noise weight wN; (ii) account-balanced, wN / W_master * W / M;\n(iii) account-balanced within the institutional regime; (i) within the institutional regime.\nPer estimand: weighted p10 / p50 / p90 of Q (BTC), Q / V_D and duration (s); weight shares on Q >= 1 and >= 5 BTC,\non the institutional regime, and on masters with at most 3 metaorders. Refit amplitude lambda = sum(w x y) /\nsum(w x^2) (WLS through the origin; x = E2's unscaled prediction), with SEs clustered as in p3_estimand.py\n(G = coordinated-account clusters, p3_calib's union-find, taken from p3_estimand.clusters; H = days): one-way CV1\nby cluster and by day, two-way CV1 (V_G + V_H - V_GH, max fallback), and the delete-one-cluster jackknife (CV3,\ncentred at lambda). Account-balancing is by master, as the estimand is defined.\nUsage: p3_estimand_sizes.py <meta_cal.npz> <p3_estimand.py> <out.json>\n",
+ "definition": "Pillar 3, amendment 5.33 C1: who carries the weight under each candidate estimand, and a cluster-robust SE of\nthe refit amplitude. April-May calibration table only (the primary table built by p3_calib.py).\n\nEstimands (as in p3_estimand.py): (i) floored noise weight wN; (ii) account-balanced, wN / W_master * W / M;\n(iii) account-balanced within the institutional regime; (i) within the institutional regime.\nPer estimand: weighted p10 / p50 / p90 of Q (BTC), Q / V_D and duration (s); weight shares on Q >= 1 and >= 5 BTC,\non the institutional regime, and on masters with at most 3 metaorders. Refit amplitude lambda = sum(w x y) /\nsum(w x^2) (WLS through the origin; x = E2's unscaled prediction), with SEs clustered as in p3_estimand.py\n(G = coordinated-account clusters, p3_calib's union-find, taken from p3_estimand.clusters; H = days): one-way CV1\nby cluster and by day, two-way CV1 (V_G + V_H - V_GH, max fallback), and the delete-one-cluster jackknife (CV3,\ncentred at lambda). Account-balancing is by master, as the estimand is defined.\nOptional 4th argument (v3, user 2026-12-10 third review): the p3_inst_v2.py npz; its `inst` replaces the table's.\nUsage: p3_estimand_sizes.py <meta_cal.npz> <p3_estimand.py> <out.json> [inst_v2.npz]\n",
  "inputs_md5": {
   "meta_cal_final2.npz": "017b0f7b62322fea2fd364505b4a683b",
-  "p3_estimand_sizes.py": "f626d2d4c1839554eea0c814fb501112",
-  "p3_estimand.py": "9ac2409e8926d0051be7deba4cdd6169"
+  "p3_estimand_sizes.py": "289c4566df8d6f706e0b4953435c098c",
+  "p3_estimand.py": "9e2f4d3b6180fcf11529dd61c947f7dc",
+  "inst_v2b.npz": "597e08d8fc261f5e822a5e179fe76594"
  },
  "i_current": {
   "n": 51188,
@@ -27,7 +28,7 @@
   ],
   "weight_share_Q_ge_1btc": 0.2659773943999964,
   "weight_share_Q_ge_5btc": 0.08364177835620192,
-  "weight_share_institutional": 0.0592365151930917,
+  "weight_share_institutional": 0.059250640696201576,
   "weight_share_masters_le_3_metaorders": 0.037622229605190606,
   "lambda_E2": 0.3918684696783564,
   "se_cv1_cluster": 0.06936026901373579,
@@ -65,7 +66,7 @@
   ],
   "weight_share_Q_ge_1btc": 0.14910342526220752,
   "weight_share_Q_ge_5btc": 0.07156747727184573,
-  "weight_share_institutional": 0.03862386189044672,
+  "weight_share_institutional": 0.03836767216859431,
   "weight_share_masters_le_3_metaorders": 0.6088810837932764,
   "lambda_E2": -0.9577001287281688,
   "se_cv1_cluster": 0.3688070300989209,
@@ -82,79 +83,79 @@
   ]
  },
  "iii_account_balanced_institutional": {
-  "n": 5962,
-  "masters": 314,
-  "clusters": 312,
+  "n": 5944,
+  "masters": 313,
+  "clusters": 311,
   "days": 60,
   "Q_btc_p10_50_90": [
    1.2542799999999998,
-   4.692240000000001,
-   16.83084
+   4.638389999999999,
+   16.74484
   ],
   "Q_over_VD_p10_50_90": [
    4.177764622876663e-05,
-   0.00017171665670759518,
-   0.0005856252578111794
+   0.00016994953518982157,
+   0.0005853945295127046
   ],
   "duration_s_p10_50_90": [
-   100.61,
+   99.397,
    371.525,
    1244.516
   ],
-  "weight_share_Q_ge_1btc": 0.9637023446768285,
-  "weight_share_Q_ge_5btc": 0.47723678275701725,
+  "weight_share_Q_ge_1btc": 0.963583815728941,
+  "weight_share_Q_ge_5btc": 0.47544438409239975,
   "weight_share_institutional": 1.0,
-  "weight_share_masters_le_3_metaorders": 0.7898089171974522,
-  "lambda_E2": -0.09541107280494668,
-  "se_cv1_cluster": 0.2173286970746958,
-  "se_cv1_day": 0.22654782535628218,
-  "se_cv1_two_way": 0.22654782535628218,
-  "se_cv3_cluster_jackknife": 0.21834345558408627,
+  "weight_share_masters_le_3_metaorders": 0.7923322683706071,
+  "lambda_E2": -0.12539063133051342,
+  "se_cv1_cluster": 0.21905628655240592,
+  "se_cv1_day": 0.23791450067711467,
+  "se_cv1_two_way": 0.23791450067711467,
+  "se_cv3_cluster_jackknife": 0.22007738382719283,
   "ci95_cv3": [
-   -0.5233642457497557,
-   0.3325421001398624
+   -0.5567423036318113,
+   0.3059610409707845
   ],
   "ci95_two_way_t": [
-   -0.5485067235175111,
-   0.35768457790761765
+   -0.6012196326847428,
+   0.3504383700237159
   ]
  },
  "i_current_institutional": {
-  "n": 5962,
-  "masters": 314,
-  "clusters": 312,
+  "n": 5944,
+  "masters": 313,
+  "clusters": 311,
   "days": 60,
   "Q_btc_p10_50_90": [
-   1.0411299999999999,
+   1.0412200000000003,
    2.4265,
-   8.91315
+   8.902750000000003
   ],
   "Q_over_VD_p10_50_90": [
    3.785880265338543e-05,
-   8.890246703066617e-05,
+   8.930296688024025e-05,
    0.0003290219321578045
   ],
   "duration_s_p10_50_90": [
    72.39,
-   171.92,
-   716.515
+   171.794,
+   711.59
   ],
-  "weight_share_Q_ge_1btc": 0.9106590764091337,
-  "weight_share_Q_ge_5btc": 0.262123652237224,
+  "weight_share_Q_ge_1btc": 0.9108014139861819,
+  "weight_share_Q_ge_5btc": 0.2634467460290065,
   "weight_share_institutional": 1.0,
-  "weight_share_masters_le_3_metaorders": 0.03573676532584499,
-  "lambda_E2": 0.7021103902491456,
-  "se_cv1_cluster": 0.08889573912802094,
-  "se_cv1_day": 0.034967583299327434,
-  "se_cv1_two_way": 0.08889573912802094,
-  "se_cv3_cluster_jackknife": 0.3401418452902167,
+  "weight_share_masters_le_3_metaorders": 0.035800147093598994,
+  "lambda_E2": 0.7000057687984684,
+  "se_cv1_cluster": 0.08872817143893318,
+  "se_cv1_day": 0.035110904573065455,
+  "se_cv1_two_way": 0.08872817143893318,
+  "se_cv3_cluster_jackknife": 0.34090678388848655,
   "ci95_cv3": [
-   0.03543237348032091,
-   1.3687884070179703
+   0.03182847237703479,
+   1.368183065219902
   ],
   "ci95_two_way_t": [
-   0.5243189119931037,
-   0.8799018685051875
+   0.522549425920602,
+   0.8774621116763348
   ]
  }
 }

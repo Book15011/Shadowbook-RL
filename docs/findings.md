@@ -362,7 +362,8 @@ regime under the noise weights (one account holds 82%; cluster-jackknife SE 0.34
 [−0.55, 0.36]) account-balanced within the institutional regime (310 effective clusters), and −0.96 (two-way SE 0.46)
 account-balanced over all accounts.
 *Source:* `results/sim/p3_estimand.json`, `results/sim/p3_estimand_sizes.json`. *Status:* **confirmed** (April–May;
-descriptive).
+descriptive). With the v2 institutional flag (benchmark with the env's frozen V_D; F-50), the account-balanced
+institutional value is −0.13 (reported 95% CI [−0.61, 0.36]) and the noise-weighted institutional value 0.70.
 
 **F-45 · Account-balancing over all accounts changes the population, not only the weights.** Weighted median 0.026
 BTC over 23 minutes; 61% of the weight on masters with at most three metaorders; 4% institutional; negative refit
@@ -373,14 +374,15 @@ close to the 20-BTC benchmark (2.1 × 10⁻⁴), with 310 effective clusters and
 
 **F-46 · The primary E2-vs-E0 comparison cannot reach 80% power under any candidate estimand.** Projected power at
 the pre-specified effect over June–August: 40% (noise-weighted), 0% (account-balanced), 0.4% (account-balanced
-institutional; the frozen refit is negative), 18% (noise-weighted institutional). By the user's rule Pillar 3 makes
-no primary confirmatory claim.
+institutional; the frozen refit is negative), 18% (noise-weighted institutional). By the user's rule this comparison
+is descriptive only. (The user's third review makes amplitude transfer the primary question instead; F-52.)
 *Source:* `p3_estimand.json` (`C2_power`). *Status:* **confirmed** (calibration power).
 
 **F-47 · P-1's economic margin is about 9–10 × the largest difference E3 and SQ-cal can produce.** m = 0.0625 S2 (a
 cost error of 25% of E2's prediction; 0.43 / 0.85 / 1.35 bp for 5 / 20 / 50 BTC over 300 s) against an attainable
 |d| of 0.0085 (institutional, account-balanced) or 0.0056 (noise-weighted). Equivalence at m is expected and says
-nothing about structure. Under the institutional account-balanced estimand its power is 22% (95% CI rule).
+nothing about structure. Under the institutional account-balanced estimand its power is 22% (95% CI rule); 10%
+with the v2 institutional flag, whose projected SE is slightly larger (0.037 vs 0.035).
 *Source:* `p3_estimand.json` (`C3_P1`). *Status:* **confirmed** (calibration power).
 
 **F-48 · For all-taker schedules on Bybit, fees dominate cost and impact comes second.** FIT-a medians, bp: E2
@@ -394,5 +396,42 @@ orders).
 cost (spread + impact) of 1.8 bp (total 4.4 bp with time risk). The same order on Bybit (11.65 BTC, 0.30% of
 hourly volume) costs 2.60 bp under E2, 2.41 bp under E3 and 0.86 bp under E2×0.33.
 *Source:* `p3_magnitude.json` (`talos_usd1m_1h`); Talos's "Before the First Fill" page (references.md). *Status:*
-**tentative** (qualitative; one pre-trade model example across many venues, not a measurement).
+**tentative** (qualitative; one pre-trade model example across many venues, not a measurement). Talos's figure
+includes spread and impact with liquidity from a consolidated view of more than 50 venues (rechecked 2026-12-10), so
+the ratio is a plausibility comparison, not a comparable amplitude estimate (user, third review).
 
+**F-50 · The earlier positive HL amplitudes rest on one coordinated cluster; account balancing drives the change.**
+From (i) 0.39 to (iii) −0.13 (v2 institutional flag), the Shapley split is account balancing −1.09 and the
+institutional filter +0.57 (balance first: −1.35 then +0.83; filter first: +0.31 then −0.83). One cluster holds 42%
+of λ's weight under (i) (λ 0.34 without it) and 75% under (i)-institutional (0.70; 0.36 without it). Under (iii)
+the largest holds 1.4%. Two masters hold 78% of (iii)'s rows. The v2 flag (benchmark with the env's frozen V_D)
+removes 19 metaorders and adds 1 (5,944, 313 masters, 311 clusters).
+*Source:* `results/sim/p3_amp_transfer.json` (`decomposition`, `inst_v2_report`). *Status:* **confirmed**
+(April–May).
+
+**F-51 · Within (iii), λ stays below 1 for aggressive executions in middle-drift conditions; the negative overall
+value comes partly from mixed taker share and contrarian timing.** λ: aggressive-dominant (taker share ≥ 0.8, 85% of
+λ's weight) +0.09, CI [−0.33, 0.52]; mixed −1.37, CI [−3.20, 0.46]; drift terciles −0.59 / +0.06 / +0.13; reference
+cell (aggressive × middle drift) +0.26, CI [−0.28, 0.81]; aggressive × with-trade drift +0.54. No difference
+between strata is significant (aggressive − rest +1.47, CI [−0.40, 3.33]; drift tercile 3 − 1 +0.72, CI [−0.46,
+1.91]). Selection on the price path is consistent with the rise by drift.
+*Source:* `p3_amp_transfer.json` (`diagnostics_within_iii`). *Status:* **confirmed** (April–May; descriptive, not
+causal).
+
+**F-52 · Amplitude transfer (H₁: λ ≥ 1) is testable on June–August; the lower thresholds are not.** Projected SE
+0.216 (two-way CV3, three months; the simple √(60/92) scaling gives 0.194). Power to reject H₁, analytic / the
+conservative pigeonhole Monte Carlo of the actual procedure (bias-centred): 99.6% / 97.6% at λ = 0, 96% / 85% at
+0.2, 87% / 64% at 0.33, 63% / 31% at 0.5. For H₀.₅: 63% / 31% at λ = 0; for H₀.₃₃: 32% / 8%. The interval's upper
+bound misses the truth in 0.2% of resamples (conservative), the lower bound in 3.9% (anti-conservative). Day-block
+resampling understates the variance (SD 0.12, against a projected SE of 0.19–0.22): re-balancing gives each master
+the same total weight, so a day drawn twice adds nothing. It is not a valid power model here. The pigeonhole is
+pessimistic (SD 0.25); in the reference cell its miss asymmetry reverses (upper 1.2%, lower 0.3%).
+*Source:* `p3_amp_transfer.json` (`power_analytic`, `power_monte_carlo`, `projection_June_August`). *Status:*
+**confirmed** (calibration power).
+
+**F-53 · λ under (iii) depends on the share of one-day masters, so it depends on the window's length.** 178 of
+313 masters trade on one April–May day only; they hold 57% of the weight and have λ = −0.49 (CI [−1.34, 0.34]),
+against +0.34 (CI [0.03, 0.66]) for multi-day masters (difference −0.83, CI [−1.69, 0.03]). A 92-day window will hold
+fewer one-day masters, so λ_JA can rise with no change in behaviour. Found by the independent review; reported, not
+corrected.
+*Source:* `p3_amp_transfer.json` (`window_composition`). *Status:* **confirmed** (April–May).

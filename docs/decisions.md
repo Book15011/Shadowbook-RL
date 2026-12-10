@@ -498,3 +498,62 @@ Jun–Aug is listed here:
 - **Amendment v6** sent to the user for approval. **Not frozen.** No June–August outcome has been computed, and the
   confirmation data have not been read.
 
+### 2026-12-10 (night) — the user's third review: estimand (iii); amplitude transfer as the primary question; amendment v7 sent (not frozen)
+
+- **User decisions:**
+  - estimand (iii) accepted;
+  - amplitude transfer provisionally the primary confirmatory question, with E2 (refit) vs E0 and P-1 secondary;
+  - the institutional-stratum volume inconsistency fixed; no other metric tuning;
+  - amplitude level the leading A5 candidate, but not selected before independent validation;
+  - × 0.33 stays a stress scenario;
+  - no simulator changes and no further broad research rounds; move to A4.
+  The user asked the team to challenge the proposed tests and decision rules against the data before they are
+  finalised.
+- **Code:**
+  - `p3_bybit_benchmark.py` v2 (frozen V_D; a missing FIT-a day now raises);
+  - `p3_inst_v2.py` (v2 flag; asserts that v1 reproduces the stored flag);
+  - an optional flag input for `p3_estimand.py` and `p3_estimand_sizes.py`;
+  - new `p3_amp_transfer.py`.
+- **Independent review (fresh reviewer, before the results were used):**
+  - λ, its CV1 / CV3 SEs, the WCR algebra, the account balancing, the clusters, the projection, the Shapley split,
+    the strata, the drift cuts and `jk_diff` all reproduce by brute force. Benchmark v2 and the v2 flag
+    reproduce. The estimand rerun changes only (iii) and (i)-institutional. No June-or-later rows.
+  - Two real problems, fixed before the results were used:
+    - the Monte Carlo's mean λ̂ was +0.05 above the truth, because re-balancing on a resample under-represents
+      one-day masters. It is now bias-centred, and one set of resamples gives the whole curve (the procedure is
+      translation-equivariant);
+    - the analytic and Monte Carlo curves disagreed 3–4×, because of the fixed-SE assumption, the SE–λ̂
+      correlation (−0.6) and the pigeonhole's variance. The conservative Monte Carlo now governs, with the analytic
+      curve as reference.
+  - Recorded: the interval's lower bound is anti-conservative (3.9% vs 2.5%), and λ depends on the share of
+    one-day masters (F-53).
+  - A day-block scheme added after the review understates the variance and is not used as a power model.
+  - The reviewer re-checked the revised code and found no code error:
+    - translation equivariance holds exactly, WCR bounds included;
+    - power at λ = c equals the upper-bound miss rate;
+    - the reference-cell projection and the one-day / multi-day split reproduce by brute force;
+    - the rerun chain (benchmark, flag, estimand, sizes) reproduces.
+    It sharpened the day-block mechanism (re-balancing collapses a day's multiplicity to present / absent) and
+    asked for three changes, all made: the script's docstring still called the day scheme primary (fixed; the
+    seeded script was rerun); "conservative" needed its reasons stated (the pigeonhole SD 0.25 vs a projected SE of
+    0.19–0.22); and the reference cell's reversed miss asymmetry (upper 1.2%, lower 0.3%) is now stated.
+- **Results:** F-50 to F-53 and amendment 5.36. In short:
+  - membership 5,944 / 313 masters / 311 clusters; 309 effective clusters; day dependence dominates;
+  - λ = −0.13, CI [−0.61, 0.36];
+  - H₁ powered for λ ≤ about 0.2, while 0.5 and 0.33 are not;
+  - the reference cell (aggressive × middle drift) has λ 0.26, CI [−0.28, 0.81].
+- **Team challenge (5.36), adopted into the rules:**
+  - H₁ is the only threshold that can carry a decision;
+  - a negative realised amplitude cannot set an A5 level;
+  - y has no maker fills, so "passive execution" means concurrent quoting;
+  - "survives the diagnostics" needs power, so R2 needs a significant difference and the in-between case is R3,
+    inconclusive;
+  - the window-length dependence;
+  - the conservative power statement;
+  - venue and month composition.
+- **Rules frozen in v7:** the λ definition; H₁ primary; H₀.₅, H₀.₃₃ and L > 0 read from the same interval (no
+  Holm; D-19); the blind gate; reliability; the reference cell; R0–R4.
+- **References:** LOB-Bench added (item 41); Donier & Bonart, the MacKinnon–Nielsen–Webb guide and the Talos page
+  rechecked (`docs/references_check.md`, section (f)).
+- **Amendment v7** sent to the user for approval. **Not frozen.** No June–August outcome has been computed, and the
+  confirmation data have not been read.

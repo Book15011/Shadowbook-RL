@@ -127,6 +127,9 @@ opens the values only after the relevant freeze. Status today:
 
 ## Added with the user's second review of 2026-12-10 (Amendment 5, 5.33–5.35)
 
+Also cited by the user's third review (5.36): items 5 (Donier & Bonart), 24 (the MacKinnon–Nielsen–Webb
+guide, rechecked), 31 (Balch et al.), 36 (Noble et al.) and 40 (Talos); item 41 is new.
+
 32. **MacKinnon, J. G., Nielsen, M. Ø., & Webb, M. D. (2023).** Fast and reliable jackknife and bootstrap methods
     for cluster-robust inference. *Journal of Applied Econometrics*, 38(5), 671–694. doi:10.1002/jae.2969.
     arXiv:2301.04527. The CV3 jackknife and the wild cluster restricted bootstrap; at least 9,999 replications
@@ -161,7 +164,14 @@ opens the values only after the relevant freeze. Status today:
 40. **Talos (accessed 2026-12-10).** Before the first fill: Quantitative pre-trade analytics and the agentic future
     of digital and multi-asset execution.
     https://www.talos.com/insights/before-the-first-fill-quantitative-pre-trade-analytics-and-the-agentic-future-of-digital-and-multi-asset-execution.
-    The USD 1 million BTC example (5.33 C5).
+    The USD 1 million BTC example (5.33 C5). It sources liquidity from "a consolidated view of more than 50 venues"
+    (rechecked 2026-12-10; 5.36).
+41. **Nagy, P., Frey, S. Y., Li, K., Sarkar, B., Vyetrenko, S., Zohren, S., Calinescu, A., & Foerster, J. N.
+    (2025).** LOB-Bench: Benchmarking generative AI for finance – an application to limit order book data.
+    *Proceedings of the 42nd International Conference on Machine Learning*, PMLR 267, 45437–45460.
+    https://proceedings.mlr.press/v267/nagy25a.html. Its "market impact metrics" (cross-correlations and price
+    response functions for specific events) inform D1's response curves; its distributional metrics are not used
+    (plan.md). Cited by the user's third review (5.36).
 
 ## What the Donier papers say about long-term relaxation (checked against arXiv v3 / v4)
 

@@ -268,6 +268,25 @@ Item numbers are those of `docs/references.md`. Each was checked on 2026-12-10.
   and 50M+ child orders, top-60 assets, 50+ venues, June 2024 – July 2025; spread + impact + time risk) and the
   pre-trade page (BTC, USD 1 million over one hour: 4.4 bp = 1.8 bp liquidity cost + 2.6 bp time risk). The
   research paper's PDF was not accessible. The pages show no publication date.
-- **Not added:** LOB-Bench (Nagy et al. 2025, PMLR 267) was checked (PMLR page) but is not cited in the amendment;
-  plan.md already explains why its distributional metrics are not used.
+- **Not added then:** LOB-Bench (Nagy et al. 2025, PMLR 267) was checked (PMLR page) but was not cited in the
+  amendment; plan.md already explains why its distributional metrics are not used. Added in (f).
 
+## (f) Checks of 2026-12-10, night (references given with the user's third review)
+
+- **Item 41, LOB-Bench:** the PMLR page's citation metadata, fetched 2026-12-10. Title "LOB-Bench: Benchmarking
+  Generative AI for Finance - an Application to Limit Order Book Data"; eight authors (Nagy, Frey, Li, Sarkar,
+  Vyetrenko, Zohren, Calinescu, Foerster); International Conference on Machine Learning, PMLR 267, pp. 45437–45460;
+  publication date 2025-10-06. From the abstract: distributional differences in conditional and unconditional
+  statistics, a discriminator score, and "market impact metrics" (cross-correlations and price response functions
+  for specific events).
+- **Item 24, MacKinnon, Nielsen & Webb (2023), J. Econometrics, recheck:** Crossref (doi:10.1016/j.jeconom.2022.04.001):
+  "Cluster-robust inference: A guide to empirical practice", three authors, 232(2), 272–299. Matches the list.
+- **Item 5, Donier & Bonart (2015), recheck:** the arXiv:1412.4503 abstract page. A BTC/USD exchange market, a
+  complete dataset with more than one million reconstructed metaorders; the square-root law over four decades and
+  along the trajectory; an informed / uninformed decomposition. 5.36 describes it only as a different, historical
+  market with a different response definition.
+- **Item 40, Talos "Before the First Fill", recheck:** the page text, fetched 2026-12-10. The example order is "buy
+  $1,000,000 over one hour, on a VWAP schedule, sourcing liquidity from a consolidated view of more than 50 venues";
+  BTC 4.4 bp.
+- **Items 31 (Balch et al. 2019, arXiv:1906.12010) and 36 (Noble et al. 2026, arXiv:2603.24137):** checked on
+  2026-12-10 (sections (d) and (e)); unchanged.

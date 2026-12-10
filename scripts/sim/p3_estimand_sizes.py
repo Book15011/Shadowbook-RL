@@ -9,7 +9,8 @@ sum(w x^2) (WLS through the origin; x = E2's unscaled prediction), with SEs clus
 (G = coordinated-account clusters, p3_calib's union-find, taken from p3_estimand.clusters; H = days): one-way CV1
 by cluster and by day, two-way CV1 (V_G + V_H - V_GH, max fallback), and the delete-one-cluster jackknife (CV3,
 centred at lambda). Account-balancing is by master, as the estimand is defined.
-Usage: p3_estimand_sizes.py <meta_cal.npz> <p3_estimand.py> <out.json>
+Optional 4th argument (v3, user 2026-12-10 third review): the p3_inst_v2.py npz; its `inst` replaces the table's.
+Usage: p3_estimand_sizes.py <meta_cal.npz> <p3_estimand.py> <out.json> [inst_v2.npz]
 """
 import hashlib
 import json
@@ -18,6 +19,7 @@ import sys
 import numpy as np
 
 npz, est_py, outp = sys.argv[1], sys.argv[2], sys.argv[3]
+inst_npz = sys.argv[4] if len(sys.argv) > 4 else None
 import importlib.util                                               # noqa: E402
 _spec = importlib.util.spec_from_file_location("p3_estimand", est_py)
 EST = importlib.util.module_from_spec(_spec)
@@ -25,7 +27,9 @@ _spec.loader.exec_module(EST)
 z = np.load(npz, allow_pickle=False)
 k = z["keep"].astype(bool)
 Q, V, wN, m, d = z["Q"][k], z["V"][k], z["wN"][k], z["master"][k], z["day"][k]
-y, x, inst = z["y"][k], z["pred_E2"][k], z["inst"][k].astype(bool)
+inst_all = np.load(inst_npz)["inst"] if inst_npz else z["inst"]
+assert inst_all.shape == z["inst"].shape
+y, x, inst = z["y"][k], z["pred_E2"][k], inst_all[k].astype(bool)
 dur = (z["t1"][k] - z["t0"][k]).astype(float) / 1000.0          # t in ms
 gcl = EST.clusters(np.nonzero(k)[0], z["master"], z["t0"], z["t1"])[k]   # coordinated-account clusters
 
@@ -52,6 +56,8 @@ def vclu(score, g):
 out = {"definition": __doc__, "inputs_md5": {npz.split("/")[-1]: hashlib.md5(open(npz, "rb").read()).hexdigest(),
                                              "p3_estimand_sizes.py": hashlib.md5(open(__file__, "rb").read()).hexdigest(),
                                              "p3_estimand.py": hashlib.md5(open(est_py, "rb").read()).hexdigest()}}
+if inst_npz:
+    out["inputs_md5"][inst_npz.split("/")[-1]] = hashlib.md5(open(inst_npz, "rb").read()).hexdigest()
 all_ = np.ones(k.sum(), bool)
 for name, mask, w in (("i_current", all_, wN), ("ii_account_balanced", all_, bal(all_)),
                       ("iii_account_balanced_institutional", inst, bal(inst)),

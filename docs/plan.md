@@ -136,3 +136,28 @@ Rule: explain each strategy's or agent's behaviour before building the next one.
   June–August opens. The confirmation set stays sealed; Part B's val and test stay untouched; D2 uses V1 days
   only.
 
+## Part A validation review (the user, 2026-12-10, third; details in `docs/p3_amendment_draft.md` 5.36)
+
+- **Decisions:**
+  - estimand (iii);
+  - amplitude transfer as the primary Pillar 3 question (H₁: λ ≥ 1; 0.5 and 0.33 read from the same interval);
+  - E2 (refit) vs E0 and P-1 secondary;
+  - institutional bounds with the env's frozen V_D;
+  - amplitude level the leading A5 candidate, validated before any selection;
+  - × 0.33 a stress scenario.
+- **If–then rules (frozen in v7):**
+  - R0: estimation-only if the gate or reliability fails;
+  - R1: scalar amplitude candidate if U < 1 and U_ref < 1;
+  - R2: conditional mechanism if U < 1, U_ref ≥ 1 and the reference cell differs significantly;
+  - R3: transfer rejected, mechanism unresolved (keep the ensemble);
+  - R4: not rejected (keep the ensemble).
+- **Shape of Part A:**
+  - Bybit Pillar 2: empirical response and state dependence;
+  - HL Pillar 3: amplitude transfer, secondary model comparisons and limited decay evidence;
+  - D1 / D2 (A4): controlled intervention responses and decision-relevant backtesting outcomes.
+  The objective stays an impact-aware historical backtester with empirically defensible execution outcomes, not
+  the best individual-cost predictor.
+- **Part B note:** fees will probably remain a major driver, but impact uncertainty of 1–3 bp can change rankings.
+  Passive fill probability, adverse selection, deadline risk and maker / taker fees stay central.
+- **Next:** the user approves v7 → freeze (append to the prereg, commit, push) → June–August Pillar 3 run → A4
+  (D1, D2). No simulator change and no further broad research round before A4.

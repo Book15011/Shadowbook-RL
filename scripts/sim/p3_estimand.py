@@ -58,7 +58,9 @@ C3 P-1 margin (EMA draft EMA/301654/2025: sec. 5, two-sided 95% CIs for non-infe
   margin pre-specified; symmetric +-m): m = 0.0625 S2, the squared-error penalty of a systematic cost error of 0.25 x E2 (the MMI); in bp
   0.25 x the E2 cost of the benchmark orders. Reported: the largest possible |d| if either model were exactly true,
   mean(w (p_E3 - p_SQ)^2) (cross-fit), so it is visible whether the margin is reachable at all.
-usage: p3_estimand.py <meta_cal_final2.npz> <p3_amp_mmi_bp.json> <out_json>
+Optional 4th argument (v6, user 2026-12-10 third review): an npz with `inst`, the institutional flag recomputed by
+p3_inst_v2.py (same rule, Bybit benchmark with the env's frozen V_D); it replaces the table's flag.
+usage: p3_estimand.py <meta_cal_final2.npz> <p3_amp_mmi_bp.json> <out_json> [inst_v2.npz]
 """
 import collections
 import hashlib
@@ -292,12 +294,15 @@ def selfcheck(tw, d):
     return True
 
 
-def main(npz, mmi_json, outp):
+def main(npz, mmi_json, outp, inst_npz=None):
     t_start = time.time()
     rng = np.random.default_rng(SEED)
     z = np.load(npz)
     keep, t0, t1 = z["keep"], z["t0"], z["t1"]
     gm, gday, y, wN, inst = z["master"], z["day"], z["y"], z["wN"], z["inst"]
+    if inst_npz is not None:
+        inst = np.load(inst_npz)["inst"]
+        assert inst.shape == z["inst"].shape and inst.dtype == bool
     x = {"E2": z["pred_E2"], "E3": z["pred_E3"]}
     xq = z["Q"] / z["V"]
     mo = np.where(t0 < MAY1, 4, 5)
@@ -311,7 +316,7 @@ def main(npz, mmi_json, outp):
     out = {"definition": __doc__.split("usage:")[0].strip(), "inputs_md5": {}, "seed": SEED, "B": B,
            "n_primary": int(len(K)), "clusters_primary": int(len(np.unique(gcl[K]))),
            "masters_primary": int(len(np.unique(gm[K]))), "e2_cost_bps_p50_300s": e2bp}
-    for p_ in (npz, mmi_json, __file__):
+    for p_ in (npz, mmi_json, __file__) + ((inst_npz,) if inst_npz else ()):
         with open(p_, "rb") as fh:
             out["inputs_md5"][p_.split("/")[-1]] = hashlib.md5(fh.read()).hexdigest()
 
@@ -526,4 +531,4 @@ def main(npz, mmi_json, outp):
 
 
 if __name__ == "__main__":
-    main(*sys.argv[1:4])
+    main(*sys.argv[1:5])
