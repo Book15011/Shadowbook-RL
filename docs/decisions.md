@@ -557,3 +557,31 @@ Jun–Aug is listed here:
   rechecked (`docs/references_check.md`, section (f)).
 - **Amendment v7** sent to the user for approval. **Not frozen.** No June–August outcome has been computed, and the
   confirmation data have not been read.
+
+### 2026-12-11 — Amendment 5 (Pillar 3) frozen after the user's final conditions; June–August opened
+
+- **User decisions:**
+  - v7 accepted (estimand (iii); H₁ primary with 0.5 / 0.33 as readings of one interval; the conservative power
+    statement; R0–R4; × 0.33 a stress scenario; no direct calibration of the simulator's amplitude from HL);
+  - approval conditional on: window sensitivity (window-invariant weighting if feasible without a major
+    revision, otherwise the one-day / multi-day split plus an explicit composition report) and a specified source
+    for R1's amplitude level with an independent confirmation;
+  - then freeze, tag, commit, push and open June–August. No further Pillar 3 refinement.
+  - Separately: an explanation of how E2 / E3 interact with the replay, documented through a matched trace
+    inside D2; a feasibility assessment of hybrid reactive replay (Man AHL 2021); research priorities after A4.
+- **Window check** (`scripts/sim/p3_window_check.py`; F-54): master-day balancing (md) is less window-dependent
+  but concentrates weight (43 effective clusters). Decision: (iii) stays primary; (md) is the pre-registered
+  window-invariance sensitivity with a wording rule; the composition report is frozen. 5.36's expectation that
+  λ_JA moves up is corrected: on April–May, longer windows gave lower values.
+- **R1's level source** (frozen in 5.37): k_R1 = 0.364, the ratio of F2's frozen Bybit FIT-a burst amplitude at
+  300 s on R-ctl to E2's (0.429 on R-raw as sensitivity); checked against U_ref; confirmed only if E2 × k_R1 shows
+  no slope weakness on Bybit V2 bursts at 300 s and U_conf < 0.682 on HL 2025-12-15..2026-03-31 (lower primary
+  loss than E2). The burst-level choice is a modelling judgement; E2 × k_R1 will under-predict 5-minute aggregate
+  responses by construction (F-55).
+- **Confirmed and documented:** the λ estimator and the upper tail (U misses 0.2% overall and 1.2% in the
+  reference cell; upper-reach ratio 1.07); R1 does not read non-significant subgroup differences as evidence of a
+  universal scalar.
+- **Added before the freeze:** D2-T (matched E0 / E2 / E3 trace in D2's smoke run) and memo E4 (hybrid reactive
+  replay; no implementation; not on the A4 path).
+- **Freeze:** Amendment 5 appended to `docs/sim_validation_prereg.md`, committed, tagged `p3-freeze-v7` and pushed
+  before any June–August cost was computed.

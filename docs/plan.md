@@ -161,3 +161,18 @@ Rule: explain each strategy's or agent's behaviour before building the next one.
   Passive fill probability, adverse selection, deadline risk and maker / taker fees stay central.
 - **Next:** the user approves v7 → freeze (append to the prereg, commit, push) → June–August Pillar 3 run → A4
   (D1, D2). No simulator change and no further broad research round before A4.
+
+## Pillar 3 freeze and research priorities (the user, 2026-12-11)
+
+- **Amendment 5 frozen** (prereg; tag `p3-freeze-v7`). June–August Pillar 3 opens: the primary amplitude-transfer
+  test (H₁) and its frozen companions first, then the rest of Pillar 3 in A4. No further Pillar 3 refinement.
+- **Simulator architecture:** E2 / E3 are impact-adjusted replay, not an interactive market (5.35 E4). A matched
+  E0 / E2 / E3 trace is documented inside D2's smoke run (D2-T), not as a new programme.
+- **After A4 and D1 / D2, the evidence decides:**
+  - if amplitude is the demonstrated weakness: scalar recalibration for A5 (R1's frozen source and confirmation,
+    5.37);
+  - if structural market-response limitations are demonstrated: assess a simplified reactive mechanism within
+    our data constraints (5.35 E4, identifiable pieces first);
+  - otherwise: hybrid reactive replay stays a future extension, with E2 / E3 as interpretable baselines.
+- These architectural ideas do not delay the freeze or expand A4's scope. The objective stays an empirically
+  defensible, impact-aware backtester that gives meaningful execution outcomes beyond conventional replay.

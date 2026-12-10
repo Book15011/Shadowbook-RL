@@ -433,5 +433,19 @@ pessimistic (SD 0.25); in the reference cell its miss asymmetry reverses (upper 
 313 masters trade on one April–May day only; they hold 57% of the weight and have λ = −0.49 (CI [−1.34, 0.34]),
 against +0.34 (CI [0.03, 0.66]) for multi-day masters (difference −0.83, CI [−1.69, 0.03]). A 92-day window will hold
 fewer one-day masters, so λ_JA can rise with no change in behaviour. Found by the independent review; reported, not
-corrected.
+corrected. (Direction corrected by F-54: on April–May, longer windows gave lower values.)
 *Source:* `p3_amp_transfer.json` (`window_composition`). *Status:* **confirmed** (April–May).
+
+**F-54 · Estimand (iii) depends on the window's length; master-day balancing depends on it less.** Over every
+window of L consecutive April–May days, the mean λ under (iii) is 0.18 (10 days), 0.15 (30) and −0.13 (all 60).
+The one-day masters' share of λ's weight stays at 56–57% from 30 days on, because new occasional masters keep
+arriving (190 masters at 30 days, 313 at 60). Under master-day balancing (each master × active day gets equal
+weight) the means are 0.22, 0.23 and 0.13. Full-sample λ_md = 0.13, CI [−0.27, 0.53], SE 0.20 (vs 0.24), but
+with 43 effective clusters by estimand weight (vs 309) and a largest master at 5.9% of the weight.
+*Source:* `results/sim/p3_window_check.json`. *Status:* **confirmed** (April–May; descriptive).
+
+**F-55 · On Bybit's calibration data the E2-form amplitude depends on the aggregation level.** F2's frozen SQ-cal
+fits (FIT-a) give Y = 1.40 (R-raw) / 1.43 (R-ctl) for 5-minute aggregate flow (E2's own calibration) but
+0.40–0.76 for single aggressive bursts across horizons, and 0.60 / 0.51 at 300 s. Relative to E2, the burst
+response at 300 s is 0.43 × (R-raw) / 0.36 × (R-ctl). Neither level is a causal coefficient (prereg §1).
+*Source:* `results/sim/f2_frozen.json` (`cells`). *Status:* **confirmed** (calibration data; read for 5.37).

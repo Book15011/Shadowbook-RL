@@ -1,0 +1,218 @@
+{
+ "definition": "Pillar 3, window sensitivity of estimand (iii) (user, 2026-12-11: \"consider window-invariant weighting if feasible\nwithout another major methodological revision. Otherwise, retain the pre-registered single-day/multi-day split and\nreport population-composition changes explicitly\"). April-May only (asserted); no June-or-later data.\n\nTwo weightings of the same institutional sample (inst v2), both from the noise weights wN of 5.9:\n  (iii) the frozen estimand: every master has the same total weight in the window;\n  (md)  master-day balanced: every (master, day) pair with at least one metaorder has the same total weight, so a\n        master's weight is proportional to its number of active days. If masters' activity rates do not change, the\n        relative weights of two masters do not depend on the window's length (in expectation), unlike (iii).\nFor each: lambda = sum w x y / sum w x^2 with the reported-CI procedure (p3_amp_transfer.lam_infer), effective\nclusters, the largest clusters' share of lambda's weight, leave-largest-out, and the one-day / multi-day split.\nWindow-length check (descriptive, no inference): for L consecutive sample days (L = 10, 20, 30, 40, 50 and all\ndays), every window of L days; weights are recomputed inside each window; reported are the mean over windows of\nlambda, of the one-day masters' share of lambda's weight and of the number of masters.",
+ "seed": 20261213,
+ "B_main": 9999,
+ "inputs_md5": {
+  "meta_cal_final2.npz": "017b0f7b62322fea2fd364505b4a683b",
+  "inst_v2b.npz": "597e08d8fc261f5e822a5e179fe76594",
+  "p3_estimand.py": "9e2f4d3b6180fcf11529dd61c947f7dc",
+  "p3_amp_transfer.py": "08a6ccd070bdf499e99f0ee5c7fc6a02",
+  "p3_window_check.py": "f4149624a1cb5eea933f55e95391def8"
+ },
+ "masters": 313,
+ "active_days_per_master": {
+  "median": 1.0,
+  "max": 60,
+  "share_one_day": 0.5686900958466453
+ },
+ "iii": {
+  "lambda": -0.12539063133051334,
+  "n": 5944,
+  "clusters": 311,
+  "days": 60,
+  "se_cv1": {
+   "G": 0.2190562865524059,
+   "H": 0.2379145006771146,
+   "GH": 0.2191457152519805,
+   "2W": 0.2379145006771146
+  },
+  "se_cv3": {
+   "G": 0.22007738382719277,
+   "H": 0.24048410396770306,
+   "GH": 0.22059678747075329,
+   "2W": 0.24048410396770306
+  },
+  "df": 59,
+  "t95": 2.0009953933548936,
+  "ci95_jackknife_2w": [
+   -0.6065982155449665,
+   0.3558169528839398
+  ],
+  "wcr_H": {
+   "dim": "H",
+   "B": 9999,
+   "se_cv1_2w": 0.2379145006771146,
+   "p_value_theta0_eq_0": 0.6116611661166117,
+   "ci_0.95": [
+    -0.6095466402089635,
+    0.3575758050436585
+   ],
+   "ci_0.95_unbounded_at_60se": false,
+   "ci_0.95_accept_set_contiguous": true,
+   "ci_0.95_hw_over_z_se_cv1": 1.0370088430197277,
+   "ci_0.95_degenerate": false
+  },
+  "wcr_G": {
+   "dim": "G",
+   "B": 9999,
+   "se_cv1_2w": 0.2379145006771146,
+   "p_value_theta0_eq_0": 0.5968596859685968,
+   "ci_0.95": [
+    -0.582186472631091,
+    0.325457347452243
+   ],
+   "ci_0.95_unbounded_at_60se": false,
+   "ci_0.95_accept_set_contiguous": true,
+   "ci_0.95_hw_over_z_se_cv1": 0.9732321614071983,
+   "ci_0.95_degenerate": false
+  },
+  "ci95_reported": [
+   -0.6095466402089635,
+   0.3575758050436585
+  ],
+  "effective_clusters_kish_lambda_weight": 176.03008418167875,
+  "effective_clusters_kish_estimand_weight": 309.05047318611986,
+  "top3_cluster_share_lambda_weight": [
+   0.014300928570406254,
+   0.012903513303833537,
+   0.01182693841257013
+  ],
+  "lambda_without_1_largest_clusters": -0.13111826249568986,
+  "lambda_without_3_largest_clusters": -0.1318402362111468,
+  "one_day_masters": {
+   "share_lambda_weight": 0.5645862384511302,
+   "lambda_one_day": -0.4875817597455369,
+   "lambda_multi_day": 0.3442503052921503
+  },
+  "top5_master_share_estimand_weight": [
+   0.00319488817891374,
+   0.0031948881789137388,
+   0.0031948881789137388,
+   0.0031948881789137388,
+   0.0031948881789137383
+  ]
+ },
+ "md": {
+  "lambda": 0.12992054820642077,
+  "n": 5944,
+  "clusters": 311,
+  "days": 60,
+  "se_cv1": {
+   "G": 0.19486600904555446,
+   "H": 0.11340918941390231,
+   "GH": 0.13083101427834137,
+   "2W": 0.19486600904555446
+  },
+  "se_cv3": {
+   "G": 0.19830873149862227,
+   "H": 0.11372506016254612,
+   "GH": 0.1309929335915589,
+   "2W": 0.19830873149862227
+  },
+  "df": 59,
+  "t95": 2.0009953933548936,
+  "ci95_jackknife_2w": [
+   -0.2668943099843749,
+   0.5267354063972164
+  ],
+  "wcr_H": {
+   "dim": "H",
+   "B": 9999,
+   "se_cv1_2w": 0.19486600904555446,
+   "p_value_theta0_eq_0": 0.44114411441144114,
+   "ci_0.95": [
+    -0.21499228780463006,
+    0.49237132503084313
+   ],
+   "ci_0.95_unbounded_at_60se": false,
+   "ci_0.95_accept_set_contiguous": true,
+   "ci_0.95_hw_over_z_se_cv1": 0.9260374170139266,
+   "ci_0.95_degenerate": false
+  },
+  "wcr_G": {
+   "dim": "G",
+   "B": 9999,
+   "se_cv1_2w": 0.19486600904555446,
+   "p_value_theta0_eq_0": 0.5067506750675067,
+   "ci_0.95": [
+    -0.26955477033739383,
+    0.5177039062067692
+   ],
+   "ci_0.95_unbounded_at_60se": false,
+   "ci_0.95_accept_set_contiguous": true,
+   "ci_0.95_hw_over_z_se_cv1": 1.0306311748584749,
+   "ci_0.95_degenerate": false
+  },
+  "ci95_reported": [
+   -0.26955477033739383,
+   0.5267354063972164
+  ],
+  "effective_clusters_kish_lambda_weight": 62.47099523925864,
+  "effective_clusters_kish_estimand_weight": 43.15074702031216,
+  "top3_cluster_share_lambda_weight": [
+   0.06789807749651725,
+   0.06125333805235315,
+   0.0362318299167286
+  ],
+  "lambda_without_1_largest_clusters": 0.062048475374966446,
+  "lambda_without_3_largest_clusters": 0.09211087637391766,
+  "one_day_masters": {
+   "share_lambda_weight": 0.19267907347483537,
+   "lambda_one_day": -0.48758175974553697,
+   "lambda_multi_day": 0.27729660233258235
+  },
+  "top5_master_share_estimand_weight": [
+   0.05917159763313602,
+   0.05818540433925056,
+   0.045364891518737654,
+   0.04043392504930965,
+   0.027613412228796846
+  ]
+ },
+ "window_length": {
+  "10": {
+   "windows": 51,
+   "mean_lambda_iii": 0.18202129540536657,
+   "mean_lambda_md": 0.21972717547499343,
+   "mean_one_day_share_lambda_weight_iii": 0.660152613820804,
+   "mean_masters": 88.62745098039215
+  },
+  "20": {
+   "windows": 41,
+   "mean_lambda_iii": 0.1716827742756072,
+   "mean_lambda_md": 0.22182169908318095,
+   "mean_one_day_share_lambda_weight_iii": 0.6094017875366444,
+   "mean_masters": 143.70731707317074
+  },
+  "30": {
+   "windows": 31,
+   "mean_lambda_iii": 0.14714702945094088,
+   "mean_lambda_md": 0.22622668282773,
+   "mean_one_day_share_lambda_weight_iii": 0.5708153997613793,
+   "mean_masters": 190.16129032258064
+  },
+  "40": {
+   "windows": 21,
+   "mean_lambda_iii": 0.08149650332559036,
+   "mean_lambda_md": 0.18369370330914395,
+   "mean_one_day_share_lambda_weight_iii": 0.5586918990224247,
+   "mean_masters": 234.28571428571428
+  },
+  "50": {
+   "windows": 11,
+   "mean_lambda_iii": 0.03608167920969832,
+   "mean_lambda_md": 0.1582337681686588,
+   "mean_one_day_share_lambda_weight_iii": 0.563208460776604,
+   "mean_masters": 274.45454545454544
+  },
+  "60": {
+   "windows": 1,
+   "mean_lambda_iii": -0.12539063133051342,
+   "mean_lambda_md": 0.12992054820642074,
+   "mean_one_day_share_lambda_weight_iii": 0.5645862384511303,
+   "mean_masters": 313.0
+  }
+ },
+ "days": 60,
+ "secs": 11.8
+}

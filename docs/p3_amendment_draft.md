@@ -1,7 +1,8 @@
-### Amendment 5 (DRAFT, 2026-12-10): Pillar 3 protocol (Hyperliquid); written before any Jun–Aug 2026 outcome
+### Amendment 5 (frozen 2026-12-11): Pillar 3 protocol (Hyperliquid); written before any Jun–Aug 2026 outcome
 
-**Status:** draft v7, the final amendment for the user's approval. v7 adds the user's third review of
-2026-12-10 (5.36):
+**Status:** **FROZEN** on 2026-12-11 (v7; tag `p3-freeze-v7`). The user approved v7 subject to the conditions in
+5.37, which are met. 5.37 adds the window-invariance sensitivity, the source of R1's amplitude level and its
+confirmation, the D2 trace (D2-T) and memo E4. v7 added the user's third review of 2026-12-10 (5.36):
 - estimand (iii) is accepted;
 - amplitude transfer (H₁: λ ≥ 1, read from one interval with the lower thresholds) is the primary question;
 - the institutional bounds use the env's frozen V_D;
@@ -15,9 +16,9 @@ v5 added the pre-freeze checks C1–C7 that the user asked for on
 2026-12-10, with their rules, thresholds and April–May results (5.32), and the open decisions they raise (5.31).
 The decisions of 2026-12-09 are included (testing structure, loss, arrival price, amplitude diagnostics,
 representativeness, decay horizons, retained experiments). Freeze conditions 1–4 in 5.31 are met; the final
-calibration values are in `results/sim/p3_power.json`. It becomes
-frozen only when the user approves, and it is appended to the prereg, committed and pushed. Until then nothing in Jun–Aug is computed beyond what `docs/decisions.md` (2026-12-09, "holdout
-information already examined") lists.
+calibration values are in `results/sim/p3_power.json`. It was appended to the prereg, committed and pushed
+before any June–August cost was computed. Until then nothing in Jun–Aug was computed beyond what
+`docs/decisions.md` (2026-12-09, "holdout information already examined") lists.
 
 **Approvals (user, 2026-12-09):** the methodology of the data-checks proposal, with the refinements below. No
 further market-data downloads, except Dec 2025–Mar 2026 if the pre-set rule selects Option A (5.21). The rule
@@ -639,7 +640,9 @@ Apr–Aug 2026.
 
 - **Added by 5.36 (user, third review):**
   - **Amplitude level (scalar reduction):** triggered by R1 (U < 1 and U_ref < 1). The level is not HL's λ̂. It is
-    chosen from causal-response evidence (Pillar 2, D1), with HL's upper bounds as constraints.
+    chosen from causal-response evidence (Pillar 2, D1), with HL's upper bounds as constraints. **5.37 freezes the
+    source:** k_R1 = 0.364 from Bybit FIT-a burst responses (F2), checked against U_ref, confirmed on Bybit V2
+    and on HL 2025-12-15..2026-03-31.
   - **Conditional amplitude (execution style or state):** triggered by R2 (U < 1, U_ref ≥ 1 and the reference
     cell's λ significantly above the rest's). Under R3 (mechanism unresolved), both variants are evaluated side
     by side.
@@ -1491,7 +1494,32 @@ after the freeze. D2 uses Bybit V1 days only. Part B's val and test stay untouch
     0.25 bp with 300 windows), the 30-minute cells are reported descriptively, without ranking claims.
 - **Compute:** from T9's timing (about 1.3 s per 300-s episode per worker, about 7.8 s per 30-minute episode),
   about 1,000 CPU-seconds per window. 300 windows take about 83 CPU-hours, about 6.4 hours on 13 workers.
-- **Process:** a smoke run (2 windows), an independent review, then the long run.
+- **D2-T, a matched intervention trace (user, 2026-12-11; part of the smoke run, no separate programme):**
+  - **Purpose:** to document how each environment's impact interacts with the replay, beyond costs. Do book
+    and trade prices move consistently? Does consumed liquidity persist? Do passive fills, queue position, the
+    spread and the agent's observations change?
+  - **Design:** the smoke run's 2 windows; a 20-BTC buy; E0, E2 and E3 with common random numbers. Two probes per
+    window:
+    - (a) SWEEP at s0, then a passive 1-BTC bid at the touch, held for 60 s;
+    - (b) the 5-minute TWAP.
+  - **Logged at every 100-ms step** (120 s from s0 for probe (a); the TWAP's 300 s for probe (b)):
+    - the historical and the view's best bid, best ask and mid; the view's spread;
+    - visible size at the best three levels on each side, view and historical;
+    - the shift S (ticks) and the outstanding depletion by level;
+    - our resting order's absolute and historical-equivalent prices, its queue ahead and its fills;
+    - taker fills (price, size) and the synthetic integrated charge;
+    - implementation shortfall, split into the fill-price part and the synthetic-charge part;
+    - the observation vector.
+  - **Reported (descriptive; no rule):** the traces as figures, and a table of checks per environment:
+    - whether the tape (other traders' trades) is identical across environments;
+    - whether the observation vector is identical (expected, because the features stay historical:
+      `src/envs/market_impact.py`, "Known limit");
+    - the view's spread against history;
+    - the time until the outstanding depletion falls below 10% of the size taken;
+    - passive fills and queue position in probe (a);
+    - the cost split.
+  - The trace states what the simulator does. It is not evidence that it is realistic.
+- **Process:** a smoke run (2 windows, with D2-T), an independent review, then the long run.
 
 #### 5.35 Memos (no implementation)
 
@@ -1542,6 +1570,67 @@ after the freeze. D2 uses Bybit V1 days only. Part B's val and test stay untouch
 - **Limits:** the background agents are not calibrated to Bybit, so outcomes depend on an arbitrary agent mix. It
   is not validation of our simulator.
 - **Conclusion:** Part B robustness only, after Part B's claims are frozen. No Part A role.
+
+##### E4. Hybrid reactive replay: Man AHL (2021) and our data (user, 2026-12-11; assessment, no implementation)
+- **What Man AHL describe** ("Simulating Financial Markets at the Atomic Level", Man Group Insights, 16
+  September 2021; no author named):
+  - historical **market-by-order (L3) messages** replayed through an artificial matching engine (price-time or
+    pro-rata priority). Mechanical impact then comes from matching, because simulated orders meet the real
+    queue;
+  - indirect impact from "simple probabilistic models" of other traders' reactions. The models are not
+    specified;
+  - a log-log figure in which impact against order size is "well described by a square root", with the formula
+    not imposed. The page gives no asset, period, exponent, sample or validation method, labels the figure "for
+    illustrative purposes only", and does not discuss double counting.
+- **How our replay differs** (`src/envs/market_impact.py`, `src/envs/lob_execution_env.py`):
+  - we replay **L2 snapshots** (Bybit: top 20 levels every 100 ms; HL: 20 levels every minute) and trades, not
+    messages. Queue position is estimated from depth changes and the tape; cancels are inferred;
+  - E0: our taker fills walk the visible book within a step, and the next historical snapshot restores the
+    depth. Consumed liquidity does not persist;
+  - E2 / E3: the whole book view is shifted against us by S ticks (permanent in E2; in E3, 14% transient with a
+    60-s half-life and a state multiplier). Taken liquidity is depleted at its historical price level and refills
+    with a 0.3-s half-life. Resting orders are matched against the historical book and tape at p − S, so passive
+    fills fall when the price moves away. The integrated charge makes the booked cost equal the square-root
+    integral;
+  - other traders' flow (volume, timing, direction) is replayed unchanged, and the observation features stay
+    historical. It is an impact-adjusted replay, not an interactive market.
+- **What a hybrid would add, and what our data can identify:**
+
+| Component | What it does | Identifiable from our data? |
+|---|---|---|
+| Persistent consumption with state-dependent refill | Liquidity we take stays gone until a refill model restores it | Partly. The net recovery of depth after others' bursts is observable in Bybit's 100-ms snapshots (P2-C measures it on V1). Individual orders and cancels are not |
+| Counterfactual price formation | The touch and mid follow the depleted book, so mechanical impact emerges instead of being imposed | Yes, mechanically, given a refill model. But in data the persistent part of impact is mostly indirect (quote revisions, information), which mechanics alone do not produce |
+| Incremental reaction kernel | Other participants' extra quote revisions and follow-on flow caused by our orders | Weakly. Calibration would use reactions to others' bursts (Bybit), which mix reaction with information, the same confound as the amplitude. HL's address-level fills show other addresses' follow-on trades, but its 1-minute books cannot show quote dynamics |
+| Observations on the counterfactual book | The agent sees the impacted book | Yes; engineering only. It matters for Part B agents that condition on book features |
+
+- **Double counting:** the historical path already contains other traders' reactions to historical flow and
+  information. A reactive layer may act only on the difference between the world with our orders and the
+  historical one: reactions keyed to our own footprint, never to historical flow (hard rule 9). Joint
+  non-linear effects (our order plus a historical burst exhausting a level together) would be handled by the
+  mechanical layer only.
+- **Validation targets:** the D1 conditional response curves (P2-B by size and horizon, with recovery) and HL
+  realised costs. A square-root law that emerges would be tested against them, not assumed. LOB-Bench's point
+  applies: a replay matches unconditional statistics trivially, so only conditional responses to injected
+  orders are informative. Balch et al. (2019): replay reverts and an interactive market does not, so a hybrid's
+  post-trade path must be checked against D1's recovery curves.
+- **Challenges (the team's):**
+  1. The page shows plausibility, not superior calibration: no asset, period, exponent or validation is given.
+  2. Its enabler is message-level data. We have no MBO data for Bybit or HL, so queue position and refill would
+     be modelled, not replayed.
+  3. A square-root law that emerges from a reaction layer calibrated on others' trades can still mix information
+     with impact. Emergence is not causal validity.
+  4. More parameters (refill, reaction) against the same empirical targets risks fitting the D1 curves as well
+     as E3 does without being more causal.
+  5. Man AHL can presumably calibrate reactions to their own orders. We cannot (no live trading; hard rule 1).
+- **Verdict:**
+  - feasible in pieces on our data, in this order of identifiability: observations on the counterfactual book,
+    a state-dependent net refill calibrated on Bybit calibration snapshots, counterfactual price formation, and
+    last an incremental reaction kernel;
+  - none is on the A4 path, and A4's scope is unchanged. A component is considered only under the research
+    priorities after A4 (`docs/plan.md`): if D1 / D2 demonstrate a structural weakness that E2 / E3 cannot
+    represent (e.g. post-trade recovery outside D1's rule, or decision-relevant passive-fill effects), the
+    identifiable pieces come first. Otherwise hybrid reactive replay stays a future extension, with E2 / E3 as
+    interpretable baselines.
 
 #### 5.36 Part A review of 2026-12-10 (third): amplitude transfer as the primary question
 - **Scope:** the user's third review (2026-12-10). The user accepts estimand (iii) and provisionally makes
@@ -1712,7 +1801,8 @@ after the freeze. D2 uses Bybit V1 days only. Part B's val and test stay untouch
   [−1.69, 0.03].
 - Because (iii) gives every master equal weight, λ depends on the mix of occasional and repeat traders. That mix
   depends on the window's length: a master who trades once a month is a one-day master in a one-month window but
-  not over three months. λ_JA can therefore move up without any change in behaviour.
+  not over three months. λ_JA can therefore move without any change in behaviour. (5.37: on April–May, longer
+  windows gave lower values, so the direction is not established; a window-invariant sensitivity is added.)
 - This does not change the test. Both groups lie below 1 on April–May. It is reported, not corrected (no metric
   tuning): June–August reports the two groups' λ and CIs descriptively, and H₁'s reading for multi-day masters as
   a sensitivity.
@@ -1788,7 +1878,8 @@ Inputs, all on June–August under (iii) with the reported 95% CI:
   - The level is not set to HL's λ̂. That is a realised-cost amplitude that includes selection, and it may be at
     or below 0, which no causal impact level can be.
   - Candidate levels are chosen in A5 from evidence on the causal response (Pillar 2's Bybit responses, D1), with
-    HL's upper bounds (U, U_ref) as constraints.
+    HL's upper bounds (U, U_ref) as constraints. **Made specific by 5.37:** k_R1 = 0.364 (Bybit FIT-a bursts at
+    300 s, R-ctl), the U_ref consistency check, and the confirmation on Bybit V2 and HL's reserved period.
   - A candidate passes only on the reserved data (5.25).
 - **R2, conditional mechanism:** U < 1, U_ref ≥ 1, and D_ref lies entirely above 0. The discrepancy is
   demonstrably concentrated outside aggressive executions in comparable conditions. A5 investigates the
@@ -1820,8 +1911,8 @@ Inputs, all on June–August under (iii) with the reported 95% CI:
      difference, and the in-between case is R3 (inconclusive: keep the ensemble), as the user's rules intend.
    - The cell cannot resolve 0.5 at all: P(U_ref < 0.5) is 17% (analytic) at a cell λ of 0.26.
 5. **The estimand depends on window length.** One-day masters (57% of the weight, λ −0.49) and multi-day masters
-   (λ +0.34) differ. A 92-day window will hold fewer one-day masters, so λ_JA can rise without any behavioural
-   change. This does not threaten H₁ (both groups are below 1), but it is a property of (iii) to state, not a
+   (λ +0.34) differ, so λ_JA can move without any behavioural change (5.37: on April–May, longer windows gave
+   lower values; the one-day share stayed at 56–57%). This does not threaten H₁ (both groups are below 1), but it is a property of (iii) to state, not a
    result.
 6. **The power statement must be conservative.**
    - The analytic SE (0.216) ignores that the interval widens when λ̂ is low (correlation −0.60), and it assumes
@@ -1846,3 +1937,166 @@ Inputs, all on June–August under (iii) with the reported 95% CI:
 - The reporting of λ by month, the strata and their differences, the one-day / multi-day split (with H₁'s
   multi-day reading as a sensitivity) and the decomposition, all descriptive.
 - The power statement: the conservative (pigeonhole, bias-centred) Monte Carlo; the analytic curve as reference.
+
+#### 5.37 Final conditions before the freeze (user, 2026-12-11)
+- **Scope:** the user approved v7 subject to two points (window sensitivity, the source of R1's amplitude level)
+  and two confirmations (the λ estimator and upper-tail reliability are documented; R1 does not read
+  insignificant subgroup differences as support for a universal scalar). April–May and Bybit FIT-a only. Where
+  5.37 and earlier sections disagree, 5.37 governs.
+- **Accepted by the user:** estimand (iii); H₁ (λ ≥ 1) as the primary test, with 0.5 and 0.33 as secondary
+  readings of the same interval; the conservative simulation-based power statement; rules R0–R4; × 0.33 as a
+  stress scenario; no direct calibration of the simulator's amplitude from HL's realised-cost coefficient.
+- **Code:** `scripts/sim/p3_window_check.py` → `results/sim/p3_window_check.json` (seed 20261213; B = 9,999). It
+  reuses `p3_amp_transfer.py`'s functions and asserts that (iii)'s λ reproduces 5.36.
+
+##### Window sensitivity (user point 1)
+- **The window-invariant alternative.** (md) master-day balancing: every (master, day) pair with at least one
+  metaorder gets the same total weight, so a master's weight is proportional to its number of active days. If
+  activity rates do not change, two masters' relative weights do not depend on the window's length. Under (iii)
+  every master present gets the same weight, so the mix of occasional and repeat traders depends on the window.
+- **April–May, same sample (5,944 metaorders, 313 masters; median 1 active day, 57% of masters on one day only):**
+
+| | (iii), primary | (md), master-day balanced |
+|---|---|---|
+| λ | −0.125 | +0.130 |
+| Reported 95% CI | [−0.61, 0.36] | [−0.27, 0.53] |
+| Two-way CV3 SE | 0.240 (days dominate) | 0.198 (clusters dominate) |
+| Effective clusters, estimand weight / λ weight | 309 / 176 | 43 / 62 |
+| Largest cluster's share of λ weight | 1.4% | 6.8% |
+| Largest master's share of the estimand weight | 0.3% | 5.9% |
+| Without the largest 1 / 3 clusters | −0.131 / −0.132 | +0.062 / +0.092 |
+| One-day masters' share of λ weight | 56% | 19% |
+| Reliable (5.33 C1 rule) | yes (width ratio 1.07) | yes (width ratio 1.12; leave-out shifts 0.07 / 0.04 against a half of the half-width of 0.20) |
+
+- **Window length on April–May** (every window of L consecutive sample days; weights recomputed inside each
+  window; means over windows; descriptive, no inference):
+
+| L (days) | Windows | Masters (mean) | One-day share of λ weight, (iii) | Mean λ, (iii) | Mean λ, (md) |
+|---|---|---|---|---|---|
+| 10 | 51 | 89 | 66% | 0.18 | 0.22 |
+| 20 | 41 | 144 | 61% | 0.17 | 0.22 |
+| 30 | 31 | 190 | 57% | 0.15 | 0.23 |
+| 40 | 21 | 234 | 56% | 0.08 | 0.18 |
+| 50 | 11 | 274 | 56% | 0.04 | 0.16 |
+| 60 (all) | 1 | 313 | 56% | −0.13 | 0.13 |
+
+- **Reading:**
+  - (iii) changes with the window's length. On April–May longer windows gave **lower** values (0.18 at 10 days,
+    −0.13 at 60). New occasional masters keep arriving (the master count still rises at 60 days), so the one-day
+    share stays at 56–57% from 30 days on. **This corrects 5.36**, which expected λ_JA to move up as one-day
+    masters thin out: the direction is not established.
+  - (md) varies less (0.22 to 0.13) and has the smaller SE. But it moves weight back to repeat traders (43
+    effective clusters by estimand weight instead of 309), partly undoing the account balancing the user
+    adopted (D-14).
+  - Both reject H₁ on April–May (U 0.36 and 0.53).
+- **Decision (frozen):**
+  - (iii) stays the primary estimand. The user accepted it; its power analysis and rules R0–R4 are built on it.
+    Replacing it now would be a major revision.
+  - (md) is the **pre-registered window-invariance sensitivity** for H₁: the same estimator and reported-CI
+    procedure, with its own blind gate (5.36: at least 30 effective clusters by estimand weight and 100 masters)
+    and the 5.33 C1 reliability rule.
+  - **Wording rule:** a rejection of H₁ is called "robust to window-invariant weighting" only if (md) also
+    rejects (U_md < 1). Otherwise it is "rejected under the primary estimand; not robust to window-invariant
+    weighting". The sensitivity does not change which rule R0–R4 applies.
+  - **Composition report for June–August (frozen; next to the April–May values):** masters; active days per
+    master (median; share of one-day masters); one-day and multi-day masters' counts, shares of λ weight, λ and
+    CIs; λ_md with its CI; the window-length table above, recomputed within June–August (L = 10, 20, 30, 40, 50,
+    60 and all 92 days); λ by month.
+
+##### Source of R1's amplitude level (user point 2; frozen)
+- **Principle:** HL's realised-cost coefficient never sets the simulator's amplitude. It can be negative, and it
+  includes selection (5.36). HL supplies only the trigger (R1) and one consistency check.
+- **Where the level comes from:** Bybit, the simulated venue, on calibration data only (FIT-a), from fits that
+  are already frozen (`results/sim/f2_frozen.json`, md5 9358a015…, Amendment 4). No V1, V2 or HL data enter the
+  level, and nothing is refitted.
+- **Which statistic:** SQ-cal (E2's exact functional form, Y σ_D √(Q / V_D), weighted LS through the origin) for
+  single aggressive bursts (P2-B) at 300 s on the pressure-controlled target R-ctl: Y = 0.5078. E2's Y = 1.396
+  was fitted on 5-minute aggregate flow (P2-A, R-raw; Y = 1.3955 in F2).
+  - **k_R1 = 0.5078 / 1.396 = 0.364** (central candidate).
+  - **Sensitivity:** the same burst fit on R-raw, 0.5992 / 1.396 = 0.429.
+- **The frozen Bybit calibration fits behind the choice** (FIT-a, SQ-cal Y):
+
+| Study, horizon | R-raw | R-ctl |
+|---|---|---|
+| P2-A, 5-minute aggregate flow | 1.396 | 1.427 |
+| P2-A, 1-minute aggregate flow | 1.047 | 1.080 |
+| P2-B bursts, next snapshot | 0.432 | 0.401 |
+| P2-B bursts, 1 s | 0.691 | 0.594 |
+| P2-B bursts, 5 s | 0.764 | 0.622 |
+| P2-B bursts, 60 s | 0.712 | 0.568 |
+| P2-B bursts, 300 s | 0.599 | 0.508 |
+
+- **Why bursts at 300 s on R-ctl:**
+  - E2's 1.396 is the response to all traders' net flow over 5 minutes, which includes flow correlated with
+    information and with other traders' reactions. A replay already contains other traders' behaviour, so the
+    simulator's own-impact term should be the marginal response to one identifiable order. Single bursts are the
+    closest observable analogue.
+  - R-ctl removes the move predicted by pressure that existed before the burst (book imbalance, prior flow),
+    which the replay also already contains (hard rule 9).
+  - 300 s is the longest P2-B horizon, the nearest to the parent orders' durations (Part B's 300-s episodes; HL's
+    median 372 s). E2's impact is permanent.
+- **What it is not:** a causal coefficient. Bursts can be informed, so R-ctl can still contain information, and
+  R-raw can understate where other flow offsets (prereg §1). Bybit's own calibration data give 0.29 × E2
+  (bursts, next snapshot) to 1.02 × E2 (5-minute aggregate, R-ctl), depending on the aggregation level and the
+  horizon. Choosing the burst level is a
+  modelling judgement, stated as such.
+- **Known cost:** E2 × k_R1 will under-predict 5-minute aggregate responses (P2-A), by construction. If adopted,
+  that is reported as the price of the burst-level choice, not as a new weakness.
+- **HL consistency check:** k_R1 is compared with U_ref, the reference cell's upper bound (aggressive executions
+  in middle-drift conditions, the HL evidence least affected by concurrent quoting and drift selection). If
+  k_R1 > U_ref, the Bybit level conflicts with the cleanest HL evidence: no adoption; the expanded ensemble is
+  kept and the conflict is reported. The comparison with U (all metaorders) is reported only. On April–May,
+  U_ref = 0.81 and U = 0.36.
+- **Confirmation (independent, sealed, scored once; both required):**
+  - **Bybit V2** (2026-03-01..08-31, 84 days, reserved; prereg A5 rule): E2 × k_R1 shows no demonstrated slope
+    weakness (§11 (ii)) on P2-B at 300 s, on R-raw and R-ctl. The P2-A results are reported.
+  - **HL reserved** (2025-12-15..2026-03-31, `data/hl_btc_confirm/`, unread): the (iii) sample is built with the
+    frozen June–August pipeline (the same exclusion lists, mapping, b_floor, benchmark v2 and 5.28 rule), and λ
+    with the reported CI. Pass iff U_conf < (1 + k_R1) / 2 = 0.682. For amplitude models a·x under the primary
+    loss, L(a) − L(b) = (a − b)(a + b − 2λ) Σ w x², so this is exactly "E2 × k_R1 has a lower primary loss than
+    E2", one-sided at 2.5%.
+  - **If both pass:** E2 × k_R1 becomes the central amplitude candidate for A5. E2 (× 1) stays an ensemble
+    member, and × 0.33 stays the stress member. The claim is "more consistent with independent evidence", never
+    "correct".
+  - **If either fails:** the expanded ensemble is kept and the failure is reported.
+
+##### R1 and subgroup differences (user confirmation)
+- R1 needs U_ref < 1: a rejection **inside** the reference cell. That is a positive finding that the
+  discrepancy exists for aggressive executions in comparable conditions.
+- R1 does **not** read non-significant differences between strata (D_ref, taker share, drift) as evidence that
+  the discrepancy is uniform. Their power is low (5.36: P(U_ref < 1) 35–61% in the Monte Carlo), so absence of
+  a significant difference is not evidence of homogeneity.
+- Under R1 the scalar is the leading candidate because it is the simplest change consistent with rejections
+  overall and in the reference cell, not because the strata agree. It is never described as "universal". On the
+  confirmation data, A5 reports E2 × k_R1's residual bias by stratum (taker share, drift tercile, the reference
+  cell).
+
+##### λ estimator and upper-tail reliability (user confirmation; documented)
+- **Estimator:** 5.36, "What λ measures": λ = Σ w x y / Σ w x², with y, x and w defined there; code
+  `scripts/sim/p3_amp_transfer.py` (`balanced`, `lam_infer`).
+- **Interval:** 5.36, "The primary test" (5.33 C1's procedure). U is the largest of three upper bounds
+  (jackknife, WCR on days, WCR on clusters), so the reported upper bound is conservative by construction.
+- **Upper-tail reliability, measured:**
+  - in the pigeonhole Monte Carlo, U falls below the truth in 0.2% of resamples overall (nominal 2.5%) and in
+    1.2% in the reference cell (5.36);
+  - on April–May, the three upper bounds are 0.356 / 0.358 / 0.325: upper-reach ratio (largest U − λ̂) /
+    (smallest U − λ̂) = 1.07 (md: 1.09).
+- **Added to the June–August report (reported, not a gate):** the upper-reach ratio for λ, U_ref and U_md, next
+  to 5.33 C1's width ratio. The lower bound stays anti-conservative (3.9%); L > 0 readings keep that caveat.
+
+##### Simulator architecture: a matched E0 / E2 / E3 trace inside D2 (user)
+- Added to D2's smoke run (5.34), so no new programme. Specification in 5.34, D2-T.
+
+##### Hybrid reactive replay (user): assessed in memo E4 (5.35)
+- Not on the A4 path. The user's ordering applies (`docs/plan.md`, research priorities after A4).
+
+##### Frozen by 5.37 (summary)
+- (md) as the window-invariance sensitivity, its wording rule and the composition report.
+- R1's level source (k_R1 = 0.364; 0.429 as sensitivity), the U_ref consistency check, and the two confirmation
+  tests with their pass rules.
+- The R1 reading of subgroup differences; the upper-reach ratio as a reported quantity; D2-T.
+
+#### Freeze record
+- **Approved by the user on 2026-12-11**, conditional on 5.37, which these sections meet. Appended to
+  `docs/sim_validation_prereg.md` as Amendment 5, committed, tagged `p3-freeze-v7` and pushed before any
+  June–August cost was computed.

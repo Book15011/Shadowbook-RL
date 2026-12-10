@@ -172,6 +172,11 @@ guide, rechecked), 31 (Balch et al.), 36 (Noble et al.) and 40 (Talos); item 41 
     https://proceedings.mlr.press/v267/nagy25a.html. Its "market impact metrics" (cross-correlations and price
     response functions for specific events) inform D1's response curves; its distributional metrics are not used
     (plan.md). Cited by the user's third review (5.36).
+42. **Man AHL (2021).** Simulating financial markets at the atomic level. *Man Group Insights*, 16 September 2021
+    (no author named). https://www.man.com/insights/simulating-financial-markets. Market-by-order (L3) replay
+    through a matching engine plus unspecified probabilistic reaction models; a square-root size–impact relation
+    shown without imposing it ("for illustrative purposes only"). Assessed in memo 5.35 E4. Cited by the user
+    (2026-12-11).
 
 ## What the Donier papers say about long-term relaxation (checked against arXiv v3 / v4)
 

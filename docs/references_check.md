@@ -290,3 +290,14 @@ Item numbers are those of `docs/references.md`. Each was checked on 2026-12-10.
   BTC 4.4 bp.
 - **Items 31 (Balch et al. 2019, arXiv:1906.12010) and 36 (Noble et al. 2026, arXiv:2603.24137):** checked on
   2026-12-10 (sections (d) and (e)); unchanged.
+
+## (g) Checks of 2026-12-11 (references given with the user's freeze conditions)
+
+- **Item 42, Man AHL (2021):** the page text, fetched 2026-12-11. Title "Simulating Financial Markets at the Atomic
+  Level"; dated 16 September 2021; no author named. It replays market-by-order (L3) messages through an artificial
+  matching engine (price-time or pro-rata); indirect impact from "simple probabilistic models" of other traders'
+  reactions, not specified. Its Figure 4 shows a square-root size–impact relation and states that the formula is
+  not explicitly used; no asset, period, exponent or validation method is given, and the figure is marked "for
+  illustrative purposes only". The page does not discuss double counting.
+- **Items 31 (Balch et al. 2019), 36 (Noble et al. 2026) and 41 (LOB-Bench):** checked on 2026-12-10 (sections
+  (d)–(f)); unchanged.

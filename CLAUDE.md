@@ -21,14 +21,15 @@ Update them at the end of every task.
   (R), then A4.
 - **A3:** go via the free Hugging Face mirror (no AWS), with the pilot done (`docs/a3_feasibility.md`, addendum).
   Pillar 3 window 2026-04..08 (Sep–Dec untouched). Apr–Aug BTC downloaded (153 days, 3.2 GB fills + 51 MB books;
-  `results/sim/hl_integrity.json`). Pillar 3 amendment: `docs/p3_amendment_draft.md` v7 (NOT
-  frozen), the final version for approval. 5.32 holds the first review's checks C1–C7; 5.33 the second review
+  `results/sim/hl_integrity.json`). Pillar 3 amendment: **FROZEN 2026-12-11** as prereg Amendment 5 (tag
+  `p3-freeze-v7`; same text in `docs/p3_amendment_draft.md`). 5.37 holds the final conditions (window-invariance
+  sensitivity; R1's level source k_R1 = 0.364 from Bybit FIT-a bursts and its confirmation; D2-T; memo E4). 5.32 holds the first review's checks C1–C7; 5.33 the second review
   (estimand, E2-vs-E0 power, P-1 margin, E2×0.33, magnitude table); 5.34 specifies D1 / D2 for A4; 5.35 the
   memos; 5.36 the third review (2026-12-10): estimand (iii), amplitude transfer as the primary question (H₁:
   λ ≥ 1), benchmark v2 with the env's frozen V_D, the power curve, diagnostics and rules R0–R4.
   Results: `results/sim/p3_estimand.json`, `p3_estimand_sizes.json`, `p3_magnitude.json`,
-  `p3_amp_transfer.json`. It waits for the user's approval to freeze. No June–August outcome and no
-  confirmation data before the freeze.
+  `p3_amp_transfer.json`, `p3_window_check.json`. June–August is open: build the holdout table with the frozen
+  pipeline, independent review, then the primary test. `data/hl_btc_confirm/` stays sealed until A5.
   Barone & Lillo values (`results/sim/f1_addendum_barone_lillo.json`) and the Tokyo shuffle values
   (`results/sim/tse_shuffle_values.json`) stay unread by the main session until their freeze / diagnostic.
   Metadata pull: `scripts/sim/hl_meta_pull.py` -> `data/hl_meta/` (complete). The final power analysis picked
