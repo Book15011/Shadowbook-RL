@@ -17,7 +17,7 @@ Update them at the end of every task.
   liquidations. Integrity: `results/sim/a1_integrity.json`. V2 is read only in A5.
 - **Done:** F1 v1.0 (`docs/sim_validation_literature.md`, `results/sim/f1_values.json`; prereg Amendment 3).
 - **Done:** F2 (`results/sim/f2_frozen.json`, md5 9358a015…; prereg Amendment 4). Code: `scripts/sim/p2_extract.py`,
-  `p2_models.py`, `f2_freeze.py` (reused at A4). Next: the A4 scoring scripts, the smoke run (S), the blind review
+  `p2_models.py`, `f2_freeze.py` (reused at A4). Next: the A4 scoring scripts (inventory and resolutions A-1..A-6: `docs/a4_inventory.md`), the smoke run (S), the blind review
   (R), then A4.
 - **A3:** go via the free Hugging Face mirror (no AWS), with the pilot done (`docs/a3_feasibility.md`, addendum).
   Pillar 3 window 2026-04..08 (Sep–Dec untouched). Apr–Aug BTC downloaded (153 days, 3.2 GB fills + 51 MB books;
