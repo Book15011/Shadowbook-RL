@@ -83,3 +83,29 @@
   - June–August is read once, after C.
 - **A-6. hftbacktest** is named by §4 but installed in neither environment. It will be installed into `.venv`
   from PyPI (version pinned and recorded) when P1 is written.
+
+## Pillar 3 part 2: what exists and what is missing (checked 2026-12-11 against `p3_calib.py` and `p3_power.json`)
+
+| Item (Amendment 5) | Inputs it needs | Frozen calibration input exists? | Data |
+|---|---|---|---|
+| C4 decay regression (5.18, 5.32 C4) and its June–August rule | own taker and maker flow and external flow after t_end; r(10 s / 5 min / 30 min); V_h | Yes: the rule and the June–August MDEs (0.44 / 0.76), from the April–May block in `p3_calib.py` | Raw HL fills, June–August (the p3_calib block, window changed) |
+| C5 TWAPs inside the institutional bounds (5.32 C5) | TWAP fills with intent | Yes: the rule, the specification, the bounds (5.28) | Raw HL fills and metadata, June–August |
+| Liquidation responses (5.23) | events, cascade clusters, r(h) | Descriptive (definitions frozen) | Raw HL fills, June–August |
+| D1-HL-T (5.34) | per-metaorder price at executed fractions u = 0.1..1 and 5 / 15 / 30 min after | Yes: the rule | Raw HL fills, June–August |
+| Estimands (ii) and (i)-institutional (5.33, 5.36) | the June–August table | Yes (`p3_estimand.py`) | Table |
+| Cost intervals (5.19) | amplitude fitted on April; quantiles of u on May per duration tercile × participation | **No.** Specified "frozen at 5.12" but never computed | April–May table, then the June–August table |
+| Excess dispersion (5.20) | r under V2; b; the flexible-mean NE cells | **No** (cells and cuts not computed) | Tables |
+| Almgren and participation models (5.24) | the AL-cal fit | **No** (only AL-pub is in the tables) | Tables |
+| Variants V0 / V1 / V3 (5.8, 5.11) | V3 refits (E2 y and exponent; E3 y and multiplier coefficients) | **No** (V0–V2 scale only, in `p3_amp_transfer.py`) | Tables |
+| Grouping-grid robustness (5.10) and exclusion sensitivities (5.3) | the 12 cells of 5.5 (split gap G ∈ {15, 30, 60} min × minimum children c ∈ {5, 10} × child ∈ {orders, fills}; primary 30 / 10 / orders) and the samples (a) with vaults, (b) with market makers, (c) with both | Rules frozen; the per-cell reconstruction is not built | Raw (one reconstruction per cell) |
+| Normalised parameters vs Bybit (§6) | exponent (needs V3), amplitude, decay | Partly | Tables plus the P2 output |
+| Barone & Lillo-compatible variant (5.15) | per address, no exclusions, their φ, η, F | Its comparison values are sealed (they stay unread until the comparison step) | Raw |
+
+- **Deviation (to log before part 2 runs).**
+  - 5.12 required the calibration inputs of 5.19, 5.20, 5.24 and V3 to be "committed with md5 before any Jun–Aug
+    cost is computed".
+  - They were never computed, and part 1 has since read June–August.
+  - Their rules are mechanical and use April–May only. So they will be computed by reviewed scripts on April–May,
+    then committed with md5 before part 2 reads June–August.
+  - Every result from them is labelled "calibration inputs computed after part 1's June–August results were
+    known".
