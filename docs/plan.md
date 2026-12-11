@@ -182,3 +182,10 @@ Rule: explain each strategy's or agent's behaviour before building the next one.
   - A5's first question is therefore the scalar candidate E2 × 0.364, confirmed only on Bybit V2 and HL's
     reserved period.
   - Next: A4 (with Pillar 3 part 2 and D1 / D2), unchanged in scope.
+- **The user's decisions after the results (2026-12-11):**
+  - E2 × 0.364 is the leading A5 candidate. It is a modelling choice: a burst is not a parent order.
+  - The three limitations stay explicit (`docs/p3_holdout_results.md` §10).
+  - Observation consistency is a provisional Part B requirement, with D2-T's per-feature report deciding any
+    exemption (`docs/a4_addenda.md` O).
+  - Cross-exchange diagnostics X1–X3 are documented for A5 and later state-dependent work (`docs/a4_addenda.md` X).
+  - A4 is approved, unchanged in scope.

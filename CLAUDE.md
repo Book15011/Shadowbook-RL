@@ -32,6 +32,10 @@ Update them at the end of every task.
   [−0.22, 0.88], rule **R1** (scalar candidate E2 × 0.364 for A5), not robust to master-day weighting (CI to 1.01);
   `docs/p3_holdout_results.md`, `results/sim/p3_holdout.json`; code `scripts/sim/p3_holdout_table.py` (frozen
   inputs in gitignored `data/hl_meta/p3_holdout_frozen_inputs.json`) and `p3_holdout.py`. Part 2 runs in A4.
+  The user accepted R1 (2026-12-11): E2 × 0.364 is the leading A5 candidate (a modelling choice). The limitations
+  (master-day weighting, pre-start drift, aggregate under-prediction) stay in every conclusion.
+  `docs/a4_addenda.md`: observation consistency (D2-T addition; a provisional Part B requirement) and the
+  cross-exchange diagnostics X1–X3 (documented, not run).
   `data/hl_btc_confirm/` stays sealed until A5.
   Barone & Lillo values (`results/sim/f1_addendum_barone_lillo.json`) and the Tokyo shuffle values
   (`results/sim/tse_shuffle_values.json`) stay unread by the main session until their freeze / diagnostic.

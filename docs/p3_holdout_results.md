@@ -201,3 +201,22 @@
   - × 0.33 stays a stress member.
   - λ is not a causal coefficient. It includes selection and exogenous drift, and it is never used as the
     simulator's level.
+
+## 10. Conclusions carried forward (the user, 2026-12-11)
+
+- **The leading A5 candidate is E2 × 0.364**, subject to the frozen confirmation tests on Bybit V2 and HL
+  2025-12-15..2026-03-31.
+  - It is an empirically motivated modelling choice, not an identified causal coefficient.
+  - A discrete aggressive burst (the source of 0.364) is not equivalent to an institutional parent order executed
+    over five minutes.
+- **Three limitations stay in every conclusion that uses this result:**
+  1. **Weighting:** the rejection of H₁ is not robust to window-invariant (master-day) weighting. That CI reaches
+     1.008.
+  2. **Pre-start drift:** HL realised costs depend on the 30-min drift before the start (T3 − T1 = 1.38, CI
+     [0.17, 2.58]; F-57). HL λ mixes impact with selection and exogenous drift.
+  3. **Aggregate responses:** E2 × 0.364 will under-predict 5-minute aggregate-flow responses by construction
+     (F-55: on Bybit, the 5-minute aggregate calibration gives about 1.0 × E2, and single bursts at 300 s give 0.36–0.43 × E2).
+- **E3:** its earlier Bybit results and the positive but non-significant HL P-1 do not establish structural
+  superiority (§8; `docs/a4_addenda.md` X0).
+- **Next:** no simulator change before A4 is complete. A4's results then decide between scalar recalibration,
+  state dependence or another mechanism.

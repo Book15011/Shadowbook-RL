@@ -669,3 +669,36 @@ Jun–Aug is listed here:
     Schuirmann's 90% TOST within the governing margin.
 - **Pillar 3 part 2** (decay, intervals, dispersion, TWAPs, liquidations, Almgren, exclusion and grid sensitivities,
   D1-HL-T, the other estimands) runs in A4 with the same frozen table.
+
+### 2026-12-11 — The user's decisions on the June–August results; addenda before A4
+
+- **Accepted:** the June–August results, R1's interpretation and the direction.
+  - **E2 × 0.364 is the leading A5 candidate**, subject to the frozen confirmation tests. It is an empirically
+    motivated modelling choice, not an identified causal coefficient: a discrete burst is not a five-minute
+    parent order.
+  - Three limitations stay explicit in every conclusion that uses this result: master-day weighting, pre-start
+    drift (F-57), and the expected under-prediction of aggregate-flow responses (F-55). See
+    `docs/p3_holdout_results.md` §10.
+  - No simulator change before A4 is complete.
+- **Observation consistency** (`docs/a4_addenda.md` O):
+  - The 42 observation features are classified. Book-derived (spread, mid returns, realised volatility,
+    imbalances, microprice, level sizes) and tape-derived features differ from the impacted book. Agent-state
+    features and the queue ratio are already consistent. Exogenous signals stay historical.
+  - D2-T adds a counterfactual observation vector and a per-feature divergence report (descriptive; reviewed
+    before it runs).
+  - Observation consistency is recorded as a **provisional Part B requirement**: book features from the
+    counterfactual book, tape features including our own trades, and an exemption only for a negligible O2
+    difference, with the threshold set before the O2 numbers are seen.
+  - The team's challenge is recorded: consistent observations expose the simulator's mechanics to a learner, so
+    they go together with ensemble training and evaluation.
+  - E4's development order is confirmed.
+- **Cross-exchange state transferability** (`docs/a4_addenda.md` X):
+  - **Covered:** the V0–V3 ladder and local normalisation separate scale from shape and handle measurement scale.
+    V3 (A4, secondary) compares the state coefficients.
+  - **Not covered:** economic comparability of the states, matched timestamps, and like-for-like conditional
+    responses.
+  - **Documented (not run):** X1 matched timestamps, X2 depth within 1–2 bp (both venues reach at least 2.3 bp at
+    the 5th percentile), and X3 HL bursts defined as P2-B against Bybit's.
+  - None reads sealed data before A5's frozen confirmation tests are scored, and none can change k_R1.
+- **A4 approved** with its scope unchanged: the remaining Pillar 1–3 validation, D1 / D2 and the trace. A4's
+  results decide between scalar recalibration, state dependence or another mechanism.
