@@ -1,0 +1,62 @@
+{
+ "definition": "Pillar 3 holdout (June-August 2026), part 1: the primary amplitude-transfer test and its frozen companions.\nAmendment 5, frozen 2026-12-11 (prereg; tag p3-freeze-v7): 5.36 (lambda, H_1 and the secondary readings, the blind\ngate, reliability, the reference cell, D_ref, rules R0-R4, the strata, the one-day / multi-day split, lambda by\nmonth), 5.37 (the master-day sensitivity, its wording rule, the composition report, the upper-reach ratio, the\nR1 level check) and 5.33 C2 / C3 (frozen-refit E2 vs E0, the zero refit, P-1 against the frozen margin).\nEverything not listed here (decay, intervals, dispersion, TWAPs, liquidations, Almgren, exclusion and grid\nsensitivities, D1-HL-T, estimands (ii) and (i)-institutional) is part 2, in A4.\n\nInputs: the June-August table (p3_holdout_table.py ja: frozen exclusion lists, mapping, HL state reference,\nb_floor, benchmark v2 and the 5.28 rule), the April-May table with the v2 flag (ONLY for the frozen April-May refit\namplitudes), p3_estimand.json (ONLY the frozen P-1 margin), and the code of p3_estimand.py, p3_amp_transfer.py and\np3_window_check.py, whose functions are used unchanged.\nModes:\n  gate   membership and weights only; the realised cost y is never read (5.36 blind gate).\n  full   everything; asserts that every scored metaorder starts in 2026-06-01..08-31 and ends before 09-01.\n  smoke  'full' on any table (used on April-May to check the code); the output is labelled \"not a test\".\nlambda = sum w x y / sum w x^2 over (iii) (5.36), reported 95% CI = outermost bounds of the two-way CV3 jackknife\nt-interval and the WCR intervals on days and on account clusters (B = 9,999).\nReliability (5.33 C1 applied to lambda): >= 30 effective clusters (Kish, estimand weight), width ratio of the\njackknife CI and the wider WCR CI <= 1.25, and the shift without the three largest clusters (by lambda's weight)\nbelow half the reported CI's half-width.\nRules (5.36): R0 gate or reliability fails; R4 U >= 1; R1 U < 1 and U_ref < 1; R2 U < 1, U_ref >= 1 and D_ref > 0\n(whole CI); R3 U < 1, U_ref >= 1 and D_ref contains 0.\nResolutions logged before unblinding (holdout code review, 2026-12-11; decisions.md):\n  - D_ref entirely below 0 with U_ref >= 1 is not covered by 5.36: reported as such and read as R3, the reading\n    that changes nothing; U_ref not estimable (< 4 clusters or days in the cell) with U < 1: also read as R3.\n  - Subsets with < 4 clusters or < 4 days get lambda only (no inference); the functions used need df >= 3.\n  - \"Largest clusters\" for lambda's reliability and robustness are ranked by lambda's weight w x^2 (as\n    p3_amp_transfer / p3_window_check, which gave the frozen April-May verdicts); the estimand-weight ranking\n    (p3_estimand) is reported alongside. For the loss differences (C2 / C3) the ranking is by estimand weight.\n  - P-1 margin: 5.33 C3 freezes m = 0.0625 S2. S2 = mean(w x_E2^2) is in the window's weight units, so the\n    governing margin is 0.0625 S2 computed on June-August (from weights and predictions only; logged by the blind\n    gate). The April-May number (0.0774) is reported as a sensitivity reading.\n  - D-10 robustness (largest / three largest clusters left out: same sign and inside the 95% CI) is reported for\n    every result, including C2 / C3 and lambda by month (jackknife CI there).",
+ "mode": "gate",
+ "seed": 20261214,
+ "B": 9999,
+ "inputs_md5": {
+  "table": "1da1000302e42956d6779d743e1c8af3",
+  "cal_table": "017b0f7b62322fea2fd364505b4a683b",
+  "cal_inst_v2": "597e08d8fc261f5e822a5e179fe76594",
+  "benchmark_v2": "98b8c665718b71db0b13756d0faba07e",
+  "p3_inst_v2.py": "a1350cb670f9dd57a15f80ee01ad2ca0",
+  "p3_estimand.py": "9e2f4d3b6180fcf11529dd61c947f7dc",
+  "p3_amp_transfer.py": "08a6ccd070bdf499e99f0ee5c7fc6a02",
+  "p3_window_check.py": "f4149624a1cb5eea933f55e95391def8",
+  "p3_estimand.json": "b728285e09ebba5aaf1f358c74ab442f",
+  "p3_holdout.py": "3f4f7fb054f05fa9551aa81cf37fd872"
+ },
+ "gate": {
+  "iii": {
+   "n": 6937,
+   "masters": 440,
+   "clusters": 437,
+   "days": 92,
+   "effective_clusters_kish_estimand_weight": 432.1428571428571,
+   "pass": true
+  },
+  "md": {
+   "n": 6937,
+   "masters": 440,
+   "clusters": 437,
+   "days": 92,
+   "effective_clusters_kish_estimand_weight": 53.47337079594068,
+   "pass": true
+  }
+ },
+ "sample": {
+  "keep": 60666,
+  "masters_keep": 4309,
+  "clusters_keep": 4142,
+  "inst_v2_bounds": {
+   "Q_over_VD": [
+    3.162559125386937e-05,
+    0.0007741411465231657
+   ],
+   "participation": [
+    0.007730532202445344,
+    0.4175661744618477
+   ],
+   "duration_s": [
+    60,
+    1800
+   ]
+  },
+  "inst_ending_in_last_30_min_of_window": 1
+ },
+ "P1_margin": {
+  "governing_0.0625_S2_this_window": 0.12550068494405942,
+  "S2_this_window": 2.0080109591049506,
+  "sensitivity_April_May_number": 0.07742119892055234
+ },
+ "secs": 9.2
+}

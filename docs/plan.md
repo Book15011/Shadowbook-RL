@@ -176,3 +176,9 @@ Rule: explain each strategy's or agent's behaviour before building the next one.
   - otherwise: hybrid reactive replay stays a future extension, with E2 / E3 as interpretable baselines.
 - These architectural ideas do not delay the freeze or expand A4's scope. The objective stays an empirically
   defensible, impact-aware backtester that gives meaningful execution outcomes beyond conventional replay.
+- **June–August result (2026-12-11; `docs/p3_holdout_results.md`):** λ = 0.31, CI [−0.22, 0.88] under (iii):
+  rule **R1**. It is not robust to window-invariant weighting (master-day CI [0.27, 1.01]), and realised costs
+  depend on pre-start drift (F-57).
+  - A5's first question is therefore the scalar candidate E2 × 0.364, confirmed only on Bybit V2 and HL's
+    reserved period.
+  - Next: A4 (with Pillar 3 part 2 and D1 / D2), unchanged in scope.

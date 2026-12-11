@@ -449,3 +449,34 @@ fits (FIT-a) give Y = 1.40 (R-raw) / 1.43 (R-ctl) for 5-minute aggregate flow (E
 0.40–0.76 for single aggressive bursts across horizons, and 0.60 / 0.51 at 300 s. Relative to E2, the burst
 response at 300 s is 0.43 × (R-raw) / 0.36 × (R-ctl). Neither level is a causal coefficient (prereg §1).
 *Source:* `results/sim/f2_frozen.json` (`cells`). *Status:* **confirmed** (calibration data; read for 5.37).
+
+**F-56 · June–August: E2's amplitude transfer is rejected under the primary estimand (rule R1), but not under
+window-invariant weighting.**
+- Under (iii) (6,937 metaorders, 440 masters, 92 days): λ = 0.310, reported 95% CI [−0.224, 0.877]. The result is
+  reliable and robust to leaving out the largest clusters.
+- H₁ (λ ≥ 1) is rejected. H₀.₅ and H₀.₃₃ are not, and L > 0 is not shown. HL institutional metaorders are more
+  consistent with amplitudes of 0.5, 0.33 or 0 than with E2's.
+- Reference cell: U_ref = 0.817; D_ref [−0.69, 1.00]. Rule **R1**: a scalar amplitude candidate for A5, with
+  k_R1 = 0.364 (≤ U_ref, so no conflict).
+- Master-day sensitivity: λ 0.633, CI [0.270, 1.008]. H₁ is not rejected there. Frozen wording: "not robust to
+  window-invariant weighting".
+- Multi-day masters: λ 0.227, CI [−0.24, 0.70].
+- *Source:* `results/sim/p3_holdout.json`; `docs/p3_holdout_results.md`. *Status:* **confirmed** (the
+  pre-registered holdout; one venue).
+
+**F-57 · HL realised costs depend on pre-start drift.**
+- June–August, (iii): λ is −0.49 for metaorders started against the 30-min drift and +0.89 for those started with
+  it.
+- The difference is 1.38, CI [0.17, 2.58]; on April–May it was 0.72, CI [−0.46, 1.91]. The reference cell (middle
+  drift, aggressive) gives 0.43.
+- This fits exogenous drift and selection in realised costs. It is a further reason why HL's λ is not a causal
+  level and does not support a universal scalar.
+- *Source:* `results/sim/p3_holdout.json` (`strata`). *Status:* **confirmed** (descriptive, as pre-registered).
+
+**F-58 · λ under (iii) moved between windows and months; April–May's window-length decline did not recur.**
+- λ was −0.125 on April–May and +0.310 on June–August; the intervals overlap.
+- By month: June 0.54, July −0.29, August 0.23.
+- On June–August, mean λ over sub-windows is 0.30 at 10 days, 0.17–0.22 at 20–60 days and 0.31 at 92. Master-day
+  balancing gives 0.72 → 0.63.
+- The one-day masters' share of λ's weight is 0.54–0.66, as on April–May.
+- *Source:* `results/sim/p3_holdout.json` (`composition`). *Status:* **confirmed**.

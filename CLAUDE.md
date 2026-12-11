@@ -28,8 +28,11 @@ Update them at the end of every task.
   memos; 5.36 the third review (2026-12-10): estimand (iii), amplitude transfer as the primary question (H₁:
   λ ≥ 1), benchmark v2 with the env's frozen V_D, the power curve, diagnostics and rules R0–R4.
   Results: `results/sim/p3_estimand.json`, `p3_estimand_sizes.json`, `p3_magnitude.json`,
-  `p3_amp_transfer.json`, `p3_window_check.json`. June–August is open: build the holdout table with the frozen
-  pipeline, independent review, then the primary test. `data/hl_btc_confirm/` stays sealed until A5.
+  `p3_amp_transfer.json`, `p3_window_check.json`. **June–August part 1 done (2026-12-11):** λ = 0.31, CI
+  [−0.22, 0.88], rule **R1** (scalar candidate E2 × 0.364 for A5), not robust to master-day weighting (CI to 1.01);
+  `docs/p3_holdout_results.md`, `results/sim/p3_holdout.json`; code `scripts/sim/p3_holdout_table.py` (frozen
+  inputs in gitignored `data/hl_meta/p3_holdout_frozen_inputs.json`) and `p3_holdout.py`. Part 2 runs in A4.
+  `data/hl_btc_confirm/` stays sealed until A5.
   Barone & Lillo values (`results/sim/f1_addendum_barone_lillo.json`) and the Tokyo shuffle values
   (`results/sim/tse_shuffle_values.json`) stay unread by the main session until their freeze / diagnostic.
   Metadata pull: `scripts/sim/hl_meta_pull.py` -> `data/hl_meta/` (complete). The final power analysis picked

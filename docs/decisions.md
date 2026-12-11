@@ -638,3 +638,34 @@ Jun–Aug is listed here:
   - on made-up arrays: a one-cluster stratum, a one-day reference cell and a wrong institutional flag (refused);
   - the April–May identity and smoke runs again (identical primary values).
 - Committed and pushed **before** the June–August table was built.
+
+### 2026-12-11 — June–August Pillar 3 results (part 1): rule R1
+
+- **Run order:**
+  1. code committed and pushed (`ecbd069`, 09:24 +0800);
+  2. June–August table built (09:27–09:34);
+  3. blind gate, from membership and weights only: pass. (iii) had 432 effective clusters and 440 masters; md had
+     53.5 effective clusters. The P-1 margin was fixed at 0.1255;
+  4. the frozen analysis (09:35);
+  5. λ, λ_ref and the md λ recomputed independently with plain numpy from the table: identical.
+- **Outcome:**
+  - λ = 0.310, CI [−0.224, 0.877], reliable and robust. H₁ rejected; H₀.₅ and H₀.₃₃ not rejected.
+  - U_ref = 0.817; D_ref [−0.69, 1.00]. **R1.**
+  - Master-day sensitivity: CI [0.270, 1.008], so the result is "not robust to window-invariant weighting" (frozen
+    wording).
+- **What R1 sets in motion (frozen, 5.36 / 5.37):**
+  - amplitude level is the A5 priority, as a scalar reduction with E2 × k_R1 (k_R1 = 0.364; R-raw 0.429 as
+    sensitivity);
+  - the consistency check passes (k_R1 ≤ U_ref);
+  - the candidate passes only on Bybit V2 (no slope weakness at 300 s) and HL 2025-12-15..2026-03-31
+    (U_conf < 0.682), both still sealed;
+  - no simulator change before A4; × 0.33 stays a stress member;
+  - R1's candidate is judged only on its confirmation data. Pre-start drift heterogeneity (F-57) is reported and is
+    not read as support for a universal scalar.
+- **Secondary readings (5.33 C2 / C3, descriptive):**
+  - E2 (frozen refit) vs E0: θ −0.188, CI [−0.44, 0.07];
+  - zero refit: −0.76, CI [−2.87, 1.35];
+  - P-1: +0.061, CI [−0.008, 0.129]. Non-inferior at m = 0.1255 and at 0.0774; equivalence by the 95% CI not shown;
+    Schuirmann's 90% TOST within the governing margin.
+- **Pillar 3 part 2** (decay, intervals, dispersion, TWAPs, liquidations, Almgren, exclusion and grid sensitivities,
+  D1-HL-T, the other estimands) runs in A4 with the same frozen table.
