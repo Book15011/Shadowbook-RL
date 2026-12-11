@@ -117,6 +117,45 @@
       simulation with a permutation test gave 5.2%.
   - V1-random is compared with F2's 84-day expected shares; V1-all with the 91-day ones.
 
+- **A-10. Weaknesses organised by mechanism** (user, 2026-12-11; `scripts/sim/a4_weakness_summary.py`, fixed before
+  V1).
+  - Each weakness entry maps to exactly one mechanism, by rule and bucket family:
+    - **amplitude:** rules (i) and (iv) in the 'all' bucket, and the pooled DerSimonian–Laird mean;
+    - **size scaling:** rule (ii), and rules (i) and (iv) in the size, participation and BTC families;
+    - **state sensitivity:** rules (i) and (iv) in the volatility, depth and spread families and their size crosses;
+    - **persistence:** D1 weaknesses;
+    - **uncertainty calibration:** rule (iii);
+    - **mechanical execution:** Pillar 1, P2-C and P2-E.
+  - Counts are unique powered combinations, collapsed over targets, not entries.
+  - A **priority** finding survives the broad Holm family, holds on both targets with the same sign, holds in
+    V1-random, and recurs (P2-B at two or more horizons, or P2-A at both 1 and 5 minutes). Economic significance is
+    already part of every rule.
+  - A5 candidates are chosen from priority findings with an identifiable mechanism, at most one or two.
+- **A-11. Coverage heterogeneity is descriptive** (`results/sim/a4_het_serial_check.json`; calibration only; rule
+  fixed in the script before it ran).
+  - Daily conformal coverage on the 79 FIT-a days is strongly persistent: lag-1 autocorrelation 0.53–0.82 across
+    the 14 study × horizon × target combinations.
+  - Null simulation on the real V1 block calendar, stationary AR(1) at that autocorrelation:
+    - the day-permutation test rejects 81–100% of the time at nominal 5%;
+    - with independent days it rejects 2–7%;
+    - removing the stress block does not change this.
+  - So the test cannot separate block effects from slow regime variation (Romano & Tirlea on permutation tests
+    under dependence). Coverage by block, stratum and quarter is reported. Heterogeneity p-values are shown with and
+    without the stress block, and no significance claim rests on them.
+  - Caveat: autocorrelation estimated within FIT-a also absorbs FIT-a's own regime drift. It is still far above the
+    level at which the test would be reliable.
+- **A-12. Reading rules** (user, 2026-12-11; written into the output as `reading_rules`).
+  - "Not significantly worse than NE" is not demonstrated non-inferiority.
+  - "No weakness in a powered bucket" (the validity range) is not positive evidence of accuracy.
+  - "Agrees with R-raw or R-ctl" is empirical consistency, not causal validation.
+  - The DerSimonian–Laird mean assumes normal bucket effects around one mean and holds the bootstrap variances
+    fixed. It is read with the 'all' bucket, the bucket estimates and the size trend.
+- **5.33 C4 envelope** (user, 2026-12-11).
+  - The expanded envelope [E2×0.33, E2×1.5] ∪ {E3} is now reported beside the original one.
+  - Bucket means are linear in the amplitude, so E2×0.33's bucket mean is 0.33 × E2's. Neither `p2_models.py` nor
+    F2 changes.
+  - It had been missed in the first version of the scorer.
+
 - **A-5. Pillar 3 part 2.**
   - The smoke runs on April–May (the calibration window, already scored and public).
   - June–August is read once, after C.

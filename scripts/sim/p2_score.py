@@ -90,6 +90,10 @@ FROZEN_CODE = ("scripts/sim/p2_extract.py", "src/envs/impact_state.py", "src/env
 SEED, NB, NP, ALPHA, AIS = 20261209, 2000, 2000, 0.05, 0.2
 ABS_T, REL_T, MIN_DAYS, MIN_KISH = 0.25, 0.25, 10, 3.0
 STRESS_HISTORY = "2026-01-28"
+E2X033 = 0.33                           # 5.33 C4 member (Y x 0.33 = 0.4607)
+HET_MODE = "descriptive"                # A-11 (a4_het_serial_check.json): daily coverage on FIT-a has lag-1
+                                        # autocorrelation 0.53-0.82; under that AR(1) null the day-permutation
+                                        # test rejects 81-100% at nominal 5%, so its p-values carry no claim
 EB_T = (0.1, 1.0, 5.0, 60.0, 300.0)
 MODELS = PM.MODELS
 NM = len(MODELS)
@@ -551,12 +555,17 @@ def analyse(f2, days, meta, recs, mask, C, nlab):
                     lab[o_ + j] = f"{fam}:{j}"
             ens_lo = np.minimum(pt["pred_mean"][MI["E2x0.5"]], pt["pred_mean"][MI["E3"]])
             ens_hi = np.maximum(pt["pred_mean"][MI["E2x1.5"]], pt["pred_mean"][MI["E3"]])
+            # 5.33 C4: E2x0.33 = E2 with Y x 0.33; bucket means are linear in Y, so its mean is 0.33 x E2's
+            ens_lo33 = np.minimum(E2X033 * pt["pred_mean"][MI["E2"]], pt["pred_mean"][MI["E3"]])
             rm_lo, rm_hi = ci(bt["real_mean"][:, 0])
             for b in range(nbk):
                 rec = {"n": int(pt["n"][0, b]), "w": r6(pt["w"][0, b]), "kish": r6(pt["kish"][0, b]),
                        "real_mean": r6(pt["real_mean"][0, b]), "real_mean_ci": [r6(rm_lo[b]), r6(rm_hi[b])],
                        "envelope": [r6(ens_lo[b]), r6(ens_hi[b])],
                        "inside_envelope": bool(ens_lo[b] <= pt["real_mean"][0, b] <= ens_hi[b])
+                       if np.isfinite(pt["real_mean"][0, b]) else None,
+                       "envelope_expanded": [r6(ens_lo33[b]), r6(ens_hi[b])],
+                       "inside_envelope_expanded": bool(ens_lo33[b] <= pt["real_mean"][0, b] <= ens_hi[b])
                        if np.isfinite(pt["real_mean"][0, b]) else None, "models": {}}
                 for m in MODELS:
                     mi = MI[m]
@@ -662,7 +671,7 @@ def analyse(f2, days, meta, recs, mask, C, nlab):
         is_ok = [not (T_["dis_ne_pt"][ie2, a_] > 0 and T_["p_dis_unadj"][ie2, a_] < ALPHA) for T_ in (R_, C_)]
         covs = [float(T_["cov"][ie2, a_]) for T_ in (R_, C_)]
         cov_ok = all(0.75 <= c_ <= 0.85 for c_ in covs)
-        hd = {"powered_size_buckets": npw, "pooled_is_not_worse_than_ne_raw_ctl": is_ok,
+        hd = {"powered_size_buckets": npw, "is_not_significantly_worse_than_ne_raw_ctl": is_ok,
               "pooled_coverage_raw_ctl": [r6(c_) for c_ in covs], "coverage_within_5pp_raw_ctl": bool(cov_ok)}
         for hn in ("primary", "broad"):
             better, worse, all3 = {}, np.ones(k, bool), np.ones(k, bool)
@@ -799,6 +808,28 @@ def d1(res):
     return out
 
 
+def het_stat(W_, C_):
+    cb = C_ / W_
+    cbar = C_.sum(-1) / W_.sum(-1)
+    return (W_ * (cb - cbar[..., None]) ** 2).sum(-1) / W_.sum(-1)
+
+
+def het_test(Sd, labels, blocks, rng_h):
+    lab0 = np.array([blocks.index(x) for x in labels])
+    perms = np.stack([rng_h.permutation(lab0) for _ in range(NP)])                       # NP x days
+    oh = (perms[:, :, None] == np.arange(len(blocks))[None, None, :]).astype(float)     # NP x days x B
+    oh0 = (lab0[:, None] == np.arange(len(blocks))[None, :]).astype(float)
+    het = {"mode": HET_MODE, "blocks": blocks}
+    for mname in MODELS:
+        mi = MI[mname]
+        wd, cd = Sd[:, mi, S_["w"]], Sd[:, mi, S_["wcov"]]
+        T0 = float(het_stat(wd @ oh0, cd @ oh0))
+        Tp = het_stat(np.einsum("d,pdb->pb", wd, oh), np.einsum("d,pdb->pb", cd, oh))
+        het[mname] = {"stat": r6(T0), "p_perm": r6((1 + np.sum(Tp >= T0)) / (1 + NP)), "n_perm": NP,
+                      "coverage_by_block": [r6(x) for x in (cd @ oh0) / (wd @ oh0)]}
+    return het
+
+
 def periods(f2, days, meta, recs, rng_h):
     """Amendment 2.6: per block / stratum / quarter on the 'all' bucket; coverage heterogeneity across blocks."""
     out = {}
@@ -825,34 +856,30 @@ def periods(f2, days, meta, recs, rng_h):
                                 rec[mname]["skill_vs_E0"] = r6(1 - st["mse"][mi] / st["mse"][MI["E0"]])
                     dd[L] = rec
                 tout[dim] = dd
-            # heterogeneity of coverage across blocks (A-9): permutation test, whole days shuffled across blocks;
-            # statistic = weight-weighted between-block variance of coverage
-            blocks = sorted({meta[d]["block"] for d in days})
-            if len(blocks) > 1:
-                het = {}
-                lab0 = np.array([blocks.index(meta[d]["block"]) for d in days])
-                perms = np.stack([rng_h.permutation(lab0) for _ in range(NP)])            # NP x days
-                oh = (perms[:, :, None] == np.arange(len(blocks))[None, None, :]).astype(float)   # NP x days x B
-                oh0 = (lab0[:, None] == np.arange(len(blocks))[None, :]).astype(float)
-                for mname in MODELS:
-                    mi = MI[mname]
-                    wd, cd = Sd[:, mi, S_["w"]], Sd[:, mi, S_["wcov"]]
-
-                    def stat(W_, C_):
-                        cb = C_ / W_
-                        cbar = C_.sum(-1) / W_.sum(-1)
-                        return (W_ * (cb - cbar[..., None]) ** 2).sum(-1) / W_.sum(-1)
-                    T0 = float(stat(wd @ oh0, cd @ oh0))
-                    Tp = stat(np.einsum("d,pdb->pb", wd, oh), np.einsum("d,pdb->pb", cd, oh))
-                    het[mname] = {"stat": r6(T0), "p_perm": r6((1 + np.sum(Tp >= T0)) / (1 + NP)), "n_perm": NP,
-                                  "coverage_by_block": [r6(x) for x in (cd @ oh0) / (wd @ oh0)]}
-                tout["coverage_heterogeneity_blocks"] = het
+            # heterogeneity of coverage across blocks (A-9, A-11): permutation test, whole days shuffled across blocks;
+            # statistic = weight-weighted between-block variance; all blocks, and without the stress block
+            for tag, keep_d in (("", [True] * len(days)),
+                                ("_without_stress_block", [meta[d]["block"] != STRESS_HISTORY for d in days])):
+                idx_d = np.where(keep_d)[0]
+                blocks = sorted({meta[days[i]]["block"] for i in idx_d})
+                if len(blocks) < 2:
+                    continue
+                tout["coverage_heterogeneity_blocks" + tag] = het_test(Sd[idx_d], [meta[days[i]]["block"]
+                                                                                  for i in idx_d], blocks, rng_h)
             kout[tg] = tout
         out[key] = kout
     return out
 
 
 REL_EDGES_B = [0.1, 0.3, 1.0, 3.0, 10.0]
+READING = {   # A-12 (user, 2026-12-11): how the flags may be worded in the report
+    "is_not_significantly_worse_than_ne": "no statistically demonstrated deterioration in interval score; this is "
+                                          "not demonstrated non-inferiority (no margin is tested)",
+    "validity_range": "powered buckets with no demonstrated weakness; this is not positive evidence of accuracy",
+    "agrees": "empirical consistency with the raw or pressure-controlled response; not causal validation",
+    "coverage_heterogeneity": "permutation test of exchangeable days; read per 'mode' (A-11)",
+    "dl_mu": "DerSimonian-Laird pooled bias across size buckets: assumes normal bucket effects around one mean, with "
+             "bootstrap variances held fixed; read with the 'all' bucket, the bucket estimates and the size trend"}
 
 
 def main():
@@ -867,7 +894,8 @@ def main():
     rng_h = np.random.default_rng([SEED, 1])
     res = {"set": set_name, "days": days, "causal_sv": {d: list(sv[d]) for d in days}, "causal_sv_source": sv_note,
            "f2_md5": F2_MD5, "code_md5": {p: md5(p) for p in (*FROZEN_CODE, DRIVER, "scripts/sim/p2_score.py")},
-           "numpy_version": np.__version__, "rules": __doc__.split("usage:")[0], "analyses": {}}
+           "numpy_version": np.__version__, "rules": __doc__.split("usage:")[0], "reading_rules": READING,
+           "analyses": {}}
     for nm, mask in (("ALL", np.ones(len(days), bool)), ("RANDOM", np.array([meta[d]["random"] for d in days]))):
         n = int(mask.sum())
         idx = rng.integers(0, n, (NB, n))
