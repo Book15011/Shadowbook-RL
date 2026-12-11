@@ -585,3 +585,56 @@ Jun–Aug is listed here:
   replay; no implementation; not on the A4 path).
 - **Freeze:** Amendment 5 appended to `docs/sim_validation_prereg.md`, committed, tagged `p3-freeze-v7` and pushed
   before any June–August cost was computed.
+
+### 2026-12-11 — June–August code: independent review and resolutions logged before unblinding
+
+- **Code** (5.36, "Code for June–August"):
+  - `scripts/sim/p3_holdout_table.py` is generated from `p3_calib.py`'s table code (lines 1–555) by
+    `scripts/sim/make_holdout_table.py`. Every edit is an asserted single replacement, and only the date window and
+    the reading of the frozen inputs change.
+  - The June–August table loads 2026-05-22..08-31. May 22–31 are history only (causal σ_D / V_D, the previous day's
+    spread, the 60-min pre-start windows, the run reconstruction). Scored metaorders start 2026-06-01..08-31; horizons
+    are truncated at 09-01; nothing at or after 09-01 is read (asserted: 102 files, all timestamps inside the window).
+  - `scripts/sim/p3_holdout.py` is the analysis: the blind gate (membership and weights only), then 5.36, 5.37 and
+    5.33 C2 / C3, using `p3_amp_transfer.py`, `p3_estimand.py`, `p3_window_check.py` and `p3_inst_v2.py` unchanged.
+- **Frozen inputs** (written by the April–May mode): 1,358 market-making masters, the HL state reference and its
+  norm, b_floor 0.41176 and the md5s of the address metadata. The full file is gitignored
+  (`data/hl_meta/p3_holdout_frozen_inputs.json`, md5 9511bb26…), because it lists third-party addresses;
+  `results/sim/p3_holdout_frozen_inputs_public.json` has the addresses as SHA-256 hashes.
+- **Checks before any June–August data were read:**
+  - The April–May mode reproduces all 50 arrays of the stored April–May table exactly (`p3_cmp_tables.py`), with
+    the same b_floor. Two runs gave the same frozen inputs.
+  - The analysis on April–May (smoke run, a code check, `results/sim/p3_holdout_smoke_apr_may.json`) reproduces the
+    frozen values: λ −0.125, CI [−0.61, 0.36], reliable, U_ref 0.81, D_ref [−0.33, 1.38]; md λ 0.13, CI
+    [−0.27, 0.53]; the window-length table of F-54; the decomposition of 5.33; rule R1.
+- **Independent review** (a fresh reviewer agent; no market data). The table builder complies with 5.36: the frozen
+  inputs are applied before every use, and there is no realised-cost statistic in its output. Findings and fixes:
+  1. **Blocking:** a subset with one cluster or one day crashed after y was read (the CV1 / CV3 functions divide by
+     G − 1 and H − 1 before the df check). Fix: subsets with fewer than 4 clusters or 4 days get λ only, and the
+     JSON is written after the primary and rule blocks.
+  2. Benchmark v2 was not enforced. Its md5 is now asserted in both scripts, and the analysis recomputes the v2 flag
+     from membership and asserts that it equals the table's.
+  3. The mapping and vault list were not pinned. The metadata md5s are now frozen and asserted.
+  4. The wording rule could say "H₁ rejected" under R0. It is now conditional on the rule.
+  5. P-1 margin units: θ and S2 are both in the window's weight units. The governing margin is therefore
+     0.0625 S2 computed on June–August from weights and predictions only, and logged by the blind gate. The
+     April–May number (0.0774) is reported as a sensitivity reading. On April–May the two are identical.
+  6. The D-10 robustness check (largest / three largest clusters left out) is now reported for C2 / C3 and for λ by
+     month.
+  7. The frozen values are pinned by asserts: E2's April–May amplitude, the April–May margin, b_floor.
+  8. Resolutions not in 5.36, fixed now:
+     - D_ref entirely below 0 with U_ref ≥ 1 is read as R3, the reading that changes nothing;
+     - U_ref not estimable (fewer than 4 clusters or days in the cell) with U < 1 is also read as R3.
+  9. "Largest clusters" for λ are ranked by λ's weight, as in the frozen April–May verdicts. The estimand-weight
+     ranking is reported alongside; on April–May the two give −0.132 and −0.130 without the three largest.
+  10. Report-only checks (not applied, as in `p3_calib.py`): days with fewer than 1,430 book snapshots (5.13), trade
+      gaps over 60 s in which the mid moved, and metaorders ending in the window's last 30 min. April–May: none,
+      none, 13.
+  11. Cosmetic fixes: window labels and the decomposition's two paths.
+- **Inherent to the frozen design (reported, not fixed):** the role pull ranked addresses over April–August, so
+  June–August's heavy addresses are mapped. Any others count as their own masters, and vaults among them are not
+  excluded. Mapping coverage is reported.
+- **Re-checks of the revised code:**
+  - on made-up arrays: a one-cluster stratum, a one-day reference cell and a wrong institutional flag (refused);
+  - the April–May identity and smoke runs again (identical primary values).
+- Committed and pushed **before** the June–August table was built.

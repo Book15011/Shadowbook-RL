@@ -1,0 +1,180 @@
+{
+ "version": "P3 metaorder table (p3_calib.py table code)",
+ "mode": "cal",
+ "window_loaded": [
+  "2026-04-01",
+  "2026-05-31"
+ ],
+ "first_scored_day": "2026-04-02",
+ "rules": "Pillar 3 metaorder table for a WINDOW (amendment 5.36, \"Code for June-August\": \"The table is built by\np3_calib.py's table code, changed only in its date window. It uses the frozen exclusion lists, mapping, b_floor,\nD2-bc corrections, benchmark v2 and 5.28 rule\"). This file is p3_calib.py lines 1-555 (the table code) with\nasserted edits only (make_holdout_table.py); the power analysis and the pre-freeze checks are removed.\nModes:\n  cal  2026-04-01..05-31, scoring from 04-02 (04-01 history only), exactly as p3_calib.py. It reproduces the stored\n       April-May table and WRITES the frozen inputs (market-making masters, the HL state reference and norm,\n       b_floor) to <frozen_json>.\n  ja   loads 2026-05-22..08-31 (May 22-31 = history for the causal sigma_D / V_D, the previous day's spread, the\n       60-min pre-start windows and the run reconstruction); scores metaorders starting 2026-06-01..08-31; READS\n       <frozen_json>; asserts that nothing at or after 2026-09-01 is read. No cost statistic is computed or\n       printed (blind gate, 5.36).\nPopulation (primary cell, PROVISIONAL mapping):\n  - hidden metaorders per MASTER: sub-accounts are mapped where the metadata pull already has the role; otherwise\n    the address is its own master;\n  - taker fills only; native-TWAP, liquidation and vault-transfer fills removed;\n  - same master and side; split at a gap > 30 min or a side flip; >= 10 distinct orders; <= 24 h.\nExcluded:\n  - vault masters;\n  - market-making masters (median active day: maker share >= 0.70 and |net| / gross <= 0.10);\n  - starts on a history day (cal: 2026-04-01; ja: 2026-05-22..31);\n  - metaorders within 60 min of a trading pause (> 60 s without trades and an unchanged book mid);\n  - no trade within 10 s before the start.\nCost y = eps (VWAP / p0 - 1) 1e4 - s / 2 (bps):\n  - p0 = the last trade strictly before the first fill (D2);\n  - s = the causal quoted spread (median over the previous day's 1-min snapshots);\n  - fees are reported separately.\nBackground variance b = sigma_s^2 sum_jk w_j w_k min(tau_j, tau_k) + e^2 (bps^2):\n  - schedule-aware; tau = seconds from the p0 trade;\n  - sigma_s^2 from the 60 min of 1-min trade-price returns before the start;\n  - e^2 = the D2 error variance at starts (hl_arrival_bias).\nModels (cost, bps; m(z) at the start; HL April-May state reference unless marked 'bybitref'):\n  - E0 = 0; E2 = (2/3) 1.396 base; SQ-pub = (2/3) 0.9 base;\n  - E3 = the simulator's integrated level recursion on the metaorder's own 1-s schedule (f2_frozen E3 params);\n  - P-weak / P-strong = E2 + the simulator's participation charge on the 1-s schedule (market volume decayed per\n    second, own volume excluded);\n  - AL-pub = I/2 + eta sigma (Q / (V T))^0.6 (T in days, >= 10 s);\n  - NE = mean y by Q/V quintile (fitted).\n  - base = sigma_D sqrt(Q / V_D) 1e4, with the causal sigma_D / V_D of HL (day_sigma on 1-min book mids; taker BTC).\nPower (p3_calib.py's rules, kept verbatim for reference; this file does not run the power analysis):\n  - Cross-fit: amplitudes (one multiplier per model, WLS through the origin) and NE are fitted on one month and\n    scored on the other; both directions are pooled.\n  - Losses: primary L = (y - yhat)^2 / b (noise-weighted); secondary (y - yhat)^2.\n  - d = L(baseline) - L(model): P-1 = SQ-cal - E3, P-2 = NE - E3, P-3 = NE - E2. Under amplitude-only,\n    SQ-cal == E2.\n  - SE: two-way (master x day) bootstrap, 2000 resamples, seed 20261209. Months scaling: Var(K) = A + B / K, from\n    the one-month and two-month variances.\n  - MMI_cost = 0.25 x mean[L(E0) - L(E2)], a quarter of the current model's cross-fit gain over no impact.\n  - Decay: r(h) = eps (p(t1 + h) / p0 - 1) 1e4 for h in 10 s (anchor), 5 min, 30 min, 2 h and 1 day.\n    SE of R(h) by the delta method (two-way bootstrap of the linearised influence; v1 bootstrapped the ratio\n    itself, which is unstable when the denominator is small).\n    Retention R(h) = sum w r(h) / sum w r(10 s), with w = E2 peak level / (sigma_s^2 (t1 + h - t_p0) + e^2)\n    (ex-ante), plus an unweighted version. MMI_decay = 0.15 (retention difference).\n  - Option B iff\n      (i) the Jun-Jul (K = 2) MDE of each of P-1..P-3 (alpha/3 two-sided, 80% power) <= MMI_cost, and\n      (ii) the August (K = 1) MDE <= MMI_cost (alpha 0.05) and the 2-h retention MDE <= 0.15 (alpha 0.05).\n    Otherwise Option A. If A also misses the targets, it is still chosen as the higher-power option, and the MDEs\n    are reported.\nv2 additions (user decisions 2026-12-09, before the final run): P-1 is the sole primary test (full alpha); P-2 /\nP-3 secondary with Holm over two; weights w = 1 / max(b, b_floor) with b_floor the 5% quantile of b on April-May;\nKish effective n; unweighted MAE / RMSE / bias; exclusion sensitivity samples; amplitude by taker share and\npre-start drift; representativeness vs the Bybit benchmark and an institutional-regime stratum with its own power;\nTWAPs with intent: Perold implementation shortfall against the intended size (completed, incomplete / failed and\nmissing-intent populations; opportunity cost on the unfilled part at the planned end).\nThe A/B rule above is applied mechanically; its check under the new testing structure is reported alongside.\nv3 additions (user review 2026-12-10, before the freeze; calibration only, separate RNG so every value above is\nunchanged): C1 primary-loss candidates (raw, noise-weighted unfloored, floored) judged on power and stability only;\nC2 cluster diagnostics (threshold sensitivity, day-shift baseline, counterparty shares, leave-large-clusters-out);\nC3 NE diagnostics; C4 conditional response regression for decay; C5 TWAP cost decomposition and regime; C6 every\nimpact model against E0, amplitude refit and zero refit.\n",
+ "n_taker_fills": 26796791,
+ "mapping": {
+  "roles_fetched": 6614,
+  "addresses_in_btc_window": 127489,
+  "taker_volume_share_with_role": 0.9171,
+  "two_sided_volume_share_with_role": 0.9502,
+  "subaccounts_mapped": 549,
+  "vault_masters": 55,
+  "subaccounts_added_by_expansion": 1381,
+  "mapping_complete": true,
+  "twap_history_complete": true,
+  "note": "final"
+ },
+ "exclusion_lists": {
+  "mm_masters": 1358,
+  "vault_masters": 55
+ },
+ "pauses_window": 10,
+ "report_only_data_checks": {
+  "days_below_1430_book_snapshots": {},
+  "trade_gaps_over_60s_with_mid_change": 0
+ },
+ "e3_state_reference": {
+  "hl_apr_may": {
+   "depth5m": 63.4888,
+   "vol60": 0.2693,
+   "gross5m": 51.7666,
+   "norm": 1.03692
+  },
+  "bybit_fit_a": {
+   "depth5m": 8.8365,
+   "vol60": 0.4651,
+   "gross5m": 197.83
+  },
+  "share_5min_buckets_at_clip_bounds_with_bybit_reference": 0.9754,
+  "share_at_clip_bounds_with_hl_reference": 0.1588
+ },
+ "reconstruction": {
+  "hidden_runs": 5366118,
+  "valid_primary_cell": 98110,
+  "seconds_per_pass": 6.0
+ },
+ "child_orders_multi_level": {
+  "share_of_orders": 0.1299,
+  "share_of_volume": 0.38
+ },
+ "recursion_steps_max": 8828,
+ "kept_ending_in_last_30_min_of_window": 13,
+ "counts": {
+  "valid_primary_cell": 98110,
+  "minus_history_days": 95845,
+  "minus_vault_masters": 93571,
+  "minus_mm_masters": 51609,
+  "minus_pause_windows": 51188,
+  "final_with_p0": 51188,
+  "masters": 3986,
+  "liquidation_or_vault_fills_removed": 141577
+ },
+ "clusters": {
+  "rule": "masters sharing an exact (t0, t1) with another master >= 2 times form one cluster",
+  "metaorders_in_shared_exact_groups": 4434,
+  "shared_exact_groups": 441,
+  "masters_primary": 3986,
+  "clusters_primary": 3447,
+  "largest3": [
+   {
+    "metaorders": 16413,
+    "masters": 2
+   },
+   {
+    "metaorders": 5798,
+    "masters": 1
+   },
+   {
+    "metaorders": 4112,
+    "masters": 502
+   }
+  ]
+ },
+ "descriptive_p10_p50_p90": {
+  "Q_btc": [
+   0.0023,
+   0.1084,
+   5.3929
+  ],
+  "Q_over_VD": [
+   0.0,
+   0.0,
+   0.0002
+  ],
+  "duration_s": [
+   14.545,
+   277.7765,
+   5469.663
+  ],
+  "participation": [
+   0.0,
+   0.0026,
+   0.2008
+  ],
+  "n_orders": [
+   10.0,
+   13.0,
+   36.0
+  ],
+  "E2_pred_bps": [
+   0.0482,
+   0.3386,
+   2.3541
+  ],
+  "E3_pred_bps": [
+   0.0487,
+   0.3643,
+   2.6156
+  ],
+  "half_spread_bps": [
+   0.0621,
+   0.0657,
+   0.0729
+  ],
+  "sqrt_b_bps": [
+   0.9158,
+   5.2874,
+   34.0172
+  ],
+  "m_hl": [
+   0.8102,
+   1.0949,
+   1.3019
+  ],
+  "m_bybitref": [
+   0.7014,
+   0.7014,
+   0.7344
+  ]
+ },
+ "institutional": {
+  "bounds": {
+   "Q_over_VD": [
+    3.162559125386939e-05,
+    0.0007797390930615487
+   ],
+   "participation": [
+    0.007677880960136653,
+    0.4164556625793306
+   ],
+   "duration_s": [
+    60,
+    1800
+   ]
+  },
+  "n": 5962,
+  "masters": 314
+ },
+ "b_floor_bps2": 0.4117619145045019,
+ "inputs_md5": {
+  "results/sim/f2_frozen.json": "9358a0152bdfc93cc42fc68540fb29d3",
+  "results/sim/f1_values.json": "fe152c03eec7f8250dc341441dcdcb34",
+  "src/envs/impact_state.py": "f34ff9feee1365b05cc00057018dd234",
+  "src/envs/market_impact.py": "19e821fa178b697a805cd32bafc82bc4",
+  "scripts/sim/p3_calib.py": "c48675968347fd1b90629297aaa34023",
+  "p3_holdout_table.py": "773324a7b96ee850e14f758ee2d04cf3",
+  "bybit_benchmark_npz": "b6f270f1558c0487c88383dd2d382b52",
+  "hl_meta/roles.jsonl": "1e37e524ecf859bf601f702fcc2f76ef",
+  "hl_meta/subaccounts.jsonl": "48fd3fd68ec41f5161ebd99af4650757",
+  "hl_meta/vaults.jsonl": "d291e3d7a3da4c5a03215bf5ba1883da",
+  "hl_meta/twap_dir": "ffce11ac16d67f62381db2ef9cae499d"
+ },
+ "secs": 123.2,
+ "frozen_inputs_md5": "9511bb26f1cb88d73a454c12aded5d91"
+}
