@@ -78,6 +78,45 @@
     - The same ±0.25 rule applies.
   - **CIs.** Bybit's only cluster is the day. So CIs come from §10's day bootstrap (2,000 resamples, seed
     20261209), not the HL two-way jackknife.
+- **A-3 (disclosure, from the review).**
+  - Seven V1 blocks directly follow another selected block (history days 2025-09-22, 11-01, 11-09, 11-17, 11-25,
+    2026-01-04 and 01-28).
+  - Their first evaluation day therefore uses 3 earlier days, not the 1 that §2 describes. This is T20's rule
+    applied literally, and it is causal.
+- **A-7. Holm families (§10, "within each pillar × metric family across buckets").**
+  - **Primary:** one family per study × horizon × target × model (× comparator for skill) × bucket dimension, across
+    that dimension's buckets, plus the 'all' bucket as one extra member. The size family's bias test also holds the
+    two pooled tests of A-9.
+  - **Reason:** §8 reports each dimension on its own, plus size × one other dimension. F2's expected inconclusive
+    shares are per dimension.
+  - **Sensitivity:** one family across every bucket of the study × horizon × target × model. Each listed weakness says
+    whether it survives that family (broad-family weaknesses are a subset of primary ones).
+  - On FIT-b the broad family removes 105 of 4,125 bucket weaknesses, mostly slope (rule ii).
+- **A-8. Headline-claim readings (§11).**
+  - "Beats SQ-cal, AL-cal and NE in the majority of powered size buckets" is read per baseline: E2 beats each one in
+    more than half of the powered size buckets. The same-bucket reading (all three beaten in the same bucket, in a
+    majority) is reported as a sensitivity.
+  - "Interval score no worse than NE's" is read as: not significantly worse (unadjusted 95%) on the 'all' bucket.
+    Both this and "coverage within ±5 points" must hold on R-raw and R-ctl, as a skill claim needs both targets (§1).
+  - Rule (iv)'s "corresponds to ≥ 0.25 bps RMSE" is read as RMSE_M − RMSE_NE ≥ 0.25.
+  - Relative bias uses E2's predicted mean whenever the model's own is below 0.25 bps (Amendment 2.2), E0 included.
+  - §1's "agrees" flag (predicted bucket mean inside the realised mean's 95% CI) and the §9.8 validity range are
+    reported for each bucket.
+- **A-9. Pooled metrics and heterogeneity (Amendments 2.4 and 2.6).**
+  - **DerSimonian–Laird mean:**
+    - its bootstrap p enters the size family's Holm;
+    - it needs power: MDB = 2.8 × the bootstrap SD ≤ T, with T computed from the predicted mean under the DL
+      weights (E2's if the model's own is below 0.25);
+    - a DL weakness goes into the weakness list.
+  - **Size trend:** enters the same Holm family. It is reported with its MDB and stays descriptive, because no
+    economic threshold per step is frozen.
+  - **Coverage heterogeneity across blocks:** a permutation test (2,000 permutations of whole days across blocks).
+    The statistic is the weight-weighted between-block variance of coverage.
+    - The first version was a Wald test with a bootstrap variance per block. With 7 days per block that variance is
+      biased low and noisy, so the test rejected 37% of the time under the null at nominal 5%. The reviewer's
+      simulation with a permutation test gave 5.2%.
+  - V1-random is compared with F2's 84-day expected shares; V1-all with the 91-day ones.
+
 - **A-5. Pillar 3 part 2.**
   - The smoke runs on April–May (the calibration window, already scored and public).
   - June–August is read once, after C.
