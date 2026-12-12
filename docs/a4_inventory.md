@@ -19,7 +19,7 @@
 
 | Item | Spec | Data | Code | Status |
 |---|---|---|---|---|
-| **P1** hftbacktest cross-check (impact off): book walk, queue, passive fills, latency 0 / 100 ms, fees; per-order IS, maker share, fill time, queue at fill; materiality rule | prereg §4, §11; F2 `pillar1` (order sets, seeds) | FIT-a | `p1_crosscheck.py`; hftbacktest 2.4.4 in its own environment (A-6) | written; smoke passed on four FIT-a days; review in progress |
+| **P1** hftbacktest cross-check (impact off): book walk, queue, passive fills, latency 0 / 100 ms, fees; per-order IS, maker share, fill time, queue at fill; materiality rule | prereg §4, §11; F2 `pillar1` (order sets, seeds) | FIT-a | `p1_crosscheck.py`; hftbacktest 2.4.4 in its own environment (A-6) | written; smoke passed on four FIT-a days; reviewed (A-19) |
 | **P2-A** (primary): 1- / 5-min buckets; metrics §9 per bucket × model × target (R-raw, R-ctl); day bootstrap (2,000, F2 seed); Holm; MDB power condition; §11 rules; validity range; decomposition (§3) | prereg §5, §8–§11; Amendments 2 and 4; F2 `cuts`, `cells`, `pressure`, `conformal` | V1 | `p2_extract.py` (exists, one definition for F2 and A4); `p2_models.py` (exists); `p2_score.py` | written; smoke passed; reviewed |
 | **P2-B** bursts: next snapshot, 1, 5, 60, 300 s; size / typical-touch and BTC buckets | as P2-A | V1 | as P2-A | written; smoke passed; reviewed |
 | **P2-C** refill: hit-side top-5 depth after bursts vs the 0.3-s depletion model, 0.1–5 s | prereg §5 | V1 | `p2ce.py` | written; smoke passed (A-13) |
@@ -329,6 +329,75 @@
   numpy ≥ 2.0 and the frozen bootstrap asserts numpy 1.26.4.
   - Versions: hftbacktest 2.4.4, Python 3.11, numpy 2.2.6, numba 0.68.1 (download approved by the user, 2026-12-12).
   - The two sides exchange files only.
+- **A-19. Pillar 1** (`scripts/sim/p1_crosscheck.py`; prereg §4, §11 and Amendment 6; FIT-a, impact off).
+  - **Open loop.** Our simulator runs each F2 order once. Every order message its venue accepted is then sent to
+    hftbacktest, at the same price. The size is cut to what the library's parent order still needs. So a difference comes
+    from matching, queue or data handling (in `sent` also from latency), and never from a policy that reacts to a different
+    fill.
+  - **Queue models.** §4 asks for the library's probabilistic models, with the risk-averse one as a bracket. It does not say
+    which probability function.
+    - Primary: `power_prob(1)`, in which our share of a cancellation is our share of the queue. This is our simulator's own
+      rule while the level is visible (checked against its code), so the comparison is like for like.
+    - Also reported: the library's logarithmic form, and `risk_adverse`. There, a cancellation helps us only when the
+      displayed size falls below the queue ahead of us.
+  - **Two choices were changed after the smoke and the independent review, before the full run.** Both move the primary
+    comparison towards agreement, so the first version of each stays as a named sensitivity, with the same
+    materiality rule. Each sensitivity changes one rule only:
+    - **Book (`beyond_visible`).** The first version let the library take levels that had left our 20 visible ones, at their
+      last size. Their true size is unknown, and the result depended on how long the book had been built up before the
+      start: for a market order of 20 BTC the smoke difference grows from −0.13 to −3.70 bp between 2 and 3,000 snapshots.
+      Now a taker stops at the last visible level, as in our simulator. So market orders agree almost by construction. What
+      lies beyond the visible book is P2-E's question.
+    - **Latency (`sent`).** Our simulator lets an order arrive at the next snapshot. Snapshots are 63–400 ms apart in the 316
+      windows, and 21% of the steps exceed 100 ms. Now the library's order arrives at that same snapshot. The first
+      version sent it at our decision, so that it arrived exactly 100 ms later. The library's book moves only at
+      snapshots. In a longer step its order therefore rests on a book that is 100 ms old, even when the tape has already
+      traded through its price. In the smoke, 56 of the 74 orders that our simulator took on arrival fell in such a step, and
+      in 46 of them the tape had already traded through. The library booked all 56 as maker. In the smoke this explains the
+      gap between the two runs; it does not show a better latency model on either side.
+    - **So the primary comparison does not test latency,** although §4 lists it. It takes the arrival snapshot from our
+      simulator. Only `sent` uses the library's own 100 ms.
+  - **A defect in hftbacktest 2.4.4, found by the review.** When the volume that reaches a resting order equals its remainder
+    exactly, and another trade follows, the library returns an error (code 14) and its clock stops for good. Our first
+    version did not read the return code. Over the whole sample this touched 13 of 2,212 runs, in 7 starts.
+    - Resting orders are now sent 1.5 lots (1.5e-6 BTC) larger, and the extra is never counted. Every return code is
+      checked. The scorer refuses a run with an error, or with a refused request that was not sent again. No error remains
+      in the 2,528 runs.
+  - **Taker orders** are sent as immediate-or-cancel limits, because the library's market type looks at 100 ticks only (10
+    USD).
+  - **The library's account state is not used.** Under partial and multi-level fills, version 2.4.4 books only the last piece.
+    Quantities come from its order records. The cost of a taker order is its walk over the library's own book, checked
+    against the last level that the library reports.
+  - **Known differences that remain:**
+    - Within one step our simulator applies cancellations before trades; the library applies trades first.
+    - A trade through our price, a crossed book, or a limit that is marketable on arrival fills the library's whole order.
+      Ours fills up to the volume there.
+    - While our level is out of view, our simulator freezes the queue; the library re-estimates it when the level returns.
+      For an order that arrives out of view, ours starts the queue at the median level size, the library at the last size
+      that the level showed. At 100 ms this concerns 2,182 of 59,482 limit orders. The effect was not measured separately.
+    - Beyond the visible book, our simulator extrapolates the price of the end sweep. The library's side uses the last
+      visible level.
+    - Our simulator cancels a remainder below 0.1% of the parent before it credits the last interval's trades. The message
+      log has that cancel after them. These cases are counted.
+  - **Limits of the metrics:**
+    - **Fees** use the same formula on both sides, so Pillar 1 does not test them, except that the library's own fee is
+      checked on single-piece fills in the self-test. Our simulator charges fees on quantity at the arrival price; the
+      difference is reported (at most 0.006 bp in the smoke).
+    - **Queue at fill.** The library does not expose its queue position. The figure is the volume traded at our price before
+      the first fill, over the size displayed there at arrival. It only restates the time of the first fill.
+    - What is unfilled is marked at the mid, without a cost. So a difference in filled share is part of the cost
+      difference.
+    - **Agreement says little about queue position.** In the smoke, trades through our price and crossed books give 62–92% of
+      the library's maker volume at 0 ms. The queue rule decides only the rest.
+  - **A correction made after the first smoke.** At 100 ms, market orders were read at our arrival snapshot, when some of the
+    library's orders were still on their way. They counted as unfilled, which gave a false gap of 2 bp. Both sides are now
+    read five snapshots after the decision.
+  - **Order of events (disclosure).** The reviewer ran the first and the changed version on all 316 starts before this
+    commit, to count defects, and also scored the first one. They reported counts and the size of each defect, but no
+    result of the comparison. The scores were not opened on our side, so no rule was chosen from them. The 16 smoke starts
+    are part of the 316.
+  - **Reading.** A material difference (§11) starts an investigation of the mechanism. It is a finding about both simulators,
+    and does not say which is right. FIT-a is calibration data, so nothing here is a claim about real fills.
 
 ## Pillar 3 part 2: what exists and what is missing (checked 2026-12-11 against `p3_calib.py` and `p3_power.json`)
 

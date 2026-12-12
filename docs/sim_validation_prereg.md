@@ -2780,3 +2780,21 @@ Inputs, all on June–August under (iii) with the reported 95% CI:
 - **Approved by the user on 2026-12-11**, conditional on 5.37, which these sections meet. Appended to
   `docs/sim_validation_prereg.md` as Amendment 5, committed, tagged `p3-freeze-v7` and pushed before any
   June–August cost was computed.
+
+### Amendment 6 (2026-12-12): the hftbacktest conversion (Pillar 1); written before the full Pillar 1 run
+
+- §14 expects this amendment. §4 says that the data are "converted from our snapshots and tape" and fixes no rule. The
+  rules are in `docs/a4_inventory.md`, A-19, and in `scripts/sim/p1_crosscheck.py`. In short:
+  - Version 2.4.4, partial-fill exchange, constant order latency, our fees. Queue models: `power_prob(1)` (primary),
+    logarithmic, and risk-averse (bracket).
+  - Depth events are the differences between our 20-level snapshots. Trades are the tape without RPI trades, at their own
+    times.
+  - Takers stop at the last visible level, as in our simulator. Sensitivity: they may also take levels that have left the
+    visible range.
+  - At 100 ms, an order meets the same snapshot on both sides. So the primary comparison does not test latency; only the
+    sensitivity does, in which the order arrives exactly 100 ms after it was sent.
+- **Reason for an amendment now:** the last two rules replace those of the first version. They were changed after a smoke run
+  on 16 of the 316 starts and an independent review. Both bring the two simulators closer together, so both earlier
+  rules stay as sensitivities (each changes one rule), and §11's materiality rule is applied to all of them.
+- The reviewer had run all 316 starts when this was written, to count defects. They reported counts only, and no comparison
+  result over the 316 starts had been read on our side (A-19).
