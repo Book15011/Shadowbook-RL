@@ -11,6 +11,9 @@
   - No V1 or June–August A4 statistic is computed before every script has passed S and R. That way, results from
     one pillar cannot shape another pillar's unfrozen details.
   - Compute is measured in S and reported before A4.
+- **Gate passed on 2026-12-12.** Every item below has its smoke run, review and commit. `scripts/sim/run_a4.sh` runs all
+  stages once, on committed code. Expected compute from the smoke runs, with 8 workers: D2 9–10 h; Pillar 4's TWAPs about
+  1¼ h (up to 273 windows of about 130 s); Pillar 3 part 2 under 1 h; the rest is short. About 12–13 h in all.
 - **Day sets:**
   - Bybit FIT-a / FIT-b (calibration) for S, and FIT-a for Pillar 1;
   - Bybit V1 (2025-08-21..2026-02-28, 91 evaluation days) for P2, P4, D1 (Bybit) and D2;
@@ -22,7 +25,7 @@
 | **P1** hftbacktest cross-check (impact off): book walk, queue, passive fills, latency 0 / 100 ms, fees; per-order IS, maker share, fill time, queue at fill; materiality rule | prereg §4, §11; F2 `pillar1` (order sets, seeds) | FIT-a | `p1_crosscheck.py`; hftbacktest 2.4.4 in its own environment (A-6) | written; smoke passed on four FIT-a days; reviewed (A-19) |
 | **P2-A** (primary): 1- / 5-min buckets; metrics §9 per bucket × model × target (R-raw, R-ctl); day bootstrap (2,000, F2 seed); Holm; MDB power condition; §11 rules; validity range; decomposition (§3) | prereg §5, §8–§11; Amendments 2 and 4; F2 `cuts`, `cells`, `pressure`, `conformal` | V1 | `p2_extract.py` (exists, one definition for F2 and A4); `p2_models.py` (exists); `p2_score.py` | written; smoke passed; reviewed |
 | **P2-B** bursts: next snapshot, 1, 5, 60, 300 s; size / typical-touch and BTC buckets | as P2-A | V1 | as P2-A | written; smoke passed; reviewed |
-| **P2-C** refill: hit-side top-5 depth after bursts vs the 0.3-s depletion model, 0.1–5 s | prereg §5 | V1 | `p2ce.py` | written; smoke passed (A-13) |
+| **P2-C** refill: hit-side top-5 depth after bursts vs the 0.3-s depletion model, 0.1–5 s | prereg §5 | V1 | `p2ce.py` | written; smoke passed; reviewed (A-13) |
 | **P2-D** P2-A / P2-B by state tercile (E3 vs E2) | prereg §5, §8 | V1 | in `p2_score.py` | written; smoke passed; reviewed |
 | **P2-E** deep book: depth at 1–100 bp vs the env's linear extrapolation from 20 levels | prereg §5; F-22 | V1 (ob200) | `p2ce.py`; `p2e_calib_smoke.py` (real-data smoke) | written; smoke passed on one real archive day; reviewed (A-14) |
 | **P4** published live evidence: Talos TWAP maker share by participation; Albers et al. fill rates and latency; Donier & Bonart exponent (P2-A); Zarinelli shape and decay; external 1% depth if citable | prereg §7; F1 (`f1_values.json`) | V1 (simulated TWAPs), P2 outputs | `p4_compare.py` (env runs for TWAP maker share); `p4_latency.py` (Albers et al.) | written; smoke passed on FIT days; reviewed (A-17) |
