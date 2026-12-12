@@ -25,10 +25,10 @@
 | **P2-C** refill: hit-side top-5 depth after bursts vs the 0.3-s depletion model, 0.1–5 s | prereg §5 | V1 | `p2ce.py` | written; smoke passed (A-13) |
 | **P2-D** P2-A / P2-B by state tercile (E3 vs E2) | prereg §5, §8 | V1 | in `p2_score.py` | written; smoke passed; reviewed |
 | **P2-E** deep book: depth at 1–100 bp vs the env's linear extrapolation from 20 levels | prereg §5; F-22 | V1 (ob200) | `p2ce.py` | written; synthetic tests only (A-14) |
-| **P4** published live evidence: Talos TWAP maker share by participation; Albers et al. fill rates and latency; Donier & Bonart exponent (P2-A); Zarinelli shape and decay; external 1% depth if citable | prereg §7; F1 (`f1_values.json`) | V1 (simulated TWAPs), P2 outputs | `p4_compare.py` (env runs for TWAP maker share) | written; smoke passed; review pending |
+| **P4** published live evidence: Talos TWAP maker share by participation; Albers et al. fill rates and latency; Donier & Bonart exponent (P2-A); Zarinelli shape and decay; external 1% depth if citable | prereg §7; F1 (`f1_values.json`) | V1 (simulated TWAPs), P2 outputs | `p4_compare.py` (env runs for TWAP maker share) | written; smoke passed; review pending (A-17) |
 | **P3 part 2** (HL June–August, frozen table): decay (5.18, C4), cost intervals and probabilistic calibration (5.19), excess dispersion (5.20), liquidation responses (5.23), Almgren / participation models under V2 (5.24), variants V0 / V1 / V3 (5.8, 5.11), grouping-grid robustness (5.10), exclusion sensitivities (5.3), C5 TWAPs (5.32), estimands (ii) and (i)-institutional, normalised parameters vs Bybit (§6) | Amendment 5 | HL June–August; smoke on April–May | `p3_part2.py` (new); reuses `p3_holdout_table.py`, `p3_estimand.py`, `p3_amp_transfer.py` | to write |
 | **D1** conditional response curves: Bybit P2-B / P2-A in curve form with the D1 rule; HL trajectories D1-HL-T | 5.34 D1 | V1; HL June–August | Bybit: in `p2_score.py`. HL: in `p3_part2.py` | Bybit written and reviewed; HL to write |
-| **D2** controlled intervention (strategies × impact models) + **D2-T** matched trace + **O2** counterfactual observations | 5.34 D2, D2-T; `docs/a4_addenda.md` O2 | V1 | `d2_intervention.py`, `d2t_trace.py` (diagnostic only, no change to the dynamics) | written; smoke passed on FIT-a; in review |
+| **D2** controlled intervention (strategies × impact models) + **D2-T** matched trace + **O2** counterfactual observations | 5.34 D2, D2-T; `docs/a4_addenda.md` O2 | V1 | `d2_intervention.py`, `d2t_trace.py` (diagnostic only, no change to the dynamics) | written; smoke passed on FIT-a; reviewed (A-15) |
 | V-2024 (optional) | §12 | 2024 days | — | not planned |
 
 - **Suggested build order:**
@@ -181,6 +181,43 @@
   - **The smoke run is synthetic.** No ob200 / ob500 file exists for any calibration day. So P2-E has been tested on
     an exact uniform book and on 14 synthetic days with known ratios, not on real data. Its file-reading path is
     first exercised on V1, unless a calibration archive is downloaded first.
+- **A-15. D2 and D2-T** (`scripts/sim/d2_intervention.py`, `scripts/sim/d2t_trace.py`; independently reviewed).
+  - **Config:** `configs/system_v3.yaml` (`cross_fill: depth`, R-023), the config of the F2 members. The first smoke
+    run used `system_v1.yaml` by mistake. The review found it, and every D2, D2-T and SD figure was computed again.
+  - **Pinning:** an episode starts at a chosen snapshot and side by replacing two draws of the env's own generator.
+    The same number of draws is consumed, and the simulator is not changed.
+  - **SWEEP** is a one-tick episode: hold, then the env's own end sweep.
+  - **I(t) after completion:** the env charges its end sweep but does not enter it into the impact state, because
+    the episode is over. For I(t) only, the sweep is entered on a copy of that state, by the env's own function.
+  - **I(t) check:** all five impact environments are recomputed from the logged fills with separate code, and agree to
+    10⁻¹² bp. It covers the recursion and the bookkeeping. It does not cover the inputs both sides share: σ, V and the
+    state multiplier.
+  - **I(t) in bp** is divided by the arrival price, not by the control price at t. The gap is typically 0.05 bp, and
+    0.4 bp at worst.
+  - **The 30-minute power rule (5.34: "if the 30-minute pair SD exceeds 4.4 bp"):**
+    - The text does not say which pairs or which unit. The reading below was chosen **after** smoke SDs were seen.
+    - **Governing:** per pair type, with the window as the unit (the mean of the buy and the sell). The rule's own
+      arithmetic needs this unit: 4.4 bp / √300 windows = 0.25 bp.
+    - SDs on 24 FIT-a windows (20 days, E2, pooled over the three sizes), by window: TWAP − CONST3 2.1, R4 − CONST3 0.4,
+      R4 − TWAP 2.1, SWEEP − CONST3 4.9 bp. So only SWEEP − CONST3 is descriptive at 30 minutes.
+    - By single order they are 10.2, 8.7, 3.4 and 23.4 bp, because a buy and a sell in one window carry opposite drift.
+      Read that way, only R4 − TWAP could support a 30-minute claim.
+    - Under the strictest reading (any pair above 4.4 bp), no 30-minute cell could.
+    - All three readings are reported. A claim that holds only under the governing one is labelled so.
+    - Each pair's realised V1 standard error is also reported against the rule's 0.25 bp.
+    - `results/sim/d2_smoke_sd.json` holds the SDs, and the V1 analysis reads them from it. So V1 cannot decide which of
+      its own claims are allowed.
+    - SWEEP − CONST3 is noisy mainly because a large sweep is priced far beyond a nearly empty visible book, not
+      because of 30-minute drift: its SD is already 4.8 bp at 5 minutes.
+  - **D2-T probe (a)** uses a 22-BTC order: 20 swept, 1 resting, and 1 that never trades, so that the episode does
+    not end when the passive bid fills.
+    - The sweep is a run of market orders, with the env's ceiling set to 20 BTC in total for the probe.
+    - The run's length differs by environment (2 orders under E0 and 11 under E2 in smoke window 0), because depletion
+      refills between them. So the passive bid is placed at different times, and its fill times are not a clean comparison.
+  - **D2-T probe (b)** ends when the TWAP completes, which is before 300 s.
+  - **Implementation shortfall in D2-T** is per BTC executed, because the probes execute different amounts. It excludes
+    fees.
+  - **O2:** observation index 2 (the spread) is clipped by the env, so it cannot show a difference.
 - **A-16. Pillar 3 calibration inputs computed late** (`scripts/sim/p3_calib_inputs.py`,
   `results/sim/p3_calib_inputs.json`; approved by the user, 2026-12-11).
   - **Label for every result that uses them:** "calibration inputs computed after part 1's June–August results were
@@ -210,20 +247,6 @@
     miscoverage.
   - Choices that the frozen text does not settle are listed as D1–D15 in `docs/p3_calib_inputs_notes.md`. D1 and D2
     are settled above. A result that rests on one of the others is exploratory.
-- **5.33 C4 envelope** (user, 2026-12-11).
-  - The expanded envelope [E2×0.33, E2×1.5] ∪ {E3} is now reported beside the original one.
-  - Bucket means are linear in the amplitude, so E2×0.33's bucket mean is 0.33 × E2's. Neither `p2_models.py` nor
-    F2 changes.
-  - It had been missed in the first version of the scorer.
-
-- **A-5. Pillar 3 part 2.**
-  - The smoke runs on April–May (the calibration window, already scored and public).
-  - June–August is read once, after C.
-- **A-6. hftbacktest** is named by §4 but installed in neither environment.
-  - It gets its own environment, not `.venv` as first planned. Version 2.4.4 needs numpy ≥ 2.0, and the frozen
-    bootstrap asserts numpy 1.26.4.
-  - The version is pinned and recorded when P1 is written. The two sides exchange files only.
-
 ## Pillar 3 part 2: what exists and what is missing (checked 2026-12-11 against `p3_calib.py` and `p3_power.json`)
 
 | Item (Amendment 5) | Inputs it needs | Frozen calibration input exists? | Data |

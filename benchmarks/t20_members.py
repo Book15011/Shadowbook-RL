@@ -5,6 +5,7 @@ MEMBERS -- impact dict (+ env options) per member. E2 decides; the rest are robu
   E0     no own impact
   E2     integrated I1, causal sigma / V (y refitted with them), depletion 0.3 s in historical coordinates
   E2x05 / E2x15   E2 at half / 1.5x amplitude
+  E2x033 E2 at 0.33x amplitude (prereg 5.33 C4: the expanded envelope; a D2 environment)
   E2T    E2 counting taker fills only
   E3     E2 + bounded state multiplier (y refitted with it) + transient share / half-life (fitted, confounded)
   PW/PS  E2 + participation term, weak / strong (assumptions, NOT fitted: a = 0.25 / 1.0 bps per unit at 10%
@@ -49,6 +50,7 @@ MEMBERS = {
     "E2": (_e2(), {}),
     "E2x05": (_e2(0.5 * _F["y_causal"]), {}),
     "E2x15": (_e2(1.5 * _F["y_causal"]), {}),
+    "E2x033": (_e2(0.33 * _F["y_causal"]), {}),   # prereg 5.33 C4 / 5.34 D2 (A4)
     "E2T": (_e2(count="taker"), {}),
     "E3": (_e2(_F["y_e3"] / _TLF, state=True, transient_share=_F["transient"]["share"],
                transient_half_life_s=_F["transient"]["half_life_s"]), {}),
