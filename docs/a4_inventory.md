@@ -26,8 +26,8 @@
 | **P2-D** P2-A / P2-B by state tercile (E3 vs E2) | prereg §5, §8 | V1 | in `p2_score.py` | written; smoke passed; reviewed |
 | **P2-E** deep book: depth at 1–100 bp vs the env's linear extrapolation from 20 levels | prereg §5; F-22 | V1 (ob200) | `p2ce.py`; `p2e_calib_smoke.py` (real-data smoke) | written; smoke passed on one real archive day; reviewed (A-14) |
 | **P4** published live evidence: Talos TWAP maker share by participation; Albers et al. fill rates and latency; Donier & Bonart exponent (P2-A); Zarinelli shape and decay; external 1% depth if citable | prereg §7; F1 (`f1_values.json`) | V1 (simulated TWAPs), P2 outputs | `p4_compare.py` (env runs for TWAP maker share); `p4_latency.py` (Albers et al.) | written; smoke passed on FIT days; reviewed (A-17) |
-| **P3 part 2** (HL June–August, frozen table): decay (5.18, C4), cost intervals and probabilistic calibration (5.19), excess dispersion (5.20), liquidation responses (5.23), Almgren / participation models under V2 (5.24), variants V0 / V1 / V3 (5.8, 5.11), grouping-grid robustness (5.10), exclusion sensitivities (5.3), C5 TWAPs (5.32), estimands (ii) and (i)-institutional, normalised parameters vs Bybit (§6) | Amendment 5 | HL June–August; smoke on April–May | `p3_part2_extract.py`, `p3_part2.py`; reuses `p3_holdout_table.py`, `p3_estimand.py`, `p3_amp_transfer.py` | written; smoke passed on April–May; review in progress |
-| **D1** conditional response curves: Bybit P2-B / P2-A in curve form with the D1 rule; HL trajectories D1-HL-T | 5.34 D1 | V1; HL June–August | Bybit: in `p2_score.py`. HL: in `p3_part2.py` | Bybit written and reviewed; HL written, smoke passed, review in progress |
+| **P3 part 2** (HL June–August, frozen table): decay (5.18, C4), cost intervals and probabilistic calibration (5.19), excess dispersion (5.20), liquidation responses (5.23), Almgren / participation models under V2 (5.24), variants V0 / V1 / V3 (5.8, 5.11), grouping-grid robustness (5.10), exclusion sensitivities (5.3), C5 TWAPs (5.32), estimands (ii) and (i)-institutional, normalised parameters vs Bybit (§6) | Amendment 5 | HL June–August; smoke on April–May | `p3_part2_extract.py`, `p3_part2.py`; reuses `p3_holdout_table.py`, `p3_estimand.py`, `p3_amp_transfer.py` | written; smoke passed on April–May; reviewed (A-18) |
+| **D1** conditional response curves: Bybit P2-B / P2-A in curve form with the D1 rule; HL trajectories D1-HL-T | 5.34 D1 | V1; HL June–August | Bybit: in `p2_score.py`. HL: in `p3_part2.py` | Bybit written and reviewed; HL written, smoke passed, reviewed (A-18) |
 | **D2** controlled intervention (strategies × impact models) + **D2-T** matched trace + **O2** counterfactual observations | 5.34 D2, D2-T; `docs/a4_addenda.md` O2 | V1 | `d2_intervention.py`, `d2t_trace.py` (diagnostic only, no change to the dynamics) | written; smoke passed on FIT-a; reviewed (A-15) |
 | V-2024 (optional) | §12 | 2024 days | — | not planned |
 
@@ -316,6 +316,61 @@
       replay (`envcheck`, FIT-a).
     - The prereg's "passive fill rates" comparison is dropped, because the paper sent no passive orders.
   - **Not done:** an external 1% depth (no citable source).
+- **A-18. Pillar 3 part 2** (`scripts/sim/make_part2_extract.py`, `p3_part2_extract.py`, `p3_part2.py`; Amendment 5).
+  - **Two steps.** The extractor writes rows (metaorders, TWAPs, liquidation events), counts and descriptive shares, but no
+    cost or decay statistic. It is generated from the two frozen scripts by asserted edits. The scorer computes every
+    statistic, and reads June–August once, after C. It first checks that the rows come from the committed extractor and
+    reproduce five numbers of part 1. If not, it stops before any new cost or decay statistic is written.
+  - **Smoke (April–May).** All sections ran in the second version. Later changes touch sections A, C, G, I and N, which ran
+    again. Checks against frozen output:
+    - all shared columns of the primary cell equal the stored April–May table;
+    - the C4 decay point estimates equal `p3_power.json` to 10⁻¹⁵. Their bootstrap SEs differ by up to 3.3%;
+    - the C5 TWAP count and amplitude equal it when the bounds used before the freeze are applied (966 TWAPs, 0.2198).
+      Under the frozen v2 bounds (5.36), which A4 uses, the April–May sample is 963 TWAPs and 0.2216.
+  - **Items added after the independent review.** The first version left out frozen items, and the second check found more.
+    They are now computed, because June–August is read once:
+    - the Huber loss (c = 9.49) and the unfloored loss (5.9), and the share of E0's loss in the top 1% of metaorders;
+    - the decay of metaorders whose account does not trade again within the horizon (5.18a), and the regression on other
+      accounts' overlapping flow (5.18c);
+    - the path 1 and 60 minutes after completion, and fees (5.6);
+    - E3 with depth averaged over 15 minutes (5.8). Its reference and norm come from April–May, by the same rules;
+    - pinball loss at 0.95 and 0.99 (5.19);
+    - the unweighted retention, the frozen MDEs of the retention, and other accounts' flow after completion (5.18);
+    - the Kish effective sample size (5.9), the pre-start drift of each TWAP population (5.32 C5), and the share of child
+      orders that walk more than one price level (5.24).
+  - **Intervals.** 5.33 C1 asks for the outermost bounds of the jackknife and both bootstraps for June–August. The first
+    version used them in two sections only. Now every weighted mean, amplitude and loss difference has them. Exceptions:
+    - D1-HL-T uses the jackknife, as 5.34 says; C4 and C5 use their own frozen bootstraps; the fits of 5.15 use SEs
+      clustered by day, as Barone & Lillo do;
+    - regressions (5.18c, 5.20, 5.23), retention ratios (5.18), and the fitted exponent with its amplitude use the jackknife
+      alone, because the bootstrap code covers ratios with a positive denominator only. They are marked in the output. For
+      retention this departs from the text: 5.18 names a two-way bootstrap.
+    - None of them decides a primary or secondary comparison. But the 5.20 slopes feed an A5 trigger (5.25, stochastic own
+      impact), so that trigger rests on jackknife intervals.
+    - Each section has its own random numbers. So an interval that appears in two sections can differ slightly (λ of E2
+      under (i): upper bounds 0.660 and 0.664 on April–May). Section A's is the one to cite.
+  - **Weights in the 5.18(c) regression.** The frozen text names none. Rows are weighted by E2's peak over the variance at that
+    horizon, as for the retention ratio. The choice matters: at 5 minutes the coefficient on overlapping flow is 1.55 with
+    these weights, and 0.13 with those of the C4 regression (independent review, April–May). It is descriptive.
+  - **Per-master means.** Under the account-balanced estimands every account already has the same weight, so the per-master
+    mean is the estimate itself. The first version divided by the account's number of metaorders a second time.
+  - **D1-HL-T.**
+    - Hyperliquid book snapshots are one minute apart. So "mid" during execution is the last trade minus half the causal
+      spread. After completion it is the last trade.
+    - 5.34 asks for a weighted mean of D(u) over u = 0.1–0.9 and names no weights. The points are evenly spaced, so a simple
+      mean is used.
+    - Under estimand (i), λ(u) rises sharply between u = 0.9 and u = 1.0 on April–May (0.58 to 1.70), and then falls to 1.14
+      after 5 minutes and 0.89 after 30. The cause is not identified: transient impact of the last orders, and orders that
+      end after the price has moved, would both produce it. The estimate rests on about five accounts. It is descriptive.
+  - **Liquidations (5.23).** Fills against, or of, a vault that the metadata names as an HLP liquidator are excluded and
+    counted. Every dropped event is counted by reason.
+  - **Book-mid arrival price (5.6).** Snapshots older than 60 s are not used.
+  - **5.10 grid.** The amplitudes are refitted in each cell on that cell's April–May rows.
+    - "Sign-robust" means: the same sign as the primary cell in at least 10 of the 12 cells, and no significant opposite
+      sign. The threshold is in the frozen text.
+  - **5.15 (Barone & Lillo-compatible fits).** Computed without any comparison. Their values stay unread.
+  - Items that use `p3_calib_inputs.json` carry the label "calibration inputs computed after part 1's June–August results
+    were known".
 - **5.33 C4 envelope** (user, 2026-12-11).
   - The expanded envelope [E2×0.33, E2×1.5] ∪ {E3} is now reported beside the original one.
   - Bucket means are linear in the amplitude, so E2×0.33's bucket mean is 0.33 × E2's. Neither `p2_models.py` nor
