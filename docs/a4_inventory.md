@@ -19,15 +19,15 @@
 
 | Item | Spec | Data | Code | Status |
 |---|---|---|---|---|
-| **P1** hftbacktest cross-check (impact off): book walk, queue, passive fills, latency 0 / 100 ms, fees; per-order IS, maker share, fill time, queue at fill; materiality rule | prereg §4, §11; F2 `pillar1` (order sets, seeds) | FIT-a | `p1_crosscheck.py` (new); hftbacktest is **not installed** (own environment, A-6) | to write |
+| **P1** hftbacktest cross-check (impact off): book walk, queue, passive fills, latency 0 / 100 ms, fees; per-order IS, maker share, fill time, queue at fill; materiality rule | prereg §4, §11; F2 `pillar1` (order sets, seeds) | FIT-a | `p1_crosscheck.py`; hftbacktest 2.4.4 in its own environment (A-6) | written; smoke passed on four FIT-a days; review in progress |
 | **P2-A** (primary): 1- / 5-min buckets; metrics §9 per bucket × model × target (R-raw, R-ctl); day bootstrap (2,000, F2 seed); Holm; MDB power condition; §11 rules; validity range; decomposition (§3) | prereg §5, §8–§11; Amendments 2 and 4; F2 `cuts`, `cells`, `pressure`, `conformal` | V1 | `p2_extract.py` (exists, one definition for F2 and A4); `p2_models.py` (exists); `p2_score.py` | written; smoke passed; reviewed |
 | **P2-B** bursts: next snapshot, 1, 5, 60, 300 s; size / typical-touch and BTC buckets | as P2-A | V1 | as P2-A | written; smoke passed; reviewed |
 | **P2-C** refill: hit-side top-5 depth after bursts vs the 0.3-s depletion model, 0.1–5 s | prereg §5 | V1 | `p2ce.py` | written; smoke passed (A-13) |
 | **P2-D** P2-A / P2-B by state tercile (E3 vs E2) | prereg §5, §8 | V1 | in `p2_score.py` | written; smoke passed; reviewed |
-| **P2-E** deep book: depth at 1–100 bp vs the env's linear extrapolation from 20 levels | prereg §5; F-22 | V1 (ob200) | `p2ce.py` | written; synthetic tests only (A-14) |
-| **P4** published live evidence: Talos TWAP maker share by participation; Albers et al. fill rates and latency; Donier & Bonart exponent (P2-A); Zarinelli shape and decay; external 1% depth if citable | prereg §7; F1 (`f1_values.json`) | V1 (simulated TWAPs), P2 outputs | `p4_compare.py` (env runs for TWAP maker share) | written; smoke passed; review pending (A-17) |
-| **P3 part 2** (HL June–August, frozen table): decay (5.18, C4), cost intervals and probabilistic calibration (5.19), excess dispersion (5.20), liquidation responses (5.23), Almgren / participation models under V2 (5.24), variants V0 / V1 / V3 (5.8, 5.11), grouping-grid robustness (5.10), exclusion sensitivities (5.3), C5 TWAPs (5.32), estimands (ii) and (i)-institutional, normalised parameters vs Bybit (§6) | Amendment 5 | HL June–August; smoke on April–May | `p3_part2.py` (new); reuses `p3_holdout_table.py`, `p3_estimand.py`, `p3_amp_transfer.py` | to write |
-| **D1** conditional response curves: Bybit P2-B / P2-A in curve form with the D1 rule; HL trajectories D1-HL-T | 5.34 D1 | V1; HL June–August | Bybit: in `p2_score.py`. HL: in `p3_part2.py` | Bybit written and reviewed; HL to write |
+| **P2-E** deep book: depth at 1–100 bp vs the env's linear extrapolation from 20 levels | prereg §5; F-22 | V1 (ob200) | `p2ce.py`; `p2e_calib_smoke.py` (real-data smoke) | written; smoke passed on one real archive day; reviewed (A-14) |
+| **P4** published live evidence: Talos TWAP maker share by participation; Albers et al. fill rates and latency; Donier & Bonart exponent (P2-A); Zarinelli shape and decay; external 1% depth if citable | prereg §7; F1 (`f1_values.json`) | V1 (simulated TWAPs), P2 outputs | `p4_compare.py` (env runs for TWAP maker share); `p4_latency.py` (Albers et al.) | written; smoke passed on FIT days; reviewed (A-17) |
+| **P3 part 2** (HL June–August, frozen table): decay (5.18, C4), cost intervals and probabilistic calibration (5.19), excess dispersion (5.20), liquidation responses (5.23), Almgren / participation models under V2 (5.24), variants V0 / V1 / V3 (5.8, 5.11), grouping-grid robustness (5.10), exclusion sensitivities (5.3), C5 TWAPs (5.32), estimands (ii) and (i)-institutional, normalised parameters vs Bybit (§6) | Amendment 5 | HL June–August; smoke on April–May | `p3_part2_extract.py`, `p3_part2.py`; reuses `p3_holdout_table.py`, `p3_estimand.py`, `p3_amp_transfer.py` | written; smoke passed on April–May; review in progress |
+| **D1** conditional response curves: Bybit P2-B / P2-A in curve form with the D1 rule; HL trajectories D1-HL-T | 5.34 D1 | V1; HL June–August | Bybit: in `p2_score.py`. HL: in `p3_part2.py` | Bybit written and reviewed; HL written, smoke passed, review in progress |
 | **D2** controlled intervention (strategies × impact models) + **D2-T** matched trace + **O2** counterfactual observations | 5.34 D2, D2-T; `docs/a4_addenda.md` O2 | V1 | `d2_intervention.py`, `d2t_trace.py` (diagnostic only, no change to the dynamics) | written; smoke passed on FIT-a; reviewed (A-15) |
 | V-2024 (optional) | §12 | 2024 days | — | not planned |
 
@@ -178,9 +178,19 @@
   - Excluding censored rows selects sparser books. The shares are reported.
   - Exploratory: visible-depth terciles, and a materiality flag at |mean log ratio| ≥ log 1.25 with its 95% CI
     excluding 0.
-  - **The smoke run is synthetic.** No ob200 / ob500 file exists for any calibration day. So P2-E has been tested on
-    an exact uniform book and on 14 synthetic days with known ratios, not on real data. Its file-reading path is
-    first exercised on V1, unless a calibration archive is downloaded first.
+  - **Smoke on real data** (`scripts/sim/p2e_calib_smoke.py`; download approved by the user, 2026-12-12).
+    - File: Bybit's `2025-02-04_BTCUSDT_ob500.data.zip`, a FIT-a day (508,669,394 bytes, md5
+      `a665cdc868d6c0c608d4d53156e87537`).
+    - The V1 reader (`ob_process.process`) ran on it twice: on all 500 levels, and cut to the 200 levels that V1
+      archives hold.
+    - Its 20-level output equals the project's own file for that day in every field.
+    - Reading: 864,000 rows, no gap, no row whose deep book is thinner than its visible part, no censored row at 200 or at
+      500 levels. The two files' times are equal (checked by the reviewer).
+  - **What the smoke does not show.** It is one day with a 500-level archive. On the V1 pilot days 200 levels reach less
+    far (median 2.7 bps against 3.5 bps here), so some V1 rows may be censored. No row was censored in the smoke, so the
+    selection by censoring is untested on real data. The depth ratios of one day have no interval and are not used as
+    evidence.
+  - Before this, P2-E had been tested only on synthetic books with known ratios. Those tests are kept.
 - **A-15. D2 and D2-T** (`scripts/sim/d2_intervention.py`, `scripts/sim/d2t_trace.py`; independently reviewed).
   - **Config:** `configs/system_v3.yaml` (`cross_fill: depth`, R-023), the config of the F2 members. The first smoke
     run used `system_v1.yaml` by mistake. The review found it, and every D2, D2-T and SD figure was computed again.
@@ -247,6 +257,65 @@
     miscoverage.
   - Choices that the frozen text does not settle are listed as D1–D15 in `docs/p3_calib_inputs_notes.md`. D1 and D2
     are settled above. A result that rests on one of the others is exploratory.
+- **A-17. Pillar 4** (`scripts/sim/p4_compare.py`, `scripts/sim/p4_latency.py`; prereg §7; the use of each source was
+  fixed at F1, and for Albers et al. in `docs/f1_addendum_albers_2025.md`).
+  - **Verdicts.** Where no interval is published, the check is "same sign and shape":
+    - consistent: the 95% CI lies inside the stated range;
+    - inconsistent: it lies entirely outside;
+    - not demonstrated: it overlaps the edge.
+  - **Zarinelli et al. publish 0.52 ± 0.01 and 0.54 ± 0.01.** The paper does not say what the ± means. F1 reads it as
+    one standard error, so §7's interval rule applies, with the interval value ± 1.96 SE.
+    - **The comparison** is one cell: 1 and 5 minutes pooled, target R-raw, no participation filter. Duration varies
+      only when the two horizons are pooled, and R-raw is P2-A's primary target. Other cells are sensitivities. This
+      was fixed after the FIT-b smoke, where the verdicts differ between cells, and before V1.
+    - consistent: our estimate lies inside it; inconsistent: our 95% CI does not overlap it; else not demonstrated.
+    - "Rising and concave" (both CIs inside 0–1) is reported beside it and is not the verdict.
+    - The first version used a grid of step 0.05, on which 0.52 ± 0.01 could never pass. The review found this. The grid
+      step is now 0.01, with a quadratic step to the optimum between grid points. The second check found that the 0.01
+      grid alone still decided one verdict.
+    - The rule was settled after the FIT-b smoke, before V1. The choice of ±1.96 SE over ±1 SE matters in one FIT-b cell,
+      the pooled raw one: δ is "not demonstrated" with ±1.96 SE and "inconsistent" with ±1 SE. γ is inconsistent
+      with both.
+  - **Talos (TWAP maker share):**
+    - Windows: 5-minute boundaries drawn at random, at most 3 per day (the text fixes none).
+    - Sizes: 20 / 50 / 100 BTC over 10 minutes and 50 / 100 / 200 BTC over 30 minutes, fixed from FIT-b market
+      volumes so that both Talos buckets fill.
+    - Participation is Q / (Q + tape volume), because a live order is part of the market volume.
+    - The check is whether the median maker share falls from the 5–10% to the 10–15% bucket. Levels are reported
+      without a rule.
+    - **The level depends strongly on one simulator rule,** `cross_fill: depth`: a resting order that the market crosses also
+      trades with the standing opposite size. In the FIT-a smoke (12 windows, 5–10% bucket) the median maker share
+      is 0.91 with the rule and 0.70 without it. Talos publishes 0.88. So the level is not evidence for the simulator. Both versions are
+      reported (E2 and E2_cross_off).
+  - **Donier & Bonart:** the size exponent on V1. Their δ′ ≈ 0.4 is the exponent on the trading rate, not on size,
+    so it is not compared with ours.
+  - **Zarinelli et al.:** log against power in size; the participation and duration exponents; decay after bursts.
+    - The decay ratio is taken from the next snapshot, when the burst is complete.
+    - More flow of the same sign usually follows a burst. So a ratio above 1 describes continued flow and response;
+      it does not show that impact never decays.
+  - **Albers et al. (latency of minimum-size taker orders):**
+    - The user supplied the paper on 2026-12-12. Values, matching and the reading rule were committed before any
+      statistic of this comparison was computed. (Task T1 had reported a few latency figures in November.)
+    - The comparison covers execution probability, latency slippage and adverse selection, for an order of 0.001 BTC.
+      It says nothing about larger orders or about impact.
+    - Reference latency 100 ms, the simulator's shortest step. Levels have no verdict. On FIT-b our failure rate is
+      higher than the paper's (7.7% against 1.354%); this is reported as observed.
+    - **"Consistent" is not evidence for the simulator here.** All four sign checks also pass on a synthetic random walk
+      (independent review).
+    - The markout from arrival is exploratory, and is given for failed probes only. Probes come in buy / sell pairs, so the
+      value for filled probes follows from the failed ones by arithmetic. It is now taken 1.0 s after arrival at every
+      latency.
+    - Mean slippage is close to zero by construction, for the same reason. The cost of latency appears only for orders sent
+      in the direction the price then moves.
+    - Two timing differences remain:
+      - the paper adds up volume since its last order, and we look at each 100-ms step. The committed trigger stays the
+        reference. The paper's version is a sensitivity, added after the review;
+      - our probe decides on a book that already contains the triggering trades. The paper's last snapshot can be older.
+    - RPI trades are in neither the trigger nor the TWAP market volume. FIT-b has none, so this first matters on V1.
+    - The env's own delayed orders (market, and limits capped 0.1 bp beyond the best price) meet the same prices as the
+      replay (`envcheck`, FIT-a).
+    - The prereg's "passive fill rates" comparison is dropped, because the paper sent no passive orders.
+  - **Not done:** an external 1% depth (no citable source).
 - **5.33 C4 envelope** (user, 2026-12-11).
   - The expanded envelope [E2×0.33, E2×1.5] ∪ {E3} is now reported beside the original one.
   - Bucket means are linear in the amplitude, so E2×0.33's bucket mean is 0.33 × E2's. Neither `p2_models.py` nor
@@ -256,10 +325,10 @@
 - **A-5. Pillar 3 part 2.**
   - The smoke runs on April–May (the calibration window, already scored and public).
   - June–August is read once, after C.
-- **A-6. hftbacktest** is named by §4 but installed in neither environment.
-  - It gets its own environment, not `.venv` as first planned. Version 2.4.4 needs numpy ≥ 2.0, and the frozen
-    bootstrap asserts numpy 1.26.4.
-  - The version is pinned and recorded when P1 is written. The two sides exchange files only.
+- **A-6. hftbacktest** is named by §4. It has its own environment, not `.venv` as first planned, because version 2.4.4 needs
+  numpy ≥ 2.0 and the frozen bootstrap asserts numpy 1.26.4.
+  - Versions: hftbacktest 2.4.4, Python 3.11, numpy 2.2.6, numba 0.68.1 (download approved by the user, 2026-12-12).
+  - The two sides exchange files only.
 
 ## Pillar 3 part 2: what exists and what is missing (checked 2026-12-11 against `p3_calib.py` and `p3_power.json`)
 

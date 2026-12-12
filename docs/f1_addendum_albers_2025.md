@@ -72,3 +72,25 @@ Levels are shown side by side with **no verdict**: venue contract, tick, period 
 **Exploratory, not in the paper:** the markout measured from **arrival** instead of submission, for failed and for filled
 probes. It removes the overlap above, and shows whether the price keeps moving after a failure (adverse selection) or
 not.
+
+## Corrections (2026-12-12, after an independent review; no value and no rule above is changed)
+
+- **Execution mechanism.** The table says the simulator has no immediate-or-cancel type. It has one: limits capped 0.1 bp or
+  more beyond the best price. Both they and market orders meet the book at arrival.
+- **Order size.** "Never uses up the best level" should read "never exceeds it": the smallest best level is exactly
+  0.001 BTC. "Below 0.05 bp" should read "about 0.05 bp at most": E2 gives up to 0.053 bp, and is above 0.05 on 3 of the
+  100 calibration days checked.
+- **"Before any latency statistic of ours"** means: of this comparison. Task T1 had reported a few latency figures in November
+  2026.
+- **Two more timing differences.**
+  - The paper adds up volume since its last order. The rule above looks at each 100-ms step. The rule stays; the paper's
+    version is reported as a sensitivity.
+  - Our probe decides on a book that already contains the triggering trades. The paper's last snapshot can be older than them.
+    So the paper's gap is not fully bracketed by our latencies.
+- **All four checks are weak, not only 1–3.** They also pass on a synthetic random walk. "Consistent" here is not evidence for
+  the simulator.
+- **The cost that latency 0 leaves out.** The 100-ms mean slippage does not measure it. Probes come in buy / sell pairs, so their
+  mean slippage is close to zero by construction. The cost appears only for orders sent in the direction the price then
+  moves.
+- **Markout from arrival.** It is given for failed probes only, 1.0 s after arrival. For filled probes it follows from the failed
+  ones by arithmetic.
