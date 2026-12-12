@@ -19,13 +19,13 @@
 
 | Item | Spec | Data | Code | Status |
 |---|---|---|---|---|
-| **P1** hftbacktest cross-check (impact off): book walk, queue, passive fills, latency 0 / 100 ms, fees; per-order IS, maker share, fill time, queue at fill; materiality rule | prereg §4, §11; F2 `pillar1` (order sets, seeds) | FIT-a | `p1_crosscheck.py` (new); hftbacktest is **not installed** (to add to `.venv`) | to write |
+| **P1** hftbacktest cross-check (impact off): book walk, queue, passive fills, latency 0 / 100 ms, fees; per-order IS, maker share, fill time, queue at fill; materiality rule | prereg §4, §11; F2 `pillar1` (order sets, seeds) | FIT-a | `p1_crosscheck.py` (new); hftbacktest is **not installed** (own environment, A-6) | to write |
 | **P2-A** (primary): 1- / 5-min buckets; metrics §9 per bucket × model × target (R-raw, R-ctl); day bootstrap (2,000, F2 seed); Holm; MDB power condition; §11 rules; validity range; decomposition (§3) | prereg §5, §8–§11; Amendments 2 and 4; F2 `cuts`, `cells`, `pressure`, `conformal` | V1 | `p2_extract.py` (exists, one definition for F2 and A4); `p2_models.py` (exists); `p2_score.py` | written; smoke passed; reviewed |
 | **P2-B** bursts: next snapshot, 1, 5, 60, 300 s; size / typical-touch and BTC buckets | as P2-A | V1 | as P2-A | written; smoke passed; reviewed |
 | **P2-C** refill: hit-side top-5 depth after bursts vs the 0.3-s depletion model, 0.1–5 s | prereg §5 | V1 | `p2ce.py` | written; smoke passed (A-13) |
 | **P2-D** P2-A / P2-B by state tercile (E3 vs E2) | prereg §5, §8 | V1 | in `p2_score.py` | written; smoke passed; reviewed |
 | **P2-E** deep book: depth at 1–100 bp vs the env's linear extrapolation from 20 levels | prereg §5; F-22 | V1 (ob200) | `p2ce.py` | written; synthetic tests only (A-14) |
-| **P4** published live evidence: Talos TWAP maker share by participation; Albers et al. fill rates and latency; Donier & Bonart exponent (P2-A); Zarinelli shape and decay; external 1% depth if citable | prereg §7; F1 (`f1_values.json`) | V1 (simulated TWAPs), P2 outputs | `p4_compare.py` (new; env runs for TWAP maker share) | to write |
+| **P4** published live evidence: Talos TWAP maker share by participation; Albers et al. fill rates and latency; Donier & Bonart exponent (P2-A); Zarinelli shape and decay; external 1% depth if citable | prereg §7; F1 (`f1_values.json`) | V1 (simulated TWAPs), P2 outputs | `p4_compare.py` (env runs for TWAP maker share) | written; smoke passed; review pending |
 | **P3 part 2** (HL June–August, frozen table): decay (5.18, C4), cost intervals and probabilistic calibration (5.19), excess dispersion (5.20), liquidation responses (5.23), Almgren / participation models under V2 (5.24), variants V0 / V1 / V3 (5.8, 5.11), grouping-grid robustness (5.10), exclusion sensitivities (5.3), C5 TWAPs (5.32), estimands (ii) and (i)-institutional, normalised parameters vs Bybit (§6) | Amendment 5 | HL June–August; smoke on April–May | `p3_part2.py` (new); reuses `p3_holdout_table.py`, `p3_estimand.py`, `p3_amp_transfer.py` | to write |
 | **D1** conditional response curves: Bybit P2-B / P2-A in curve form with the D1 rule; HL trajectories D1-HL-T | 5.34 D1 | V1; HL June–August | Bybit: in `p2_score.py`. HL: in `p3_part2.py` | Bybit written and reviewed; HL to write |
 | **D2** controlled intervention (strategies × impact models) + **D2-T** matched trace + **O2** counterfactual observations | 5.34 D2, D2-T; `docs/a4_addenda.md` O2 | V1 | `d2_intervention.py`, `d2t_trace.py` (diagnostic only, no change to the dynamics) | written; smoke passed on FIT-a; in review |
@@ -181,6 +181,35 @@
   - **The smoke run is synthetic.** No ob200 / ob500 file exists for any calibration day. So P2-E has been tested on
     an exact uniform book and on 14 synthetic days with known ratios, not on real data. Its file-reading path is
     first exercised on V1, unless a calibration archive is downloaded first.
+- **A-16. Pillar 3 calibration inputs computed late** (`scripts/sim/p3_calib_inputs.py`,
+  `results/sim/p3_calib_inputs.json`; approved by the user, 2026-12-11).
+  - **Label for every result that uses them:** "calibration inputs computed after part 1's June–August results were
+    known". The choices below were also made after those results were known.
+  - The script reads April–May only, and asserts it. A separate agent that saw no June–August result wrote it, and
+    another reviewed it blind.
+  - **Roles: (iii) primary, (i) secondary.**
+    - Settled by the frozen text: the weights of the loss and of the V2, SQ-cal and AL-cal refits. 5.9 says they
+      follow the estimand of 5.33 C1, which is (iii).
+    - Not settled, resolved here: each estimand uses its own sample's bucket cuts, and its own population and weights
+      for 5.19's intervals. Duration terciles are 153 / 382 s under (iii) and 66 / 1,205 s under (i).
+    - 5.20's regressions exist for (i) only.
+  - **What (iii) can and cannot give:**
+    - the April–May amplitudes are negative (E2 −0.125, E3 −0.078), and so is AL-cal's permanent coefficient (−10.3);
+    - E2 and E3 under V3 are not identified. They are reported as "not estimable under the primary estimand", and the
+      (i) result is not promoted in their place;
+    - 5.19's intervals are estimable and are reported. No cell reaches Kish n = 100, so 10 of 15 use all of May and 5
+      use their duration tercile, as 5.19's own rule says.
+  - **NE:** 5.7 defines it by duration × participation; `p3_calib.py` and `p3_estimand.py` use Q/V_D quintiles. The
+    quintile version is used, with no fallback, and the 5.7 version is reported beside it. Any conclusion that
+    differs between them is stated. Part 1's June–August scoring had no NE comparison.
+  - **E3 under V3 is not determined by the data** under (i) either. The stored fit is the best of 12 local starts, not
+    the minimiser: a slightly lower loss exists with 99.8% of metaorders at a multiplier bound. Its predictions are
+    reported. Its coefficients are not interpreted.
+  - **Intervals:** coverage is not stable between April and May. With May's quantiles, April's 80% intervals cover
+    82–85% under (iii) and 71–76% under (i). So calibration data do not predict the direction of any June–August
+    miscoverage.
+  - Choices that the frozen text does not settle are listed as D1–D15 in `docs/p3_calib_inputs_notes.md`. D1 and D2
+    are settled above. A result that rests on one of the others is exploratory.
 - **5.33 C4 envelope** (user, 2026-12-11).
   - The expanded envelope [E2×0.33, E2×1.5] ∪ {E3} is now reported beside the original one.
   - Bucket means are linear in the amplitude, so E2×0.33's bucket mean is 0.33 × E2's. Neither `p2_models.py` nor
@@ -190,8 +219,10 @@
 - **A-5. Pillar 3 part 2.**
   - The smoke runs on April–May (the calibration window, already scored and public).
   - June–August is read once, after C.
-- **A-6. hftbacktest** is named by §4 but installed in neither environment. It will be installed into `.venv`
-  from PyPI (version pinned and recorded) when P1 is written.
+- **A-6. hftbacktest** is named by §4 but installed in neither environment.
+  - It gets its own environment, not `.venv` as first planned. Version 2.4.4 needs numpy ≥ 2.0, and the frozen
+    bootstrap asserts numpy 1.26.4.
+  - The version is pinned and recorded when P1 is written. The two sides exchange files only.
 
 ## Pillar 3 part 2: what exists and what is missing (checked 2026-12-11 against `p3_calib.py` and `p3_power.json`)
 
