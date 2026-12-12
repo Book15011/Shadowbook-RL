@@ -247,6 +247,20 @@
     miscoverage.
   - Choices that the frozen text does not settle are listed as D1–D15 in `docs/p3_calib_inputs_notes.md`. D1 and D2
     are settled above. A result that rests on one of the others is exploratory.
+- **5.33 C4 envelope** (user, 2026-12-11).
+  - The expanded envelope [E2×0.33, E2×1.5] ∪ {E3} is now reported beside the original one.
+  - Bucket means are linear in the amplitude, so E2×0.33's bucket mean is 0.33 × E2's. Neither `p2_models.py` nor
+    F2 changes.
+  - It had been missed in the first version of the scorer.
+
+- **A-5. Pillar 3 part 2.**
+  - The smoke runs on April–May (the calibration window, already scored and public).
+  - June–August is read once, after C.
+- **A-6. hftbacktest** is named by §4 but installed in neither environment.
+  - It gets its own environment, not `.venv` as first planned. Version 2.4.4 needs numpy ≥ 2.0, and the frozen
+    bootstrap asserts numpy 1.26.4.
+  - The version is pinned and recorded when P1 is written. The two sides exchange files only.
+
 ## Pillar 3 part 2: what exists and what is missing (checked 2026-12-11 against `p3_calib.py` and `p3_power.json`)
 
 | Item (Amendment 5) | Inputs it needs | Frozen calibration input exists? | Data |

@@ -1,0 +1,80 @@
+{
+ "source": "Albers, Cucuringu, Howison & Shestopaloff (2025), Quantitative Finance 25(6), 919-947, doi:10.1080/14697688.2025.2515933; published PDF supplied by the user on 2026-12-12; main text only",
+ "written": "2026-12-12, before any latency statistic of ours and before V1 was opened",
+ "market": "Bybit inverse BTC perpetual, 2023-04-14 19:43 to 2023-04-21 20:10 UTC, 3,138,814 market orders of 1 USD",
+ "tick_bp": [
+  0.164,
+  0.184
+ ],
+ "trigger_usd": 9500,
+ "snapshot_interval_ms": [
+  20,
+  200
+ ],
+ "one_way_message_ms_mean_sd": [
+  2,
+  1
+ ],
+ "markout_horizon_s": {
+  "median": 1.14,
+  "p25": 0.65,
+  "p75": 2.01,
+  "mean": 1.48
+ },
+ "markout_bin_bp": 0.184,
+ "min_orders_per_bin": 10,
+ "failure_rate_all": 0.01354,
+ "failure_model": {
+  "c": 0.00088,
+  "alpha": 0.0424,
+  "beta_per_bp": 0.02187,
+  "r2": 0.928
+ },
+ "slippage_model": {
+  "slope_bp_per_bp": -0.0486,
+  "intercept_bp": 0.0,
+  "r2": 0.659
+ },
+ "corr_failure_vol": {
+  "10min_same_window": 0.7913,
+  "10min_previous_window": 0.5458
+ },
+ "other_markets_not_compared": {
+  "Binance BTC inverse": {
+   "c": 0.00037,
+   "alpha": 0.1658,
+   "beta_per_bp": 0.07432,
+   "slip_slope": -0.1526
+  },
+  "Bybit ETH inverse": {
+   "c": 0.01407,
+   "alpha": 0.04691,
+   "beta_per_bp": 0.0179,
+   "slip_slope": -0.0337
+  }
+ },
+ "published_intervals": null,
+ "ours": {
+  "probe_btc": 0.001,
+  "failure_threshold_bp": 0.17,
+  "latency_ms": [
+   0,
+   100,
+   200,
+   500
+  ],
+  "reference_latency_ms": 100,
+  "markout_s": 1.1,
+  "markout_s_sensitivity": [
+   0.7,
+   2.0
+  ],
+  "checks_at_reference": [
+   "alpha - c > 0",
+   "beta > 0",
+   "slippage slope < 0",
+   "corr(failure, vol) > 0, 10 min, same window"
+  ]
+ },
+ "dropped": "simulated passive fill rates (prereg sec. 7): the paper has no passive orders"
+}
