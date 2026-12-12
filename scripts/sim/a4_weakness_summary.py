@@ -5,10 +5,11 @@ combinations and flags the findings that are most defensible, rather than counti
 
 Mechanism of each weakness entry (exactly one; by rule and bucket family):
   uncertainty_calibration  rule (iii) intervals, any family
-  size_scaling             rule (ii) slope, any family; rules (i) / (iv) in size, part, size_x_part, btc
+  size_scaling             rule (ii) slope, any family; rules (i) / (iv) in size, part, size_x_part, btc; D1's P2-A
+                           participation profile D_p (A-4: size and participation scaling)
   amplitude                rules (i) / (iv) in the 'all' bucket; the pooled DerSimonian-Laird mean
   state_sensitivity        rules (i) / (iv) in vol, depth, spread, size_x_vol, size_x_depth, size_x_spread
-  persistence              D1 verdicts 'weakness' (P2-B Dbar per size bucket and pooled; P2-A D_p and D_scale)
+  persistence              D1 verdicts 'weakness': P2-B Dbar per size bucket and pooled; P2-A D_scale (1 vs 5 min)
   mechanical_execution     Pillar 1, P2-C and P2-E (filled from their own outputs; none here)
 A combination = (model, study x horizon, target, bucket). Per mechanism x model the summary reports: entries; unique
 combinations; unique (study x horizon, bucket) collapsed over targets; horizons affected; the sign split (bias < 0 =
@@ -17,8 +18,12 @@ the model over-predicts); the median relative bias; and the PRIORITY subset, whe
   (b) the same model, study x horizon, bucket, rule and bias sign on both targets (R-raw and R-ctl);
   (c) present in V1-random as well as V1-all;
   (d) recurs across related conditions: P2-B at two or more of the five horizons, or P2-A at both 1 and 5 minutes
-      (same model, bucket, rule and sign).
-Persistence entries come from D1 and use (b)-(c) only. Economic significance is already part of every rule.
+      (same model, bucket, rule and sign);
+  (a), (c) and (d) must hold on BOTH targets, not only on the entry's own.
+Candidates only (E2, E3, E2x0.5, E2x1.5), as the section-11 rules; baselines' D1 verdicts stay in the P2 output. D1
+entries (D_p under size_scaling_d1, Dbar and D_scale under persistence) have no Holm family: priority = weakness with
+the same sign on both targets, in V1-all and V1-random. P2-A's D1 uses E2's shape, so its entries are E2's.
+Economic significance is already part of every rule.
 usage: a4_weakness_summary.py <p2_score json> <out json>
 """
 import json
@@ -32,8 +37,9 @@ FAM_MECH = {"size": "size_scaling", "part": "size_scaling", "size_x_part": "size
             "vol": "state_sensitivity", "depth": "state_sensitivity", "spread": "state_sensitivity",
             "size_x_vol": "state_sensitivity", "size_x_depth": "state_sensitivity",
             "size_x_spread": "state_sensitivity"}
-MECHS = ("amplitude", "size_scaling", "state_sensitivity", "persistence", "uncertainty_calibration",
-         "mechanical_execution")
+MECHS = ("amplitude", "size_scaling", "size_scaling_d1", "state_sensitivity", "persistence",
+         "uncertainty_calibration", "mechanical_execution")
+CANDIDATES = ("E2", "E3", "E2x0.5", "E2x1.5")
 
 
 def mechanism(w):
@@ -64,15 +70,25 @@ def summarise(res):
         hz[(st, w["bucket"], w["model"], w["rule"], sign(w), w["target"])].add(h)
     out = {m: {} for m in MECHS}
     rows = defaultdict(list)
+
+    def own(w):
+        """(a), (c), (d) on one entry's own target."""
+        st_, _ = study_h(w["key"])
+        return bool(w["survives_broad_holm"]
+                    and (w["key"], w["target"], w["bucket"], w["model"], w["rule"], sign(w)) in rnd
+                    and len(hz[(st_, w["bucket"], w["model"], w["rule"], sign(w), w["target"])]) >= 2)
+
+    ok_own = {(w["key"], w["target"], w["bucket"], w["model"], w["rule"], sign(w)): own(w) for w in A["weaknesses"]}
     for w in A["weaknesses"]:
+        assert w["model"] in CANDIDATES
         st, h = study_h(w["key"])
         s_ = sign(w)
         other = "ctl" if w["target"] == "raw" else "raw"
         both = (w["key"], other, w["bucket"], w["model"], w["rule"], s_) in allset
         in_rnd = (w["key"], w["target"], w["bucket"], w["model"], w["rule"], s_) in rnd
         nh = len(hz[(st, w["bucket"], w["model"], w["rule"], s_, w["target"])])
-        recur = nh >= 2
-        pri = bool(w["survives_broad_holm"] and both and in_rnd and recur)
+        pri = bool(ok_own[(w["key"], w["target"], w["bucket"], w["model"], w["rule"], s_)]
+                   and ok_own.get((w["key"], other, w["bucket"], w["model"], w["rule"], s_), False))
         rel = None
         b = w["bias"][0] if isinstance(w["bias"], list) else None
         if b is not None and w["bucket"] != "pooled:DL_mu":
@@ -93,29 +109,30 @@ def summarise(res):
             "priority_entries": len(pri),
             "priority_unique_over_targets": len({(x["key"], x["bucket"]) for x in pri}),
             "priority_examples": sorted({(x["key"], x["bucket"], x["rule"]) for x in pri})[:25]}
-    # persistence (D1): verdicts per model, with (b) both targets and (c) V1-random
-    pers = defaultdict(list)
+    # D1: entries keyed (mechanism, model) -> {(study, group): {target: (sign in V1-all, sign in V1-random or None)}}
+    d1 = defaultdict(lambda: defaultdict(dict))
+
+    def sg(v, f):
+        return int(np.sign(v[f][0])) if v["verdict"] == "weakness" else None
+
     for tg in ("raw", "ctl"):
         for grp, g in A["d1"]["B"][tg].items():
             for m, v in g["models"].items():
-                if v["verdict"] == "weakness":
-                    okr = Rn["d1"]["B"][tg][grp]["models"][m]["verdict"] == "weakness"
-                    pers[m].append(("B", grp, tg, okr, v["Dbar"][0]))
+                if m in CANDIDATES and sg(v, "Dbar") is not None:
+                    d1[("persistence", m)][("B", grp)][tg] = (sg(v, "Dbar"),
+                                                             sg(Rn["d1"]["B"][tg][grp]["models"][m], "Dbar"))
         for kk, g in A["d1"]["A"][tg].items():
             if kk.startswith("A_"):
                 for grp, v in g["participation"].items():
-                    if v["verdict"] == "weakness":
-                        okr = Rn["d1"]["A"][tg][kk]["participation"][grp]["verdict"] == "weakness"
-                        pers["E2-shape"].append((kk, grp, tg, okr, v["D_p"][0]))
-            elif kk == "D_scale_1m_minus_5m" and g["verdict"] == "weakness":
-                okr = Rn["d1"]["A"][tg][kk]["verdict"] == "weakness"
-                pers["E2-shape"].append(("A", kk, tg, okr, g["D"][0]))
-    for m, L in pers.items():
-        keyset = {(a, b) for a, b, _, _, _ in L}
-        both = {k for k in keyset if sum(1 for a, b, t, _, _ in L if (a, b) == k) == 2}
-        pri = {(a, b) for a, b, t, okr, _ in L if okr and (a, b) in both}
-        out["persistence"][m] = {"entries": len(L), "unique_over_targets": len(keyset),
-                                 "priority_unique_over_targets": len(pri), "priority_examples": sorted(pri)[:25]}
+                    if sg(v, "D_p") is not None:
+                        d1[("size_scaling_d1", "E2")][(kk, grp)][tg] = (
+                            sg(v, "D_p"), sg(Rn["d1"]["A"][tg][kk]["participation"][grp], "D_p"))
+            elif kk == "D_scale_1m_minus_5m" and sg(g, "D") is not None:
+                d1[("persistence", "E2")][("A", kk)][tg] = (sg(g, "D"), sg(Rn["d1"]["A"][tg][kk], "D"))
+    for (mech, m), E in d1.items():
+        pri = sorted(k for k, t in E.items() if len(t) == 2 and len({x for v in t.values() for x in v}) == 1)
+        out[mech][m] = {"entries": sum(len(t) for t in E.values()), "unique_over_targets": len(E),
+                        "priority_unique_over_targets": len(pri), "priority_examples": pri[:25]}
     out["mechanical_execution"] = {"note": "filled from Pillar 1, P2-C and P2-E outputs"}
     return out
 

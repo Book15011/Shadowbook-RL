@@ -20,15 +20,15 @@
 | Item | Spec | Data | Code | Status |
 |---|---|---|---|---|
 | **P1** hftbacktest cross-check (impact off): book walk, queue, passive fills, latency 0 / 100 ms, fees; per-order IS, maker share, fill time, queue at fill; materiality rule | prereg §4, §11; F2 `pillar1` (order sets, seeds) | FIT-a | `p1_crosscheck.py` (new); hftbacktest is **not installed** (to add to `.venv`) | to write |
-| **P2-A** (primary): 1- / 5-min buckets; metrics §9 per bucket × model × target (R-raw, R-ctl); day bootstrap (2,000, F2 seed); Holm; MDB power condition; §11 rules; validity range; decomposition (§3) | prereg §5, §8–§11; Amendments 2 and 4; F2 `cuts`, `cells`, `pressure`, `conformal` | V1 | `p2_extract.py` (exists, one definition for F2 and A4); `p2_models.py` (exists); `p2_score.py` (new) | to write |
-| **P2-B** bursts: next snapshot, 1, 5, 60, 300 s; size / typical-touch and BTC buckets | as P2-A | V1 | as P2-A | to write |
-| **P2-C** refill: hit-side top-5 depth after bursts vs the 0.3-s depletion model, 0.1–5 s | prereg §5 | V1 | `p2c_refill.py` (new) | to write |
-| **P2-D** P2-A / P2-B by state tercile (E3 vs E2) | prereg §5, §8 | V1 | in `p2_score.py` | to write |
-| **P2-E** deep book: depth at 1–100 bp vs the env's linear extrapolation from 20 levels | prereg §5; F-22 | V1 (ob200) | `p2e_deepbook.py` (new) | to write |
+| **P2-A** (primary): 1- / 5-min buckets; metrics §9 per bucket × model × target (R-raw, R-ctl); day bootstrap (2,000, F2 seed); Holm; MDB power condition; §11 rules; validity range; decomposition (§3) | prereg §5, §8–§11; Amendments 2 and 4; F2 `cuts`, `cells`, `pressure`, `conformal` | V1 | `p2_extract.py` (exists, one definition for F2 and A4); `p2_models.py` (exists); `p2_score.py` | written; smoke passed; reviewed |
+| **P2-B** bursts: next snapshot, 1, 5, 60, 300 s; size / typical-touch and BTC buckets | as P2-A | V1 | as P2-A | written; smoke passed; reviewed |
+| **P2-C** refill: hit-side top-5 depth after bursts vs the 0.3-s depletion model, 0.1–5 s | prereg §5 | V1 | `p2ce.py` | written; smoke passed (A-13) |
+| **P2-D** P2-A / P2-B by state tercile (E3 vs E2) | prereg §5, §8 | V1 | in `p2_score.py` | written; smoke passed; reviewed |
+| **P2-E** deep book: depth at 1–100 bp vs the env's linear extrapolation from 20 levels | prereg §5; F-22 | V1 (ob200) | `p2ce.py` | written; synthetic tests only (A-14) |
 | **P4** published live evidence: Talos TWAP maker share by participation; Albers et al. fill rates and latency; Donier & Bonart exponent (P2-A); Zarinelli shape and decay; external 1% depth if citable | prereg §7; F1 (`f1_values.json`) | V1 (simulated TWAPs), P2 outputs | `p4_compare.py` (new; env runs for TWAP maker share) | to write |
 | **P3 part 2** (HL June–August, frozen table): decay (5.18, C4), cost intervals and probabilistic calibration (5.19), excess dispersion (5.20), liquidation responses (5.23), Almgren / participation models under V2 (5.24), variants V0 / V1 / V3 (5.8, 5.11), grouping-grid robustness (5.10), exclusion sensitivities (5.3), C5 TWAPs (5.32), estimands (ii) and (i)-institutional, normalised parameters vs Bybit (§6) | Amendment 5 | HL June–August; smoke on April–May | `p3_part2.py` (new); reuses `p3_holdout_table.py`, `p3_estimand.py`, `p3_amp_transfer.py` | to write |
-| **D1** conditional response curves: Bybit P2-B / P2-A in curve form with the D1 rule; HL trajectories D1-HL-T | 5.34 D1 | V1; HL June–August | `d1_curves.py` (new) | to write |
-| **D2** controlled intervention (strategies × impact models) + **D2-T** matched trace + **O2** counterfactual observations | 5.34 D2, D2-T; `docs/a4_addenda.md` O2 | V1 | `d2_intervention.py`, `d2t_trace.py` (new; diagnostic only, no change to the dynamics) | to write |
+| **D1** conditional response curves: Bybit P2-B / P2-A in curve form with the D1 rule; HL trajectories D1-HL-T | 5.34 D1 | V1; HL June–August | Bybit: in `p2_score.py`. HL: in `p3_part2.py` | Bybit written and reviewed; HL to write |
+| **D2** controlled intervention (strategies × impact models) + **D2-T** matched trace + **O2** counterfactual observations | 5.34 D2, D2-T; `docs/a4_addenda.md` O2 | V1 | `d2_intervention.py`, `d2t_trace.py` (diagnostic only, no change to the dynamics) | written; smoke passed on FIT-a; in review |
 | V-2024 (optional) | §12 | 2024 days | — | not planned |
 
 - **Suggested build order:**
@@ -123,13 +123,16 @@
     - **amplitude:** rules (i) and (iv) in the 'all' bucket, and the pooled DerSimonian–Laird mean;
     - **size scaling:** rule (ii), and rules (i) and (iv) in the size, participation and BTC families;
     - **state sensitivity:** rules (i) and (iv) in the volatility, depth and spread families and their size crosses;
-    - **persistence:** D1 weaknesses;
+    - **persistence:** D1 weaknesses of the P2-B path, and of the 1- vs 5-minute scale. D1's participation profile
+      D_p goes to size scaling, as in A-4;
     - **uncertainty calibration:** rule (iii);
     - **mechanical execution:** Pillar 1, P2-C and P2-E.
   - Counts are unique powered combinations, collapsed over targets, not entries.
   - A **priority** finding survives the broad Holm family, holds on both targets with the same sign, holds in
-    V1-random, and recurs (P2-B at two or more horizons, or P2-A at both 1 and 5 minutes). Economic significance is
-    already part of every rule.
+    V1-random, and recurs (P2-B at two or more horizons, or P2-A at both 1 and 5 minutes). Every condition must hold
+    on both targets. Economic significance is already part of every rule.
+  - D1 entries have no Holm family. They are priority if they are weaknesses with the same sign on both targets, in
+    V1-all and V1-random.
   - A5 candidates are chosen from priority findings with an identifiable mechanism, at most one or two.
 - **A-11. Coverage heterogeneity is descriptive** (`results/sim/a4_het_serial_check.json`; calibration only; rule
   fixed in the script before it ran).
@@ -150,6 +153,34 @@
   - "Agrees with R-raw or R-ctl" is empirical consistency, not causal validation.
   - The DerSimonian–Laird mean assumes normal bucket effects around one mean and holds the bootstrap variances
     fixed. It is read with the 'all' bucket, the bucket estimates and the size trend.
+- **A-13. P2-C, liquidity recovery** (`scripts/sim/p2ce.py`; prereg §5 names the metric, not its details).
+  - **Frozen comparison (descriptive):** Δ(h) = R_emp(h) − R_mod(h) at 0.1, 0.5, 1, 2 and 5 s.
+    - R_emp is the ratio of weighted sums of the hit side's top-5 depth to its pre-event level.
+    - R_mod walks the pre-event book for q and refills with the 0.3-s half-life. The book is otherwise static.
+    - q is the burst interval's |net flow|, as in P2-B. Horizons run from the pre-event snapshot, the env's own
+      timing.
+  - **Δ is not a clean test of refill.** On the FIT-b smoke days:
+    - 92% of events have another large burst within 5 s;
+    - the median event meets a book at 0.16 of its trailing 60-s mean depth, against 0.85 at random snapshots. So
+      part of any recovery is depth returning to its normal level.
+  - **Exploratory additions** (made after the first smoke run and its review; calibration days only):
+    - the isolated events (no other large burst within 5 s either way);
+    - a control of random snapshots, matched to the events on depth relative to its trailing 60-s mean (ten fixed
+      bins);
+    - buckets by consumed share f;
+    - a materiality flag, |Δ| ≥ 0.10 with Holm p < 0.05. The frozen text sets no threshold for P2-C, so the flag
+      nominates and does not decide.
+- **A-14. P2-E, depth beyond the visible 20 levels** (`scripts/sim/p2ce.py`).
+  - The env extrapolates at the visible density, V / D. Predicted depth within 1 and 2 bps is compared with ob200's,
+    per side. Amendment 1 limits the reach to 2 bps.
+  - Used rows: the band lies beyond the visible levels, the farthest stored level lies beyond the band, and the two
+    files' times agree to 100 ms.
+  - Excluding censored rows selects sparser books. The shares are reported.
+  - Exploratory: visible-depth terciles, and a materiality flag at |mean log ratio| ≥ log 1.25 with its 95% CI
+    excluding 0.
+  - **The smoke run is synthetic.** No ob200 / ob500 file exists for any calibration day. So P2-E has been tested on
+    an exact uniform book and on 14 synthetic days with known ratios, not on real data. Its file-reading path is
+    first exercised on V1, unless a calibration archive is downloaded first.
 - **5.33 C4 envelope** (user, 2026-12-11).
   - The expanded envelope [E2×0.33, E2×1.5] ∪ {E3} is now reported beside the original one.
   - Bucket means are linear in the amplitude, so E2×0.33's bucket mean is 0.33 × E2's. Neither `p2_models.py` nor

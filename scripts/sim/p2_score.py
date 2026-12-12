@@ -1,5 +1,5 @@
 """A4 Pillar 2 scoring (P2-A, P2-B, P2-D) and D1 for Bybit. Frozen spec: prereg §5, §8-§11, Amendments 2 and 4,
-5.34 D1; resolutions A-1..A-7 in docs/a4_inventory.md. Nothing is fitted here: every parameter, cut, pressure
+5.34 D1; resolutions A-1..A-12 in docs/a4_inventory.md. Nothing is fitted here: every parameter, cut, pressure
 coefficient and conformal quantile comes from results/sim/f2_frozen.json (md5 asserted); units come from the frozen
 p2_extract definition via a4_p2_extract.py.
 
@@ -51,9 +51,12 @@ Pooled (Amendment 2.4; A-9): (a) the 'all' bucket, tested like any bucket (power
   share, V1-random against F2's 84-day share ('V2' in F2, which has 84 days); a deviation if > 10 points above.
 Periods (Amendment 2.6; 'all' bucket): coverage, width, interval score per block, stratum and quarter; bias and
   skill per stratum and quarter (descriptive); coverage heterogeneity across blocks (A-9): permutation test (2,000
-  permutations of whole days across blocks, seed [20261209, 1]) of the weight-weighted between-block variance.
+  permutations of whole days across blocks, seed [20261209, 1]) of the weight-weighted between-block variance, with
+  and without the stress block. DESCRIPTIVE (A-11, HET_MODE): daily coverage is serially dependent, so the p-values
+  carry no significance claim (results/sim/a4_het_serial_check.json).
 Decomposition (§3): SQ-cal vs SQ-pub, AL-cal vs AL-pub, E2 vs AL-cal, E2 vs NE, E3 vs E2 (skill with CIs).
-Envelope: realised bucket mean inside [min(E2x0.5, E3), max(E2x1.5, E3)] (bucket means).
+Envelope: realised bucket mean inside [min(E2x0.5, E3), max(E2x1.5, E3)] (bucket means), and inside the expanded
+  envelope of 5.33 C4, [min(0.33 x E2, E3), max(E2x1.5, E3)]. Reading rules for the flags: reading_rules (A-12).
 D1 (A-4): P2-B lambda(h) = sum w x r(h) / sum w x^2 with x = E2's prediction (the same at every horizon); model paths
   scaled to lambda(300 s); D(h) = lambda(h) - scaled path; Dbar = mean over the four earlier horizons; per size bucket
   and pooled; P2-A lambda per participation bucket, D_p = lambda_p - lambda_all, D_scale = lambda_all(1m) -
@@ -873,12 +876,14 @@ def periods(f2, days, meta, recs, rng_h):
 
 REL_EDGES_B = [0.1, 0.3, 1.0, 3.0, 10.0]
 READING = {   # A-12 (user, 2026-12-11): how the flags may be worded in the report
-    "is_not_significantly_worse_than_ne": "no statistically demonstrated deterioration in interval score; this is "
+    "is_not_significantly_worse_than_ne_raw_ctl": "no statistically demonstrated deterioration in interval score; this is "
                                           "not demonstrated non-inferiority (no margin is tested)",
     "validity_range": "powered buckets with no demonstrated weakness; this is not positive evidence of accuracy",
     "agrees": "empirical consistency with the raw or pressure-controlled response; not causal validation",
-    "coverage_heterogeneity": "permutation test of exchangeable days; read per 'mode' (A-11)",
-    "dl_mu": "DerSimonian-Laird pooled bias across size buckets: assumes normal bucket effects around one mean, with "
+    "coverage_heterogeneity_blocks": "descriptive (A-11): the permutation test assumes exchangeable days, and daily "
+                                     "coverage is serially dependent; no significance claim",
+    "coverage_heterogeneity_blocks_without_stress_block": "as coverage_heterogeneity_blocks",
+    "pooled:DL_mu": "DerSimonian-Laird pooled bias across size buckets: assumes normal bucket effects around one mean, with "
              "bootstrap variances held fixed; read with the 'all' bucket, the bucket estimates and the size trend"}
 
 
@@ -889,6 +894,7 @@ def main():
     t0 = time.time()
     f2, days, meta, sv, sv_note, recs = load(set_name, workers, exdir)
     assert f2["cuts"]["p2b_rel_edges"] == REL_EDGES_B
+    assert HET_MODE == json.load(open("results/sim/a4_het_serial_check.json"))["HET_MODE"] == "descriptive"
     assert f2["seeds"]["bootstrap"] == SEED and f2["seeds"]["bootstrap_resamples"] == NB
     rng = np.random.default_rng(SEED)
     rng_h = np.random.default_rng([SEED, 1])
