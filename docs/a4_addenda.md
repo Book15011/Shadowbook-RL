@@ -49,6 +49,9 @@ Part B's val and test.
 - **Code:** the diagnostic is reviewed independently before it runs, like all new code.
 - **What the trace says:** what the simulator's observations do, not whether they are realistic.
 
+- **Status (2026-12-13):** ran on 2 FIT-a windows with D2-T. Results: `results/sim/a4_d2t_o2.json`, F-70. They were read before any
+  exemption threshold was set, so O3's blind threshold is no longer possible (`docs/a5_protocol.md` §5.1).
+
 ### O3. Part B requirement (the user's lean, recorded as a provisional requirement)
 
 - **Before final Part B training:**

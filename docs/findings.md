@@ -547,3 +547,20 @@ three times too strong for large bursts (net taker flow in 100 ms).**
 **F-69 · The rejection of E2's full amplitude also depends on the arrival price.**
 - With the book mid as arrival price λ is 0.45 [−0.12, 1.08] under (iii). The other two variants keep the upper end below 1.
 - *Source:* `results/sim/a4_p3_part2.json` (`M_arrival_variants`). *Status:* **confirmed**.
+
+**F-70 · Our own trading mainly changes the agent's return, volatility and flow features; book features only briefly (O2).**
+- Descriptive, 2 FIT-a windows, 2 probes of 20 BTC, E2 and E3 at full amplitude (`results/sim/a4_d2t_o2.json`). A step counts if
+  the feature would differ by more than 0.1 in its normalised units had it followed the impacted book and our trades.
+- Worst cases: 60-s volatility 91% of steps, 1-minute taker ratio 50%, 5-s return 19%, 5-s flow 8%, 1-s return 5%. Level sizes,
+  imbalance and microprice about 1%, with large spikes for about a second.
+- It says what the simulator's observations do, not whether they are realistic.
+- *Source:* `results/sim/a4_d2t_o2.json`. *Status:* **confirmed** for these two windows only.
+
+**F-71 · E3 raises passive fills above the no-impact level (D2, V1).**
+- Passive share at 5 minutes and 5 BTC, E0 / E2 × 0.33 / E2 / E3: TWAP 0.707 / 0.693 / 0.689 / 0.780; CONST3 0.946 / 0.943 /
+  0.942 / 0.980; R4 0.980 / 0.976 / 0.975 / 0.993.
+- A weaker impact does not explain it. In the code only E3's temporary part can move the book back onto our resting order.
+  The audit saw the same on FIT days (§6.4). The size of the effect has never been checked against data.
+- Hypothesis, not tested: this is why R4 and CONST3 swap places in E3 (`docs/a5_protocol.md`, M3).
+- *Source:* `results/sim/a4_d2.json` (`strategy_stats`, `passive_share`). *Status:* **confirmed** (the shares); the cause of the swap
+  is open.

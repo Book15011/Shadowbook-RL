@@ -10,7 +10,8 @@ Update them at the end of every task.
 
 ## Current phase and next step
 
-- **Phase:** A4 is done (2026-12-13); **A5 waits for the user's approval.** Read `docs/a4_results.md` first (tables:
+- **Phase:** A4 is done (2026-12-13). The user approved the post-A4 direction; **the A5 protocol
+  (`docs/a5_protocol.md`, draft) waits for approval, and nothing in it has run.** Background: `docs/a4_results.md` (tables:
   `docs/a4_tables.md`; raw results: `results/sim/a4_*.json*`, commit 30e14ba, run on 76a4d33).
   - **Outcome:** Pillar 1 agrees with hftbacktest in the primary comparison. Pillar 2's headline claim is not supported:
     E2 fits large 5-minute flows and over-predicts large bursts about threefold. Pillar 3's path during execution is a
@@ -42,6 +43,7 @@ Update them at the end of every task.
   `results/sim/a4_p3_part2.json`.
   The user accepted R1 (2026-12-11): E2 × 0.364 is the leading A5 candidate (a modelling choice). The limitations
   (master-day weighting, pre-start drift, aggregate under-prediction) stay in every conclusion.
+  O2 is in `results/sim/a4_d2t_o2.json` (F-70); the identity shuffle (5.22) has not run.
   `docs/a4_addenda.md`: observation consistency (D2-T addition; a provisional Part B requirement) and the
   cross-exchange diagnostics X1–X3 (documented, not run).
   `data/hl_btc_confirm/` stays sealed until A5.

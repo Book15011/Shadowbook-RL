@@ -13,6 +13,9 @@
 - **Two measures of "how much of E2".** "Realised / predicted" is a ratio of means. λ is the multiple of E2 that fits
   best; it gives large predictions more weight. They can differ for the same data.
 - 95% intervals in brackets. Costs and moves in basis points (bp).
+- **Corrected 2026-12-13:** λ's interval under the primary estimand is part 1's frozen [−0.22, 0.88]. The first version quoted
+  part 2's repetition of the bootstrap with another seed, [−0.24, 0.88]. E3's predicted retention after 5 minutes is 0.92, not 0.93 (the 30-minute value).
+  No conclusion changes.
 
 ## 1. Verdicts
 
@@ -20,7 +23,7 @@
 |---|---|---|
 | **Pillar 1** | Does the simulator fill orders like an independent engine (hftbacktest)? | **Yes, like for like.** No material difference in the primary comparison, which does not test latency. Three sensitivity settings do show one (§2) |
 | **Pillar 2** | Does E2 predict Bybit price responses better than the fitted benchmarks? | **Not supported**, at any horizon. E2 has the right size for large 5-minute flows and is about three times too strong for large single bursts |
-| **Pillar 3** | Does E2 predict Hyperliquid metaorder costs? | **E2's full amplitude is rejected under the primary estimand; not robust to window-invariant weighting** (0.31 of E2, [−0.24, 0.88]). The price path during execution is a demonstrated weakness of E2 and E3 |
+| **Pillar 3** | Does E2 predict Hyperliquid metaorder costs? | **E2's full amplitude is rejected under the primary estimand; not robust to window-invariant weighting** (0.31 of E2, [−0.22, 0.88]). The price path during execution is a demonstrated weakness of E2 and E3 |
 | **Pillar 4** | Is it consistent with published live evidence? | **Partly.** Impact is concave in size, as published. Most exponents and the decay ratio differ |
 | **D2** | Does the choice of impact model change which strategy looks best? | **Only for R4 against CONST3.** The other rankings hold in every environment |
 
@@ -34,7 +37,7 @@ measured:
 | Bybit, 1-minute flows, all | same | 0.65 / 0.68 |
 | Bybit, single bursts after 300 s, all | same | 0.83 / 0.53 |
 | Bybit, single bursts after 300 s, largest bucket | same | 0.35 / 0.37 |
-| Hyperliquid metaorder costs (primary estimand) | λ | 0.31 [−0.24, 0.88] |
+| Hyperliquid metaorder costs (primary estimand) | λ | 0.31 [−0.22, 0.88] |
 | Hyperliquid metaorder costs, grouped by fills instead of orders | λ, range over six cells | 0.53 to 0.57 |
 | Hyperliquid TWAPs (institutional) | amplitude of the cost | 0.22 [−0.19, 0.62] |
 | Hyperliquid price move when the metaorder completes | λ(1) | 1.03 [0.27, 1.79] |
@@ -168,7 +171,7 @@ Part 1 is in `docs/p3_holdout_results.md`. Part 2 reproduces it: λ = 0.310, rul
 | E3 against SQ-cal (P-1) | θ = +0.061 [−0.007, 0.129] | Non-inferior. Both models are near zero here, so this does not validate E3 |
 | E3 and E2 against NE (P-2, P-3) | θ = −0.11 and −0.17 | Not significant, and not robust to grouping |
 | Almgren and participation models (5.24) | θ between −0.07 and +0.11 | Not significant |
-| Slow decay (C4; all 60,653 metaorders, not estimand (iii)) | 0.99 of the move is left after 5 minutes, 1.06 after 30, net of later flow; E3 says 0.93 | **Does not fire.** Only differences above 0.44 and 0.76 were detectable |
+| Slow decay (C4; all 60,653 metaorders, not estimand (iii)) | 0.99 of the move is left after 5 minutes, 1.06 after 30, net of later flow; E3 says 0.92 and 0.93 | **Does not fire.** Only differences above 0.44 and 0.76 were detectable |
 | Cost intervals (5.19) | 80% coverage 0.812 [0.776, 0.847] | Calibrated overall, not in every condition (below) |
 | Extra dispersion with size or state (5.20; estimand (i)) | none significant | Stochastic-impact trigger not met |
 | TWAP orders (C5) | 0.22 [−0.19, 0.62] | **Does not fire** |

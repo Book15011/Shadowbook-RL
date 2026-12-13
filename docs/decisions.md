@@ -736,3 +736,24 @@ Jun–Aug is listed here:
 - **Not proposed for A5:** a new size exponent, a different refill after bursts, other invisible depth, the latency rule.
   Reasons are in `docs/a4_results.md` §7.2.
 - **No simulator change was made.**
+
+### 2026-12-13 — Post-A4 direction (user) and the A5 protocol draft
+
+- **The user approved the scientific direction**, in three tracks: A5-C (frozen amplitude confirmation), A5-D (structural
+  diagnostics) and simulator readiness for Part B. The detailed protocol is the next deliverable and needs its own approval.
+  No sealed data, simulator change or Part B training before that.
+- **The user invited disagreement.** Differences from the direction are listed in `docs/a5_protocol.md` §9.
+- **The attached independent review was not received.** The comparison with it is open.
+- **Protocol:** `docs/a5_protocol.md`, reviewed independently twice; the findings were verified and fixed before the
+  commit. The last corrections were not reviewed again. Nothing in it has run.
+- **Inventory:**
+  - O2 had run but was never reported or committed. It is now `results/sim/a4_d2t_o2.json` (F-70).
+  - The identity shuffle (5.22) has never run.
+  - The passive-fill realism check of the impact audit (§6.7), moved to Part A by `docs/archive_part_b.md`, was never done.
+- **Process breach, disclosed:** `docs/a4_addenda.md` O3 sets the exemption threshold for observation features before O2's numbers
+  are seen. They were read on 2026-12-13, before any threshold existed. Proposal: no exemptions.
+- **Sealed values, disclosed:** text searches over `docs/*.md` and `results/` in this session (by the main session and by the
+  reviewer) passed over the files with the Barone & Lillo and Tokyo shuffle values. No line of them was printed or read.
+- **Second correction to the A4 report:** E3's predicted retention after 5 minutes is 0.92, not 0.93 (0.93 is the 30-minute value).
+- **Correction to the A4 report:** λ's interval under (iii) is part 1's frozen [−0.22, 0.88]. The report had quoted part 2's
+  repetition with another seed, [−0.24, 0.88]. No conclusion changes.
