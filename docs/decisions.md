@@ -702,3 +702,37 @@ Jun–Aug is listed here:
   - None reads sealed data before A5's frozen confirmation tests are scored, and none can change k_R1.
 - **A4 approved** with its scope unchanged: the remaining Pillar 1–3 validation, D1 / D2 and the trace. A4's
   results decide between scalar recalibration, state dependence or another mechanism.
+
+### 2026-12-13 — A4 complete: results, and what goes to the user for A5
+
+- **Run:** all 19 stages once on commit `76a4d33`. Raw results committed unread (`30e14ba`). Report:
+  `docs/a4_results.md`; tables: `docs/a4_tables.md`. An independent reviewer checked the report; its findings were
+  verified against the result files and fixed before this commit.
+- **Outcome under the frozen rules:**
+  - Pillar 1: no material difference in the primary comparison (which does not test latency); three sensitivity
+    settings show one, each with a mechanism.
+  - Pillar 2: the headline claim for E2 is not supported at any horizon. Almost all its weaknesses in amplitude, size and
+    state are over-predictions, largest for large bursts.
+  - Pillar 3 part 2: slow decay, stochastic impact and the TWAP rule do not fire. The price path during execution is a
+    demonstrated weakness of E2 and E3 under estimand (iii). Full amplitude is rejected under the primary estimand; not
+    robust to window-invariant weighting.
+  - Pillar 4: the published shape (concave in size) holds; most published exponents and the decay ratio do not.
+  - D2: only R4 against CONST3 depends on the impact model. No Part B claim may rest on that ranking.
+- **A5 proposal (needs the user's approval; nothing sealed has been read):** one change, the frozen candidate
+  E2 × 0.364, through its frozen confirmation (5.37).
+- **Reading of the Bybit confirmation rule, proposed before V2 is opened:** literal §11 (ii), every powered P2-B bucket at
+  300 s, both targets, with A4's Holm and power steps.
+  - *Why it needs stating:* 5.37 cites §11 (ii) without naming the buckets. On V1, already seen, this reading flags E2 in
+    25 of 66 buckets on R-raw and 24 on R-ctl, and the candidate in none. The pooled slope alone would pass both.
+  - *Disclosed with it:* the candidate's two largest size buckets lack power, so a pass is partly a lack of evidence. The
+    test looks at slopes only. The candidate would still show a bias weakness on V1 (5 of 66 buckets on R-ctl, at least 12 on
+    R-raw; E2: 33 and 27), so its bias by size is reported beside the verdict.
+  - *Needed first:* the scoring code accepts only FIT-b and V1 and flags weaknesses only for E2, E3, E2 × 0.5 and E2 × 1.5.
+    The V2 days and the candidate are added, reviewed and frozen before V2 is opened.
+  - *The Hyperliquid test* has between about a 1 in 5 and a 1 in 2 chance of passing even if the candidate is right. A
+    failure keeps the expanded ensemble, as frozen.
+- **The demonstrated path weakness has no proposed fix.** 5.34 makes it an A5 candidate, but no documented model produces a late
+  move, and the pattern may come from how runs end. No new mechanism is proposed.
+- **Not proposed for A5:** a new size exponent, a different refill after bursts, other invisible depth, the latency rule.
+  Reasons are in `docs/a4_results.md` §7.2.
+- **No simulator change was made.**

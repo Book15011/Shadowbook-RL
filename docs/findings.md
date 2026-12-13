@@ -480,3 +480,70 @@ window-invariant weighting.**
   balancing gives 0.72 → 0.63.
 - The one-day masters' share of λ's weight is 0.54–0.66, as on April–May.
 - *Source:* `results/sim/p3_holdout.json` (`composition`). *Status:* **confirmed**.
+
+## A4 (2026-12-13; full reading in `docs/a4_results.md`)
+
+**F-59 · The simulator's fills agree with hftbacktest in the primary comparison.**
+- The largest difference in cost is −0.033 bp [−0.075, −0.007] (CONST3, 5 BTC, 0 ms); the threshold is 0.10 bp.
+- Material differences appear with the most pessimistic queue (our maker share is up to 2.1 points higher), with orders sent
+  with their true 100 ms delay (2.3 to 3.2 points lower), and for 20 BTC market orders priced beyond the visible book.
+- *Source:* `results/sim/a4_p1.json`. *Status:* **confirmed** (FIT-a, calibration data).
+
+**F-60 · E2 does not beat the fitted benchmarks on Bybit V1. It has the right size for large 5-minute flows and is about
+three times too strong for large bursts (net taker flow in 100 ms).**
+- Realised / predicted: 1.00 for the largest 5-minute flows, 0.65 for all 1-minute flows, 0.35 for the largest bursts after
+  300 s (R-raw).
+- Flows grow faster with size than the square root and bursts more slowly, so no single exponent fixes both.
+- *Source:* `results/sim/a4_p2_score.json.gz`, `a4_p2_weakness.json`. *Status:* **confirmed**.
+
+**F-61 · During a Hyperliquid metaorder the price moves late; E2 and E3 expect it early.**
+- At half the executed quantity the move is 0.05 of E2's final value (E2: 0.79); at completion 1.03 [0.27, 1.79].
+- Mean deviation −0.62 [−0.95, −0.30] under (iii): a demonstrated weakness. Estimand (i): inconclusive.
+- Runs end at a pause or a change of side, so the end point may follow the price. This is not shown to be impact.
+- *Source:* `results/sim/a4_p3_part2.json` (`J_trajectory_D1_HL_T`). *Status:* **confirmed** as a description; its cause is
+  open.
+
+**F-62 · No slow decay or extra dispersion was found on Hyperliquid; cost intervals are calibrated overall.**
+- Adjusted retention 0.99 [0.81, 1.17] at 5 minutes and 1.06 [0.74, 1.39] at 30 (all 60,653 metaorders). Only differences above 0.44 and 0.76 were
+  detectable.
+- E2's 80% intervals cover 0.812 [0.776, 0.847] under (iii), but 0.727 [0.667, 0.787] at low and 0.894 [0.849, 0.937] at high
+  participation.
+- *Source:* `results/sim/a4_p3_part2.json`. *Status:* **tentative** for decay (low power); **confirmed** for overall coverage.
+
+**F-63 · Hyperliquid's amplitude depends on how fills are grouped into metaorders.**
+- Grouped by orders, λ is 0.31 to 0.45; grouped by fills, 0.53 to 0.57 (estimand (iii)). All upper ends are below 1. The
+  fill-based intervals also exclude 0.364.
+- *Source:* `results/sim/a4_p3_part2.json` (`L_grid_and_exclusions`). *Status:* **confirmed**.
+
+**F-64 · The simulator's refill after a burst is wrong in both directions.**
+- Over all bursts the Bybit book refills above its earlier level (1.19 after 5 s; model 1.00).
+- After the largest bursts it stays thin (0.65 after 5 s; gap −0.35 [−0.41, −0.27]; −0.24 adjusted), while at 0.1 s the model is
+  too thin (0.29 against 0.61).
+- *Source:* `results/sim/a4_p2c.json`. *Status:* **tentative** (descriptive; events meet a book that is already thin).
+
+**F-65 · The simulator's depth beyond the visible book is too low when that book is thin and too high when it is thick.**
+- Real / modelled depth within 2 bp: 1.24 (bid) and 1.25 (ask) overall, about 3.5 in the thinnest third and 0.87 in the thickest.
+  Within 1 bp: 0.91 and 0.92 overall, about 1.5 and 0.80.
+- *Source:* `results/sim/a4_p2e.json`. *Status:* **confirmed**.
+
+**F-66 · Only one strategy ranking depends on the impact model: R4 against CONST3.**
+- R4 is cheaper in E0, E2, the pressure variants and E2 × 0.33, and dearer in E3. E2's amplitude (× 1 or × 0.33) changes no
+  ranking among the 24 comparisons.
+- *Source:* `results/sim/a4_d2.json`. *Status:* **confirmed** (self-injection: it does not say which model is right).
+
+**F-67 · The simulated TWAPs' maker share matches Talos's level only because of one simulator rule.**
+- 0.92 with the crossing rule and 0.75 without it, at 5–10% participation (Talos: 0.88). The fall with participation has the
+  published sign in both.
+- *Source:* `results/sim/a4_p4_twapstats.json`. *Status:* **confirmed**.
+
+**F-68 · On Hyperliquid, a reduced E2 predicts costs better than no impact in 9 of 12 groupings, but not in the primary one.**
+- The models are E2 times the April–May amplitude of each grouping. That amplitude is negative in three groupings, the primary
+  one included (−0.125; θ = −0.19 [−0.44, 0.07]), and 0.14 to 0.66 in the other nine (θ +0.17 to +0.41, all significant). In one
+  of the three (60 minutes, 10 orders) the reduced model is significantly worse than no impact (−0.13 [−0.27, −0.00]).
+- The groupings reuse the same fills, so they are not independent confirmations.
+- *Source:* `results/sim/a4_p3_part2.json` (`L_grid_and_exclusions`, `rule_5_10`). *Status:* **confirmed** as a sensitivity
+  result; the frozen primary result stands.
+
+**F-69 · The rejection of E2's full amplitude also depends on the arrival price.**
+- With the book mid as arrival price λ is 0.45 [−0.12, 1.08] under (iii). The other two variants keep the upper end below 1.
+- *Source:* `results/sim/a4_p3_part2.json` (`M_arrival_variants`). *Status:* **confirmed**.

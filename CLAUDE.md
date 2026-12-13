@@ -10,15 +10,22 @@ Update them at the end of every task.
 
 ## Current phase and next step
 
-- **Phase:** A1. `docs/sim_validation_prereg.md` is v0.2 + Amendments 1, 1b (downloads) and 2 (the user's
-  clarifications). The user approved F1 and F2 (2026-12-08). A3 (Hyperliquid feasibility) runs in parallel.
-  Partial history day 2025-08-21: used (user decision).
+- **Phase:** A4 is done (2026-12-13); **A5 waits for the user's approval.** Read `docs/a4_results.md` first (tables:
+  `docs/a4_tables.md`; raw results: `results/sim/a4_*.json*`, commit 30e14ba, run on 76a4d33).
+  - **Outcome:** Pillar 1 agrees with hftbacktest in the primary comparison. Pillar 2's headline claim is not supported:
+    E2 fits large 5-minute flows and over-predicts large bursts about threefold. Pillar 3's path during execution is a
+    demonstrated weakness; decay, dispersion and TWAP triggers did not fire. D2: only R4 against CONST3 depends on the
+    impact model, so no Part B claim may rest on it.
+  - **Proposed A5 change (one):** E2 x 0.364 through its frozen confirmation (prereg 5.37). Open V2 and `data/hl_btc_confirm/`
+    only after the user has approved the candidate and the reading of the Bybit test (`docs/a4_results.md` §7.3).
+- **History:** the prereg is v0.2 plus Amendments 1 to 6. The user approved F1 and F2 (2026-12-08). Partial history day
+  2025-08-21: used (user decision).
 - **Data:** `data/raw_simval_bybit/` (gitignored), 200 V1 / V2 days: ob200 top-20 + depth bands, trades,
   liquidations. Integrity: `results/sim/a1_integrity.json`. V2 is read only in A5.
 - **Done:** F1 v1.0 (`docs/sim_validation_literature.md`, `results/sim/f1_values.json`; prereg Amendment 3).
 - **Done:** F2 (`results/sim/f2_frozen.json`, md5 9358a015…; prereg Amendment 4). Code: `scripts/sim/p2_extract.py`,
-  `p2_models.py`, `f2_freeze.py` (reused at A4). Next: the A4 scoring scripts (inventory and resolutions A-1..A-6: `docs/a4_inventory.md`), the smoke run (S), the blind review
-  (R), then A4.
+  `p2_models.py`, `f2_freeze.py` (reused at A4).
+- **Done:** A4's scripts, smoke runs and blind reviews (inventory and resolutions A-1..A-19: `docs/a4_inventory.md`).
 - **A3:** go via the free Hugging Face mirror (no AWS), with the pilot done (`docs/a3_feasibility.md`, addendum).
   Pillar 3 window 2026-04..08 (Sep–Dec untouched). Apr–Aug BTC downloaded (153 days, 3.2 GB fills + 51 MB books;
   `results/sim/hl_integrity.json`). Pillar 3 amendment: **FROZEN 2026-12-11** as prereg Amendment 5 (tag
@@ -31,7 +38,8 @@ Update them at the end of every task.
   `p3_amp_transfer.json`, `p3_window_check.json`. **June–August part 1 done (2026-12-11):** λ = 0.31, CI
   [−0.22, 0.88], rule **R1** (scalar candidate E2 × 0.364 for A5), not robust to master-day weighting (CI to 1.01);
   `docs/p3_holdout_results.md`, `results/sim/p3_holdout.json`; code `scripts/sim/p3_holdout_table.py` (frozen
-  inputs in gitignored `data/hl_meta/p3_holdout_frozen_inputs.json`) and `p3_holdout.py`. Part 2 runs in A4.
+  inputs in gitignored `data/hl_meta/p3_holdout_frozen_inputs.json`) and `p3_holdout.py`. Part 2 is in
+  `results/sim/a4_p3_part2.json`.
   The user accepted R1 (2026-12-11): E2 × 0.364 is the leading A5 candidate (a modelling choice). The limitations
   (master-day weighting, pre-start drift, aggregate under-prediction) stay in every conclusion.
   `docs/a4_addenda.md`: observation consistency (D2-T addition; a provisional Part B requirement) and the
@@ -44,7 +52,6 @@ Update them at the end of every task.
   confirmation only; unread).
 - **E3 has a short-timescale transient only (14%, 60 s half-life) and no slow-decay component.** Pillar 3 tests
   decay at 5–30 min; long-run permanence is bracketed in the simulator ensemble, not validated.
-- No validation run may start before the user has approved A1.
 
 ## Hard rules
 
