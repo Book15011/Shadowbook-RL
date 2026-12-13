@@ -1,0 +1,3304 @@
+{
+ "set": "V1",
+ "days": 91,
+ "rules": "A4 Pillar 4 (prereg section 7), latency: minimum-size taker orders under a delay, against Albers et al. (2025).\nValues, matching and the reading rule were fixed in docs/f1_addendum_albers_2025.md (2026-12-12) before anything here was\ncomputed. Replay of recorded quotes: no impact, no simulator change, nothing fitted to the paper.\n\nProbes: at every 100-ms snapshot k whose interval (ts[k-1], ts[k]] holds more than 9,500 USD of taker volume (Bybit\n  linear, RPI trades not counted), one buy and one sell of 0.001 BTC decided on the book of k and matched on the book of\n  k + L. L = 0, 1, 2, 5 snapshots (0 / 100 / 200 / 500 ms); reference L = 1. The fill price is the best opposite quote at\n  arrival: the probe never exceeds the best level (`envcheck` shows that the env's delayed orders fill there). Probes with\n  a snapshot gap or a step outside 100 +- 50 ms before k + 20 are dropped and counted.\n  Sensitivity `accumulating_trigger` (added after the review; the trigger above was fixed before any result and stays the\n  reference): a probe at the first k at which 9,500 USD has traded since the last probe, as in the paper's Algorithm 1.\n  The book of k already contains the trades that triggered the probe; the paper's last snapshot can be older than them.\nslip (bp, negative = worse) = the paper's eq. 5; markout x (bp) = its eq. 7 at k + 11 (1.1 s; sensitivity 7 and 20).\nfail: the price seen at submission is gone on arrival, by 0.17 bp or more (primary); by any tick; or on quotes rounded\n  outwards to a 0.17-bp grid.\nFits as in the paper: bins of 0.184 bp (markout rounded to the nearest), bins with >= 10 probes, weights = counts;\n  c on bins <= 0, alpha + beta x on bins > 0; slippage linear in x over all bins.\nVolatility: SD of 500-ms log returns of the microprice in 10-minute windows from the day's start; correlation with the\n  window's failure rate, same and previous window, pooled over days.\nVerdicts at L = 1, x at 1.1 s, primary failure definition only: alpha - c > 0; beta > 0; slippage slope < 0;\n  same-window correlation > 0. consistent: the 95% CI on the paper's side of 0; inconsistent: on the other side; else\n  not demonstrated. Levels have no verdict.\n  All four checks also pass on a pure random walk (independent review, 2026-12-12), so \"consistent\" here is not evidence\n  for the simulator. What carries information is the size of the failure rate and the exploratory number below.\nExploratory: the same-side markout from ARRIVAL to 1.0 s later, for failed probes only (0 on a random walk). For filled\n  probes it adds nothing: probes come in buy / sell pairs, so the two sum to nearly zero by construction.\nCIs: 95% percentile day bootstrap, 2,000 resamples, seed 20261209 (p2_score's).\n",
+ "published": {
+  "source": "Albers, Cucuringu, Howison & Shestopaloff (2025), Quantitative Finance 25(6), 919-947, doi:10.1080/14697688.2025.2515933; published PDF supplied by the user on 2026-12-12; main text only",
+  "written": "2026-12-12, before any latency statistic of ours and before V1 was opened",
+  "market": "Bybit inverse BTC perpetual, 2023-04-14 19:43 to 2023-04-21 20:10 UTC, 3,138,814 market orders of 1 USD",
+  "tick_bp": [
+   0.164,
+   0.184
+  ],
+  "trigger_usd": 9500,
+  "snapshot_interval_ms": [
+   20,
+   200
+  ],
+  "one_way_message_ms_mean_sd": [
+   2,
+   1
+  ],
+  "markout_horizon_s": {
+   "median": 1.14,
+   "p25": 0.65,
+   "p75": 2.01,
+   "mean": 1.48
+  },
+  "markout_bin_bp": 0.184,
+  "min_orders_per_bin": 10,
+  "failure_rate_all": 0.01354,
+  "failure_model": {
+   "c": 0.00088,
+   "alpha": 0.0424,
+   "beta_per_bp": 0.02187,
+   "r2": 0.928
+  },
+  "slippage_model": {
+   "slope_bp_per_bp": -0.0486,
+   "intercept_bp": 0.0,
+   "r2": 0.659
+  },
+  "corr_failure_vol": {
+   "10min_same_window": 0.7913,
+   "10min_previous_window": 0.5458
+  },
+  "other_markets_not_compared": {
+   "Binance BTC inverse": {
+    "c": 0.00037,
+    "alpha": 0.1658,
+    "beta_per_bp": 0.07432,
+    "slip_slope": -0.1526
+   },
+   "Bybit ETH inverse": {
+    "c": 0.01407,
+    "alpha": 0.04691,
+    "beta_per_bp": 0.0179,
+    "slip_slope": -0.0337
+   }
+  },
+  "published_intervals": null,
+  "ours": {
+   "probe_btc": 0.001,
+   "failure_threshold_bp": 0.17,
+   "latency_ms": [
+    0,
+    100,
+    200,
+    500
+   ],
+   "reference_latency_ms": 100,
+   "markout_s": 1.1,
+   "markout_s_sensitivity": [
+    0.7,
+    2.0
+   ],
+   "checks_at_reference": [
+    "alpha - c > 0",
+    "beta > 0",
+    "slippage slope < 0",
+    "corr(failure, vol) > 0, 10 min, same window"
+   ]
+  },
+  "dropped": "simulated passive fill rates (prereg sec. 7): the paper has no passive orders"
+ },
+ "code_md5": {
+  "scripts/sim/p4_latency.py": "aa63440d20c0c9f4e7ca7605773837e4",
+  "scripts/sim/p2_extract.py": "80467b944ffa3ec137428bce74a1f330",
+  "scripts/sim/a4_p2_extract.py": "dd0667b60dfbbcf4e22ea002237e9daa",
+  "src/envs/lob_execution_env.py": "7054adc3957c35836cffddfd1ab4529c",
+  "results/sim/f1_addendum_albers_2025.json": "3f94fb5cf7dcc4e09f043bf2d23c57ea"
+ },
+ "probe_times": 5386955,
+ "dropped_gap": 14430,
+ "results": {
+  "0ms": {
+   "probes": 10745050,
+   "mean_slippage_bp": {
+    "est": 0.0,
+    "ci": [
+     0.0,
+     0.0
+    ]
+   },
+   "share_better": {
+    "est": 0.0,
+    "ci": [
+     0.0,
+     0.0
+    ]
+   },
+   "failure_rate_thr": {
+    "est": 0.0,
+    "ci": [
+     0.0,
+     0.0
+    ]
+   },
+   "failure_rate_any": {
+    "est": 0.0,
+    "ci": [
+     0.0,
+     0.0
+    ]
+   },
+   "failure_rate_grid": {
+    "est": 0.0,
+    "ci": [
+     0.0,
+     0.0
+    ]
+   },
+   "corr_failure_vol_10min_same": {
+    "est": null,
+    "ci": [
+     null,
+     null
+    ],
+    "note": "not estimable in every resample"
+   },
+   "corr_failure_vol_10min_prev": {
+    "est": null,
+    "ci": [
+     null,
+     null
+    ],
+    "note": "not estimable in every resample"
+   },
+   "markout_1.1s": {
+    "share_of_probes_in_used_bins": 0.999945,
+    "failure_model_thr": {
+     "c": {
+      "est": 0.0,
+      "ci": [
+       0.0,
+       0.0
+      ]
+     },
+     "alpha": {
+      "est": 0.0,
+      "ci": [
+       0.0,
+       0.0
+      ]
+     },
+     "beta_per_bp": {
+      "est": 0.0,
+      "ci": [
+       0.0,
+       0.0
+      ]
+     },
+     "alpha_minus_c": {
+      "est": 0.0,
+      "ci": [
+       0.0,
+       0.0
+      ]
+     },
+     "r2": null
+    },
+    "failure_model_any": {
+     "c": {
+      "est": 0.0,
+      "ci": [
+       0.0,
+       0.0
+      ]
+     },
+     "alpha": {
+      "est": 0.0,
+      "ci": [
+       0.0,
+       0.0
+      ]
+     },
+     "beta_per_bp": {
+      "est": 0.0,
+      "ci": [
+       0.0,
+       0.0
+      ]
+     },
+     "alpha_minus_c": {
+      "est": 0.0,
+      "ci": [
+       0.0,
+       0.0
+      ]
+     },
+     "r2": null
+    },
+    "failure_model_grid": {
+     "c": {
+      "est": 0.0,
+      "ci": [
+       0.0,
+       0.0
+      ]
+     },
+     "alpha": {
+      "est": 0.0,
+      "ci": [
+       0.0,
+       0.0
+      ]
+     },
+     "beta_per_bp": {
+      "est": 0.0,
+      "ci": [
+       0.0,
+       0.0
+      ]
+     },
+     "alpha_minus_c": {
+      "est": 0.0,
+      "ci": [
+       0.0,
+       0.0
+      ]
+     },
+     "r2": null
+    },
+    "slippage_model": {
+     "slope_bp_per_bp": {
+      "est": 0.0,
+      "ci": [
+       0.0,
+       0.0
+      ]
+     },
+     "intercept_bp": {
+      "est": 0.0,
+      "ci": [
+       0.0,
+       0.0
+      ]
+     },
+     "r2": null
+    }
+   },
+   "markout_0.7s": {
+    "share_of_probes_in_used_bins": 0.999954,
+    "failure_model_thr": {
+     "c": {
+      "est": 0.0,
+      "ci": [
+       0.0,
+       0.0
+      ]
+     },
+     "alpha": {
+      "est": 0.0,
+      "ci": [
+       0.0,
+       0.0
+      ]
+     },
+     "beta_per_bp": {
+      "est": 0.0,
+      "ci": [
+       0.0,
+       0.0
+      ]
+     },
+     "alpha_minus_c": {
+      "est": 0.0,
+      "ci": [
+       0.0,
+       0.0
+      ]
+     },
+     "r2": null
+    },
+    "failure_model_any": {
+     "c": {
+      "est": 0.0,
+      "ci": [
+       0.0,
+       0.0
+      ]
+     },
+     "alpha": {
+      "est": 0.0,
+      "ci": [
+       0.0,
+       0.0
+      ]
+     },
+     "beta_per_bp": {
+      "est": 0.0,
+      "ci": [
+       0.0,
+       0.0
+      ]
+     },
+     "alpha_minus_c": {
+      "est": 0.0,
+      "ci": [
+       0.0,
+       0.0
+      ]
+     },
+     "r2": null
+    },
+    "failure_model_grid": {
+     "c": {
+      "est": 0.0,
+      "ci": [
+       0.0,
+       0.0
+      ]
+     },
+     "alpha": {
+      "est": 0.0,
+      "ci": [
+       0.0,
+       0.0
+      ]
+     },
+     "beta_per_bp": {
+      "est": 0.0,
+      "ci": [
+       0.0,
+       0.0
+      ]
+     },
+     "alpha_minus_c": {
+      "est": 0.0,
+      "ci": [
+       0.0,
+       0.0
+      ]
+     },
+     "r2": null
+    },
+    "slippage_model": {
+     "slope_bp_per_bp": {
+      "est": 0.0,
+      "ci": [
+       0.0,
+       0.0
+      ]
+     },
+     "intercept_bp": {
+      "est": 0.0,
+      "ci": [
+       0.0,
+       0.0
+      ]
+     },
+     "r2": null
+    }
+   },
+   "markout_2s": {
+    "share_of_probes_in_used_bins": 0.99994,
+    "failure_model_thr": {
+     "c": {
+      "est": 0.0,
+      "ci": [
+       0.0,
+       0.0
+      ]
+     },
+     "alpha": {
+      "est": 0.0,
+      "ci": [
+       0.0,
+       0.0
+      ]
+     },
+     "beta_per_bp": {
+      "est": 0.0,
+      "ci": [
+       0.0,
+       0.0
+      ]
+     },
+     "alpha_minus_c": {
+      "est": 0.0,
+      "ci": [
+       0.0,
+       0.0
+      ]
+     },
+     "r2": null
+    },
+    "failure_model_any": {
+     "c": {
+      "est": 0.0,
+      "ci": [
+       0.0,
+       0.0
+      ]
+     },
+     "alpha": {
+      "est": 0.0,
+      "ci": [
+       0.0,
+       0.0
+      ]
+     },
+     "beta_per_bp": {
+      "est": 0.0,
+      "ci": [
+       0.0,
+       0.0
+      ]
+     },
+     "alpha_minus_c": {
+      "est": 0.0,
+      "ci": [
+       0.0,
+       0.0
+      ]
+     },
+     "r2": null
+    },
+    "failure_model_grid": {
+     "c": {
+      "est": 0.0,
+      "ci": [
+       0.0,
+       0.0
+      ]
+     },
+     "alpha": {
+      "est": 0.0,
+      "ci": [
+       0.0,
+       0.0
+      ]
+     },
+     "beta_per_bp": {
+      "est": 0.0,
+      "ci": [
+       0.0,
+       0.0
+      ]
+     },
+     "alpha_minus_c": {
+      "est": 0.0,
+      "ci": [
+       0.0,
+       0.0
+      ]
+     },
+     "r2": null
+    },
+    "slippage_model": {
+     "slope_bp_per_bp": {
+      "est": 0.0,
+      "ci": [
+       0.0,
+       0.0
+      ]
+     },
+     "intercept_bp": {
+      "est": 0.0,
+      "ci": [
+       0.0,
+       0.0
+      ]
+     },
+     "r2": null
+    }
+   },
+   "EXPLORATORY_failed_probes_markout_1s_from_arrival_bp": {
+    "est": null,
+    "ci": [
+     null,
+     null
+    ],
+    "note": "not estimable in every resample"
+   }
+  },
+  "100ms": {
+   "probes": 10745050,
+   "mean_slippage_bp": {
+    "est": 0.0019261,
+    "ci": [
+     0.0018105,
+     0.0020409
+    ]
+   },
+   "share_better": {
+    "est": 0.15582,
+    "ci": [
+     0.14711,
+     0.16532
+    ]
+   },
+   "failure_rate_thr": {
+    "est": 0.12052,
+    "ci": [
+     0.11284,
+     0.12879
+    ]
+   },
+   "failure_rate_any": {
+    "est": 0.15189,
+    "ci": [
+     0.14326,
+     0.16115
+    ]
+   },
+   "failure_rate_grid": {
+    "est": 0.13502,
+    "ci": [
+     0.12688,
+     0.14398
+    ]
+   },
+   "corr_failure_vol_10min_same": {
+    "est": 0.86572,
+    "ci": [
+     0.84224,
+     0.884
+    ]
+   },
+   "corr_failure_vol_10min_prev": {
+    "est": 0.76262,
+    "ci": [
+     0.73169,
+     0.78716
+    ]
+   },
+   "markout_1.1s": {
+    "share_of_probes_in_used_bins": 0.999945,
+    "failure_model_thr": {
+     "c": {
+      "est": 0.031262,
+      "ci": [
+       0.02632,
+       0.036798
+      ]
+     },
+     "alpha": {
+      "est": 0.26601,
+      "ci": [
+       0.2606,
+       0.27155
+      ]
+     },
+     "beta_per_bp": {
+      "est": 0.040192,
+      "ci": [
+       0.038263,
+       0.042438
+      ]
+     },
+     "alpha_minus_c": {
+      "est": 0.23474,
+      "ci": [
+       0.22587,
+       0.2436
+      ]
+     },
+     "r2": 0.8095
+    },
+    "failure_model_any": {
+     "c": {
+      "est": 0.047552,
+      "ci": [
+       0.041737,
+       0.054178
+      ]
+     },
+     "alpha": {
+      "est": 0.34094,
+      "ci": [
+       0.33448,
+       0.34824
+      ]
+     },
+     "beta_per_bp": {
+      "est": 0.032549,
+      "ci": [
+       0.030701,
+       0.03443
+      ]
+     },
+     "alpha_minus_c": {
+      "est": 0.29338,
+      "ci": [
+       0.2817,
+       0.30556
+      ]
+     },
+     "r2": 0.8547
+    },
+    "failure_model_grid": {
+     "c": {
+      "est": 0.037067,
+      "ci": [
+       0.031602,
+       0.043167
+      ]
+     },
+     "alpha": {
+      "est": 0.30697,
+      "ci": [
+       0.30081,
+       0.31373
+      ]
+     },
+     "beta_per_bp": {
+      "est": 0.034771,
+      "ci": [
+       0.03306,
+       0.036637
+      ]
+     },
+     "alpha_minus_c": {
+      "est": 0.2699,
+      "ci": [
+       0.25939,
+       0.28092
+      ]
+     },
+     "r2": 0.8856
+    },
+    "slippage_model": {
+     "slope_bp_per_bp": {
+      "est": -0.11827,
+      "ci": [
+       -0.1245,
+       -0.11317
+      ]
+     },
+     "intercept_bp": {
+      "est": 0.0017021,
+      "ci": [
+       0.001594,
+       0.0018107
+      ]
+     },
+     "r2": 0.934
+    }
+   },
+   "markout_0.7s": {
+    "share_of_probes_in_used_bins": 0.999954,
+    "failure_model_thr": {
+     "c": {
+      "est": 0.022196,
+      "ci": [
+       0.01833,
+       0.026466
+      ]
+     },
+     "alpha": {
+      "est": 0.32422,
+      "ci": [
+       0.31787,
+       0.33096
+      ]
+     },
+     "beta_per_bp": {
+      "est": 0.05191,
+      "ci": [
+       0.048922,
+       0.055362
+      ]
+     },
+     "alpha_minus_c": {
+      "est": 0.30202,
+      "ci": [
+       0.29261,
+       0.31134
+      ]
+     },
+     "r2": 0.7183
+    },
+    "failure_model_any": {
+     "c": {
+      "est": 0.037776,
+      "ci": [
+       0.033181,
+       0.042902
+      ]
+     },
+     "alpha": {
+      "est": 0.41476,
+      "ci": [
+       0.40641,
+       0.42394
+      ]
+     },
+     "beta_per_bp": {
+      "est": 0.037032,
+      "ci": [
+       0.034378,
+       0.039697
+      ]
+     },
+     "alpha_minus_c": {
+      "est": 0.37698,
+      "ci": [
+       0.36449,
+       0.39031
+      ]
+     },
+     "r2": 0.8185
+    },
+    "failure_model_grid": {
+     "c": {
+      "est": 0.027267,
+      "ci": [
+       0.022944,
+       0.032021
+      ]
+     },
+     "alpha": {
+      "est": 0.37573,
+      "ci": [
+       0.36793,
+       0.38413
+      ]
+     },
+     "beta_per_bp": {
+      "est": 0.041574,
+      "ci": [
+       0.039046,
+       0.044163
+      ]
+     },
+     "alpha_minus_c": {
+      "est": 0.34846,
+      "ci": [
+       0.3372,
+       0.36052
+      ]
+     },
+     "r2": 0.858
+    },
+    "slippage_model": {
+     "slope_bp_per_bp": {
+      "est": -0.18036,
+      "ci": [
+       -0.18902,
+       -0.17323
+      ]
+     },
+     "intercept_bp": {
+      "est": 0.0015785,
+      "ci": [
+       0.0014748,
+       0.0016814
+      ]
+     },
+     "r2": 0.9502
+    }
+   },
+   "markout_2s": {
+    "share_of_probes_in_used_bins": 0.99994,
+    "failure_model_thr": {
+     "c": {
+      "est": 0.044669,
+      "ci": [
+       0.038381,
+       0.051531
+      ]
+     },
+     "alpha": {
+      "est": 0.21056,
+      "ci": [
+       0.20602,
+       0.21501
+      ]
+     },
+     "beta_per_bp": {
+      "est": 0.028154,
+      "ci": [
+       0.026873,
+       0.029661
+      ]
+     },
+     "alpha_minus_c": {
+      "est": 0.1659,
+      "ci": [
+       0.15852,
+       0.17343
+      ]
+     },
+     "r2": 0.8622
+    },
+    "failure_model_any": {
+     "c": {
+      "est": 0.062655,
+      "ci": [
+       0.055343,
+       0.070854
+      ]
+     },
+     "alpha": {
+      "est": 0.26995,
+      "ci": [
+       0.26493,
+       0.275
+      ]
+     },
+     "beta_per_bp": {
+      "est": 0.025587,
+      "ci": [
+       0.024381,
+       0.026901
+      ]
+     },
+     "alpha_minus_c": {
+      "est": 0.2073,
+      "ci": [
+       0.19749,
+       0.21783
+      ]
+     },
+     "r2": 0.8739
+    },
+    "failure_model_grid": {
+     "c": {
+      "est": 0.051774,
+      "ci": [
+       0.044927,
+       0.05933
+      ]
+     },
+     "alpha": {
+      "est": 0.24141,
+      "ci": [
+       0.23665,
+       0.24625
+      ]
+     },
+     "beta_per_bp": {
+      "est": 0.026205,
+      "ci": [
+       0.025078,
+       0.027535
+      ]
+     },
+     "alpha_minus_c": {
+      "est": 0.18964,
+      "ci": [
+       0.1808,
+       0.19894
+      ]
+     },
+     "r2": 0.8909
+    },
+    "slippage_model": {
+     "slope_bp_per_bp": {
+      "est": -0.066236,
+      "ci": [
+       -0.070375,
+       -0.062797
+      ]
+     },
+     "intercept_bp": {
+      "est": 0.0018021,
+      "ci": [
+       0.0016891,
+       0.0019112
+      ]
+     },
+     "r2": 0.9054
+    }
+   },
+   "EXPLORATORY_failed_probes_markout_1s_from_arrival_bp": {
+    "est": 0.34358,
+    "ci": [
+     0.32311,
+     0.36402
+    ]
+   }
+  },
+  "200ms": {
+   "probes": 10745050,
+   "mean_slippage_bp": {
+    "est": 0.0019817,
+    "ci": [
+     0.0018635,
+     0.0020991
+    ]
+   },
+   "share_better": {
+    "est": 0.19803,
+    "ci": [
+     0.18663,
+     0.21008
+    ]
+   },
+   "failure_rate_thr": {
+    "est": 0.16239,
+    "ci": [
+     0.15179,
+     0.17348
+    ]
+   },
+   "failure_rate_any": {
+    "est": 0.19461,
+    "ci": [
+     0.18323,
+     0.2066
+    ]
+   },
+   "failure_rate_grid": {
+    "est": 0.17711,
+    "ci": [
+     0.16615,
+     0.18859
+    ]
+   },
+   "corr_failure_vol_10min_same": {
+    "est": 0.90464,
+    "ci": [
+     0.89095,
+     0.9158
+    ]
+   },
+   "corr_failure_vol_10min_prev": {
+    "est": 0.80552,
+    "ci": [
+     0.7808,
+     0.82503
+    ]
+   },
+   "markout_1.1s": {
+    "share_of_probes_in_used_bins": 0.999945,
+    "failure_model_thr": {
+     "c": {
+      "est": 0.03954,
+      "ci": [
+       0.033322,
+       0.046481
+      ]
+     },
+     "alpha": {
+      "est": 0.3648,
+      "ci": [
+       0.35878,
+       0.37052
+      ]
+     },
+     "beta_per_bp": {
+      "est": 0.053677,
+      "ci": [
+       0.050094,
+       0.057784
+      ]
+     },
+     "alpha_minus_c": {
+      "est": 0.32526,
+      "ci": [
+       0.31614,
+       0.33452
+      ]
+     },
+     "r2": 0.7587
+    },
+    "failure_model_any": {
+     "c": {
+      "est": 0.058065,
+      "ci": [
+       0.051077,
+       0.065861
+      ]
+     },
+     "alpha": {
+      "est": 0.44261,
+      "ci": [
+       0.43627,
+       0.44931
+      ]
+     },
+     "beta_per_bp": {
+      "est": 0.042177,
+      "ci": [
+       0.039574,
+       0.045009
+      ]
+     },
+     "alpha_minus_c": {
+      "est": 0.38455,
+      "ci": [
+       0.37289,
+       0.39668
+      ]
+     },
+     "r2": 0.8338
+    },
+    "failure_model_grid": {
+     "c": {
+      "est": 0.045845,
+      "ci": [
+       0.039183,
+       0.053274
+      ]
+     },
+     "alpha": {
+      "est": 0.4084,
+      "ci": [
+       0.40235,
+       0.41463
+      ]
+     },
+     "beta_per_bp": {
+      "est": 0.045935,
+      "ci": [
+       0.043078,
+       0.049057
+      ]
+     },
+     "alpha_minus_c": {
+      "est": 0.36256,
+      "ci": [
+       0.35158,
+       0.374
+      ]
+     },
+     "r2": 0.8488
+    },
+    "slippage_model": {
+     "slope_bp_per_bp": {
+      "est": -0.21385,
+      "ci": [
+       -0.22127,
+       -0.20772
+      ]
+     },
+     "intercept_bp": {
+      "est": 0.0015734,
+      "ci": [
+       0.0014733,
+       0.0016728
+      ]
+     },
+     "r2": 0.971
+    }
+   },
+   "markout_0.7s": {
+    "share_of_probes_in_used_bins": 0.999954,
+    "failure_model_thr": {
+     "c": {
+      "est": 0.02632,
+      "ci": [
+       0.021802,
+       0.031322
+      ]
+     },
+     "alpha": {
+      "est": 0.44874,
+      "ci": [
+       0.4421,
+       0.45513
+      ]
+     },
+     "beta_per_bp": {
+      "est": 0.067938,
+      "ci": [
+       0.06305,
+       0.07381
+      ]
+     },
+     "alpha_minus_c": {
+      "est": 0.42242,
+      "ci": [
+       0.41358,
+       0.4313
+      ]
+     },
+     "r2": 0.6541
+    },
+    "failure_model_any": {
+     "c": {
+      "est": 0.044588,
+      "ci": [
+       0.03948,
+       0.050312
+      ]
+     },
+     "alpha": {
+      "est": 0.54219,
+      "ci": [
+       0.53478,
+       0.55022
+      ]
+     },
+     "beta_per_bp": {
+      "est": 0.04699,
+      "ci": [
+       0.043802,
+       0.050483
+      ]
+     },
+     "alpha_minus_c": {
+      "est": 0.4976,
+      "ci": [
+       0.48584,
+       0.51008
+      ]
+     },
+     "r2": 0.8087
+    },
+    "failure_model_grid": {
+     "c": {
+      "est": 0.031941,
+      "ci": [
+       0.026996,
+       0.03739
+      ]
+     },
+     "alpha": {
+      "est": 0.50408,
+      "ci": [
+       0.49708,
+       0.51153
+      ]
+     },
+     "beta_per_bp": {
+      "est": 0.05365,
+      "ci": [
+       0.050015,
+       0.057562
+      ]
+     },
+     "alpha_minus_c": {
+      "est": 0.47214,
+      "ci": [
+       0.46124,
+       0.48352
+      ]
+     },
+     "r2": 0.817
+    },
+    "slippage_model": {
+     "slope_bp_per_bp": {
+      "est": -0.32803,
+      "ci": [
+       -0.33764,
+       -0.31997
+      ]
+     },
+     "intercept_bp": {
+      "est": 0.001347,
+      "ci": [
+       0.0012591,
+       0.0014349
+      ]
+     },
+     "r2": 0.9821
+    }
+   },
+   "markout_2s": {
+    "share_of_probes_in_used_bins": 0.99994,
+    "failure_model_thr": {
+     "c": {
+      "est": 0.05859,
+      "ci": [
+       0.05048,
+       0.067503
+      ]
+     },
+     "alpha": {
+      "est": 0.28573,
+      "ci": [
+       0.27955,
+       0.29149
+      ]
+     },
+     "beta_per_bp": {
+      "est": 0.038459,
+      "ci": [
+       0.035953,
+       0.041444
+      ]
+     },
+     "alpha_minus_c": {
+      "est": 0.22714,
+      "ci": [
+       0.21904,
+       0.23556
+      ]
+     },
+     "r2": 0.8218
+    },
+    "failure_model_any": {
+     "c": {
+      "est": 0.078376,
+      "ci": [
+       0.06926,
+       0.088501
+      ]
+     },
+     "alpha": {
+      "est": 0.3476,
+      "ci": [
+       0.34159,
+       0.35339
+      ]
+     },
+     "beta_per_bp": {
+      "est": 0.03385,
+      "ci": [
+       0.031693,
+       0.036248
+      ]
+     },
+     "alpha_minus_c": {
+      "est": 0.26922,
+      "ci": [
+       0.25874,
+       0.28029
+      ]
+     },
+     "r2": 0.8454
+    },
+    "failure_model_grid": {
+     "c": {
+      "est": 0.066144,
+      "ci": [
+       0.057472,
+       0.075754
+      ]
+     },
+     "alpha": {
+      "est": 0.3182,
+      "ci": [
+       0.31209,
+       0.32398
+      ]
+     },
+     "beta_per_bp": {
+      "est": 0.035381,
+      "ci": [
+       0.0331,
+       0.037923
+      ]
+     },
+     "alpha_minus_c": {
+      "est": 0.25206,
+      "ci": [
+       0.24265,
+       0.26218
+      ]
+     },
+     "r2": 0.8558
+    },
+    "slippage_model": {
+     "slope_bp_per_bp": {
+      "est": -0.11982,
+      "ci": [
+       -0.12513,
+       -0.11536
+      ]
+     },
+     "intercept_bp": {
+      "est": 0.0017597,
+      "ci": [
+       0.0016513,
+       0.0018666
+      ]
+     },
+     "r2": 0.9506
+    }
+   },
+   "EXPLORATORY_failed_probes_markout_1s_from_arrival_bp": {
+    "est": 0.25955,
+    "ci": [
+     0.24186,
+     0.27787
+    ]
+   }
+  },
+  "500ms": {
+   "probes": 10745050,
+   "mean_slippage_bp": {
+    "est": 0.0020017,
+    "ci": [
+     0.001878,
+     0.00212
+    ]
+   },
+   "share_better": {
+    "est": 0.26711,
+    "ci": [
+     0.25283,
+     0.28193
+    ]
+   },
+   "failure_rate_thr": {
+    "est": 0.23105,
+    "ci": [
+     0.21689,
+     0.24564
+    ]
+   },
+   "failure_rate_any": {
+    "est": 0.26447,
+    "ci": [
+     0.25011,
+     0.27924
+    ]
+   },
+   "failure_rate_grid": {
+    "est": 0.24614,
+    "ci": [
+     0.23186,
+     0.26103
+    ]
+   },
+   "corr_failure_vol_10min_same": {
+    "est": 0.91346,
+    "ci": [
+     0.90169,
+     0.92439
+    ]
+   },
+   "corr_failure_vol_10min_prev": {
+    "est": 0.82761,
+    "ci": [
+     0.8082,
+     0.84303
+    ]
+   },
+   "markout_1.1s": {
+    "share_of_probes_in_used_bins": 0.999945,
+    "failure_model_thr": {
+     "c": {
+      "est": 0.039921,
+      "ci": [
+       0.033857,
+       0.046621
+      ]
+     },
+     "alpha": {
+      "est": 0.57146,
+      "ci": [
+       0.56375,
+       0.57838
+      ]
+     },
+     "beta_per_bp": {
+      "est": 0.064168,
+      "ci": [
+       0.058139,
+       0.071394
+      ]
+     },
+     "alpha_minus_c": {
+      "est": 0.53154,
+      "ci": [
+       0.52324,
+       0.54011
+      ]
+     },
+     "r2": 0.5941
+    },
+    "failure_model_any": {
+     "c": {
+      "est": 0.062259,
+      "ci": [
+       0.0557,
+       0.069455
+      ]
+     },
+     "alpha": {
+      "est": 0.65397,
+      "ci": [
+       0.6482,
+       0.65998
+      ]
+     },
+     "beta_per_bp": {
+      "est": 0.045578,
+      "ci": [
+       0.041651,
+       0.050041
+      ]
+     },
+     "alpha_minus_c": {
+      "est": 0.59171,
+      "ci": [
+       0.58135,
+       0.60216
+      ]
+     },
+     "r2": 0.7591
+    },
+    "failure_model_grid": {
+     "c": {
+      "est": 0.046749,
+      "ci": [
+       0.040409,
+       0.05384
+      ]
+     },
+     "alpha": {
+      "est": 0.62119,
+      "ci": [
+       0.61484,
+       0.62743
+      ]
+     },
+     "beta_per_bp": {
+      "est": 0.051782,
+      "ci": [
+       0.047223,
+       0.05703
+      ]
+     },
+     "alpha_minus_c": {
+      "est": 0.57444,
+      "ci": [
+       0.56471,
+       0.58438
+      ]
+     },
+     "r2": 0.7467
+    },
+    "slippage_model": {
+     "slope_bp_per_bp": {
+      "est": -0.48722,
+      "ci": [
+       -0.49352,
+       -0.48212
+      ]
+     },
+     "intercept_bp": {
+      "est": 0.0010736,
+      "ci": [
+       0.00099853,
+       0.0011469
+      ]
+     },
+     "r2": 0.9949
+    }
+   },
+   "markout_0.7s": {
+    "share_of_probes_in_used_bins": 0.999954,
+    "failure_model_thr": {
+     "c": {
+      "est": 0.015907,
+      "ci": [
+       0.01323,
+       0.018876
+      ]
+     },
+     "alpha": {
+      "est": 0.72868,
+      "ci": [
+       0.72186,
+       0.73486
+      ]
+     },
+     "beta_per_bp": {
+      "est": 0.068121,
+      "ci": [
+       0.061263,
+       0.076655
+      ]
+     },
+     "alpha_minus_c": {
+      "est": 0.71278,
+      "ci": [
+       0.7068,
+       0.71846
+      ]
+     },
+     "r2": 0.3721
+    },
+    "failure_model_any": {
+     "c": {
+      "est": 0.039485,
+      "ci": [
+       0.036268,
+       0.042944
+      ]
+     },
+     "alpha": {
+      "est": 0.82535,
+      "ci": [
+       0.8213,
+       0.82944
+      ]
+     },
+     "beta_per_bp": {
+      "est": 0.035732,
+      "ci": [
+       0.03266,
+       0.039129
+      ]
+     },
+     "alpha_minus_c": {
+      "est": 0.78587,
+      "ci": [
+       0.77933,
+       0.79224
+      ]
+     },
+     "r2": 0.6884
+    },
+    "failure_model_grid": {
+     "c": {
+      "est": 0.022144,
+      "ci": [
+       0.019198,
+       0.025376
+      ]
+     },
+     "alpha": {
+      "est": 0.79348,
+      "ci": [
+       0.78926,
+       0.79782
+      ]
+     },
+     "beta_per_bp": {
+      "est": 0.045265,
+      "ci": [
+       0.041215,
+       0.049882
+      ]
+     },
+     "alpha_minus_c": {
+      "est": 0.77134,
+      "ci": [
+       0.76548,
+       0.77705
+      ]
+     },
+     "r2": 0.6105
+    },
+    "slippage_model": {
+     "slope_bp_per_bp": {
+      "est": -0.74922,
+      "ci": [
+       -0.75323,
+       -0.74583
+      ]
+     },
+     "intercept_bp": {
+      "est": 0.00054772,
+      "ci": [
+       0.00050448,
+       0.0005903
+      ]
+     },
+     "r2": 0.9992
+    }
+   },
+   "markout_2s": {
+    "share_of_probes_in_used_bins": 0.99994,
+    "failure_model_thr": {
+     "c": {
+      "est": 0.071718,
+      "ci": [
+       0.062194,
+       0.081963
+      ]
+     },
+     "alpha": {
+      "est": 0.43439,
+      "ci": [
+       0.42519,
+       0.44273
+      ]
+     },
+     "beta_per_bp": {
+      "est": 0.050367,
+      "ci": [
+       0.045539,
+       0.056316
+      ]
+     },
+     "alpha_minus_c": {
+      "est": 0.36268,
+      "ci": [
+       0.35363,
+       0.37188
+      ]
+     },
+     "r2": 0.7273
+    },
+    "failure_model_any": {
+     "c": {
+      "est": 0.09423,
+      "ci": [
+       0.084078,
+       0.10511
+      ]
+     },
+     "alpha": {
+      "est": 0.50094,
+      "ci": [
+       0.49329,
+       0.50806
+      ]
+     },
+     "beta_per_bp": {
+      "est": 0.041894,
+      "ci": [
+       0.037949,
+       0.046466
+      ]
+     },
+     "alpha_minus_c": {
+      "est": 0.40671,
+      "ci": [
+       0.39552,
+       0.41801
+      ]
+     },
+     "r2": 0.7804
+    },
+    "failure_model_grid": {
+     "c": {
+      "est": 0.079756,
+      "ci": [
+       0.069704,
+       0.090458
+      ]
+     },
+     "alpha": {
+      "est": 0.47064,
+      "ci": [
+       0.46244,
+       0.4782
+      ]
+     },
+     "beta_per_bp": {
+      "est": 0.045037,
+      "ci": [
+       0.040897,
+       0.049938
+      ]
+     },
+     "alpha_minus_c": {
+      "est": 0.39089,
+      "ci": [
+       0.38043,
+       0.40141
+      ]
+     },
+     "r2": 0.7818
+    },
+    "slippage_model": {
+     "slope_bp_per_bp": {
+      "est": -0.27372,
+      "ci": [
+       -0.27943,
+       -0.26878
+      ]
+     },
+     "intercept_bp": {
+      "est": 0.0014942,
+      "ci": [
+       0.0013992,
+       0.0015878
+      ]
+     },
+     "r2": 0.9864
+    }
+   },
+   "EXPLORATORY_failed_probes_markout_1s_from_arrival_bp": {
+    "est": 0.16671,
+    "ci": [
+     0.15145,
+     0.1818
+    ]
+   }
+  },
+  "verdicts_at_100ms": {
+   "failure_jumps_at_markout_0": "consistent",
+   "failure_rises_with_markout": "consistent",
+   "slippage_worsens_with_markout": "consistent",
+   "failure_rises_with_volatility": "consistent"
+  }
+ },
+ "accumulating_trigger": {
+  "probe_times": 6586723,
+  "dropped_gap": 21877,
+  "results": {
+   "0ms": {
+    "probes": 13129692,
+    "mean_slippage_bp": {
+     "est": 0.0,
+     "ci": [
+      0.0,
+      0.0
+     ]
+    },
+    "share_better": {
+     "est": 0.0,
+     "ci": [
+      0.0,
+      0.0
+     ]
+    },
+    "failure_rate_thr": {
+     "est": 0.0,
+     "ci": [
+      0.0,
+      0.0
+     ]
+    },
+    "failure_rate_any": {
+     "est": 0.0,
+     "ci": [
+      0.0,
+      0.0
+     ]
+    },
+    "failure_rate_grid": {
+     "est": 0.0,
+     "ci": [
+      0.0,
+      0.0
+     ]
+    },
+    "corr_failure_vol_10min_same": {
+     "est": null,
+     "ci": [
+      null,
+      null
+     ],
+     "note": "not estimable in every resample"
+    },
+    "corr_failure_vol_10min_prev": {
+     "est": null,
+     "ci": [
+      null,
+      null
+     ],
+     "note": "not estimable in every resample"
+    },
+    "markout_1.1s": {
+     "share_of_probes_in_used_bins": 0.999955,
+     "failure_model_thr": {
+      "c": {
+       "est": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ]
+      },
+      "alpha": {
+       "est": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ]
+      },
+      "beta_per_bp": {
+       "est": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ]
+      },
+      "alpha_minus_c": {
+       "est": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ]
+      },
+      "r2": null
+     },
+     "failure_model_any": {
+      "c": {
+       "est": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ]
+      },
+      "alpha": {
+       "est": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ]
+      },
+      "beta_per_bp": {
+       "est": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ]
+      },
+      "alpha_minus_c": {
+       "est": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ]
+      },
+      "r2": null
+     },
+     "failure_model_grid": {
+      "c": {
+       "est": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ]
+      },
+      "alpha": {
+       "est": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ]
+      },
+      "beta_per_bp": {
+       "est": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ]
+      },
+      "alpha_minus_c": {
+       "est": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ]
+      },
+      "r2": null
+     },
+     "slippage_model": {
+      "slope_bp_per_bp": {
+       "est": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ]
+      },
+      "intercept_bp": {
+       "est": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ]
+      },
+      "r2": null
+     }
+    },
+    "markout_0.7s": {
+     "share_of_probes_in_used_bins": 0.999962,
+     "failure_model_thr": {
+      "c": {
+       "est": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ]
+      },
+      "alpha": {
+       "est": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ]
+      },
+      "beta_per_bp": {
+       "est": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ]
+      },
+      "alpha_minus_c": {
+       "est": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ]
+      },
+      "r2": null
+     },
+     "failure_model_any": {
+      "c": {
+       "est": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ]
+      },
+      "alpha": {
+       "est": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ]
+      },
+      "beta_per_bp": {
+       "est": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ]
+      },
+      "alpha_minus_c": {
+       "est": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ]
+      },
+      "r2": null
+     },
+     "failure_model_grid": {
+      "c": {
+       "est": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ]
+      },
+      "alpha": {
+       "est": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ]
+      },
+      "beta_per_bp": {
+       "est": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ]
+      },
+      "alpha_minus_c": {
+       "est": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ]
+      },
+      "r2": null
+     },
+     "slippage_model": {
+      "slope_bp_per_bp": {
+       "est": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ]
+      },
+      "intercept_bp": {
+       "est": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ]
+      },
+      "r2": null
+     }
+    },
+    "markout_2s": {
+     "share_of_probes_in_used_bins": 0.999951,
+     "failure_model_thr": {
+      "c": {
+       "est": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ]
+      },
+      "alpha": {
+       "est": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ]
+      },
+      "beta_per_bp": {
+       "est": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ]
+      },
+      "alpha_minus_c": {
+       "est": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ]
+      },
+      "r2": null
+     },
+     "failure_model_any": {
+      "c": {
+       "est": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ]
+      },
+      "alpha": {
+       "est": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ]
+      },
+      "beta_per_bp": {
+       "est": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ]
+      },
+      "alpha_minus_c": {
+       "est": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ]
+      },
+      "r2": null
+     },
+     "failure_model_grid": {
+      "c": {
+       "est": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ]
+      },
+      "alpha": {
+       "est": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ]
+      },
+      "beta_per_bp": {
+       "est": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ]
+      },
+      "alpha_minus_c": {
+       "est": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ]
+      },
+      "r2": null
+     },
+     "slippage_model": {
+      "slope_bp_per_bp": {
+       "est": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ]
+      },
+      "intercept_bp": {
+       "est": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ]
+      },
+      "r2": null
+     }
+    },
+    "EXPLORATORY_failed_probes_markout_1s_from_arrival_bp": {
+     "est": null,
+     "ci": [
+      null,
+      null
+     ],
+     "note": "not estimable in every resample"
+    }
+   },
+   "100ms": {
+    "probes": 13129692,
+    "mean_slippage_bp": {
+     "est": 0.0015541,
+     "ci": [
+      0.0014608,
+      0.0016448
+     ]
+    },
+    "share_better": {
+     "est": 0.14256,
+     "ci": [
+      0.13415,
+      0.15176
+     ]
+    },
+    "failure_rate_thr": {
+     "est": 0.1103,
+     "ci": [
+      0.1028,
+      0.11838
+     ]
+    },
+    "failure_rate_any": {
+     "est": 0.13928,
+     "ci": [
+      0.13093,
+      0.1484
+     ]
+    },
+    "failure_rate_grid": {
+     "est": 0.12373,
+     "ci": [
+      0.11579,
+      0.13238
+     ]
+    },
+    "corr_failure_vol_10min_same": {
+     "est": 0.89398,
+     "ci": [
+      0.87575,
+      0.90795
+     ]
+    },
+    "corr_failure_vol_10min_prev": {
+     "est": 0.78759,
+     "ci": [
+      0.759,
+      0.80966
+     ]
+    },
+    "markout_1.1s": {
+     "share_of_probes_in_used_bins": 0.999955,
+     "failure_model_thr": {
+      "c": {
+       "est": 0.027881,
+       "ci": [
+        0.023347,
+        0.032987
+       ]
+      },
+      "alpha": {
+       "est": 0.25044,
+       "ci": [
+        0.24566,
+        0.2553
+       ]
+      },
+      "beta_per_bp": {
+       "est": 0.041251,
+       "ci": [
+        0.039469,
+        0.043298
+       ]
+      },
+      "alpha_minus_c": {
+       "est": 0.22256,
+       "ci": [
+        0.21454,
+        0.23057
+       ]
+      },
+      "r2": 0.8236
+     },
+     "failure_model_any": {
+      "c": {
+       "est": 0.04257,
+       "ci": [
+        0.037204,
+        0.048698
+       ]
+      },
+      "alpha": {
+       "est": 0.32246,
+       "ci": [
+        0.31641,
+        0.32922
+       ]
+      },
+      "beta_per_bp": {
+       "est": 0.033887,
+       "ci": [
+        0.032035,
+        0.035745
+       ]
+      },
+      "alpha_minus_c": {
+       "est": 0.27989,
+       "ci": [
+        0.26934,
+        0.29104
+       ]
+      },
+      "r2": 0.8548
+     },
+     "failure_model_grid": {
+      "c": {
+       "est": 0.033122,
+       "ci": [
+        0.028053,
+        0.038765
+       ]
+      },
+      "alpha": {
+       "est": 0.2899,
+       "ci": [
+        0.28416,
+        0.29606
+       ]
+      },
+      "beta_per_bp": {
+       "est": 0.035983,
+       "ci": [
+        0.034272,
+        0.037743
+       ]
+      },
+      "alpha_minus_c": {
+       "est": 0.25677,
+       "ci": [
+        0.24731,
+        0.26683
+       ]
+      },
+      "r2": 0.887
+     },
+     "slippage_model": {
+      "slope_bp_per_bp": {
+       "est": -0.11526,
+       "ci": [
+        -0.1208,
+        -0.11075
+       ]
+      },
+      "intercept_bp": {
+       "est": 0.0013779,
+       "ci": [
+        0.0012922,
+        0.0014629
+       ]
+      },
+      "r2": 0.9395
+     }
+    },
+    "markout_0.7s": {
+     "share_of_probes_in_used_bins": 0.999962,
+     "failure_model_thr": {
+      "c": {
+       "est": 0.019677,
+       "ci": [
+        0.016222,
+        0.023501
+       ]
+      },
+      "alpha": {
+       "est": 0.3091,
+       "ci": [
+        0.30323,
+        0.31523
+       ]
+      },
+      "beta_per_bp": {
+       "est": 0.053073,
+       "ci": [
+        0.050302,
+        0.05614
+       ]
+      },
+      "alpha_minus_c": {
+       "est": 0.28942,
+       "ci": [
+        0.28093,
+        0.29806
+       ]
+      },
+      "r2": 0.7335
+     },
+     "failure_model_any": {
+      "c": {
+       "est": 0.033725,
+       "ci": [
+        0.029574,
+        0.03841
+       ]
+      },
+      "alpha": {
+       "est": 0.39714,
+       "ci": [
+        0.38926,
+        0.40582
+       ]
+      },
+      "beta_per_bp": {
+       "est": 0.038353,
+       "ci": [
+        0.035598,
+        0.041029
+       ]
+      },
+      "alpha_minus_c": {
+       "est": 0.36341,
+       "ci": [
+        0.35193,
+        0.37575
+       ]
+      },
+      "r2": 0.8167
+     },
+     "failure_model_grid": {
+      "c": {
+       "est": 0.024253,
+       "ci": [
+        0.020385,
+        0.028532
+       ]
+      },
+      "alpha": {
+       "est": 0.35928,
+       "ci": [
+        0.35208,
+        0.36698
+       ]
+      },
+      "beta_per_bp": {
+       "est": 0.042815,
+       "ci": [
+        0.040353,
+        0.04537
+       ]
+      },
+      "alpha_minus_c": {
+       "est": 0.33503,
+       "ci": [
+        0.32461,
+        0.3462
+       ]
+      },
+      "r2": 0.8595
+     },
+     "slippage_model": {
+      "slope_bp_per_bp": {
+       "est": -0.17648,
+       "ci": [
+        -0.18418,
+        -0.17011
+       ]
+      },
+      "intercept_bp": {
+       "est": 0.0012842,
+       "ci": [
+        0.0012014,
+        0.001365
+       ]
+      },
+      "r2": 0.9536
+     }
+    },
+    "markout_2s": {
+     "share_of_probes_in_used_bins": 0.999951,
+     "failure_model_thr": {
+      "c": {
+       "est": 0.040135,
+       "ci": [
+        0.034361,
+        0.046538
+       ]
+      },
+      "alpha": {
+       "est": 0.19502,
+       "ci": [
+        0.19093,
+        0.19903
+       ]
+      },
+      "beta_per_bp": {
+       "est": 0.029074,
+       "ci": [
+        0.027933,
+        0.030466
+       ]
+      },
+      "alpha_minus_c": {
+       "est": 0.15489,
+       "ci": [
+        0.14842,
+        0.1616
+       ]
+      },
+      "r2": 0.8751
+     },
+     "failure_model_any": {
+      "c": {
+       "est": 0.0564,
+       "ci": [
+        0.04964,
+        0.064144
+       ]
+      },
+      "alpha": {
+       "est": 0.25129,
+       "ci": [
+        0.24671,
+        0.25599
+       ]
+      },
+      "beta_per_bp": {
+       "est": 0.026775,
+       "ci": [
+        0.025614,
+        0.028043
+       ]
+      },
+      "alpha_minus_c": {
+       "est": 0.19489,
+       "ci": [
+        0.18607,
+        0.20444
+       ]
+      },
+      "r2": 0.8786
+     },
+     "failure_model_grid": {
+      "c": {
+       "est": 0.04658,
+       "ci": [
+        0.040221,
+        0.053699
+       ]
+      },
+      "alpha": {
+       "est": 0.22431,
+       "ci": [
+        0.21994,
+        0.22881
+       ]
+      },
+      "beta_per_bp": {
+       "est": 0.027266,
+       "ci": [
+        0.026185,
+        0.028497
+       ]
+      },
+      "alpha_minus_c": {
+       "est": 0.17773,
+       "ci": [
+        0.16993,
+        0.18609
+       ]
+      },
+      "r2": 0.8958
+     },
+     "slippage_model": {
+      "slope_bp_per_bp": {
+       "est": -0.0643,
+       "ci": [
+        -0.067944,
+        -0.061279
+       ]
+      },
+      "intercept_bp": {
+       "est": 0.0014591,
+       "ci": [
+        0.0013703,
+        0.0015472
+       ]
+      },
+      "r2": 0.9146
+     }
+    },
+    "EXPLORATORY_failed_probes_markout_1s_from_arrival_bp": {
+     "est": 0.34229,
+     "ci": [
+      0.322,
+      0.36256
+     ]
+    }
+   },
+   "200ms": {
+    "probes": 13129692,
+    "mean_slippage_bp": {
+     "est": 0.0016029,
+     "ci": [
+      0.0015074,
+      0.0016953
+     ]
+    },
+    "share_better": {
+     "est": 0.18367,
+     "ci": [
+      0.17239,
+      0.19577
+     ]
+    },
+    "failure_rate_thr": {
+     "est": 0.15068,
+     "ci": [
+      0.14025,
+      0.1618
+     ]
+    },
+    "failure_rate_any": {
+     "est": 0.18082,
+     "ci": [
+      0.16956,
+      0.19287
+     ]
+    },
+    "failure_rate_grid": {
+     "est": 0.16448,
+     "ci": [
+      0.15361,
+      0.17603
+     ]
+    },
+    "corr_failure_vol_10min_same": {
+     "est": 0.92158,
+     "ci": [
+      0.91068,
+      0.93079
+     ]
+    },
+    "corr_failure_vol_10min_prev": {
+     "est": 0.82159,
+     "ci": [
+      0.79902,
+      0.83938
+     ]
+    },
+    "markout_1.1s": {
+     "share_of_probes_in_used_bins": 0.999955,
+     "failure_model_thr": {
+      "c": {
+       "est": 0.0357,
+       "ci": [
+        0.029923,
+        0.042162
+       ]
+      },
+      "alpha": {
+       "est": 0.34885,
+       "ci": [
+        0.34327,
+        0.35409
+       ]
+      },
+      "beta_per_bp": {
+       "est": 0.055518,
+       "ci": [
+        0.052211,
+        0.059397
+       ]
+      },
+      "alpha_minus_c": {
+       "est": 0.31315,
+       "ci": [
+        0.30502,
+        0.3215
+       ]
+      },
+      "r2": 0.7719
+     },
+     "failure_model_any": {
+      "c": {
+       "est": 0.052599,
+       "ci": [
+        0.04615,
+        0.059973
+       ]
+      },
+      "alpha": {
+       "est": 0.42474,
+       "ci": [
+        0.41894,
+        0.43093
+       ]
+      },
+      "beta_per_bp": {
+       "est": 0.044141,
+       "ci": [
+        0.041658,
+        0.0468
+       ]
+      },
+      "alpha_minus_c": {
+       "est": 0.37214,
+       "ci": [
+        0.36147,
+        0.38331
+       ]
+      },
+      "r2": 0.8374
+     },
+     "failure_model_grid": {
+      "c": {
+       "est": 0.041456,
+       "ci": [
+        0.035224,
+        0.048443
+       ]
+      },
+      "alpha": {
+       "est": 0.39144,
+       "ci": [
+        0.3858,
+        0.3972
+       ]
+      },
+      "beta_per_bp": {
+       "est": 0.047814,
+       "ci": [
+        0.045118,
+        0.050773
+       ]
+      },
+      "alpha_minus_c": {
+       "est": 0.34998,
+       "ci": [
+        0.34021,
+        0.36024
+       ]
+      },
+      "r2": 0.8534
+     },
+     "slippage_model": {
+      "slope_bp_per_bp": {
+       "est": -0.2104,
+       "ci": [
+        -0.21711,
+        -0.20483
+       ]
+      },
+      "intercept_bp": {
+       "est": 0.0012804,
+       "ci": [
+        0.0011996,
+        0.0013599
+       ]
+      },
+      "r2": 0.9737
+     }
+    },
+    "markout_0.7s": {
+     "share_of_probes_in_used_bins": 0.999962,
+     "failure_model_thr": {
+      "c": {
+       "est": 0.023616,
+       "ci": [
+        0.019504,
+        0.028232
+       ]
+      },
+      "alpha": {
+       "est": 0.43433,
+       "ci": [
+        0.42828,
+        0.44024
+       ]
+      },
+      "beta_per_bp": {
+       "est": 0.070078,
+       "ci": [
+        0.065387,
+        0.075661
+       ]
+      },
+      "alpha_minus_c": {
+       "est": 0.41071,
+       "ci": [
+        0.4027,
+        0.41903
+       ]
+      },
+      "r2": 0.6666
+     },
+     "failure_model_any": {
+      "c": {
+       "est": 0.040284,
+       "ci": [
+        0.035539,
+        0.045643
+       ]
+      },
+      "alpha": {
+       "est": 0.52654,
+       "ci": [
+        0.51977,
+        0.53399
+       ]
+      },
+      "beta_per_bp": {
+       "est": 0.048957,
+       "ci": [
+        0.045904,
+        0.052214
+       ]
+      },
+      "alpha_minus_c": {
+       "est": 0.48626,
+       "ci": [
+        0.47553,
+        0.49775
+       ]
+      },
+      "r2": 0.8112
+     },
+     "failure_model_grid": {
+      "c": {
+       "est": 0.02874,
+       "ci": [
+        0.024263,
+        0.03374
+       ]
+      },
+      "alpha": {
+       "est": 0.48902,
+       "ci": [
+        0.4827,
+        0.49593
+       ]
+      },
+      "beta_per_bp": {
+       "est": 0.055635,
+       "ci": [
+        0.052155,
+        0.059376
+       ]
+      },
+      "alpha_minus_c": {
+       "est": 0.46028,
+       "ci": [
+        0.45038,
+        0.47075
+       ]
+      },
+      "r2": 0.8216
+     },
+     "slippage_model": {
+      "slope_bp_per_bp": {
+       "est": -0.32388,
+       "ci": [
+        -0.33261,
+        -0.31667
+       ]
+      },
+      "intercept_bp": {
+       "est": 0.0011028,
+       "ci": [
+        0.0010324,
+        0.0011733
+       ]
+      },
+      "r2": 0.9835
+     }
+    },
+    "markout_2s": {
+     "share_of_probes_in_used_bins": 0.999951,
+     "failure_model_thr": {
+      "c": {
+       "est": 0.053298,
+       "ci": [
+        0.045752,
+        0.061762
+       ]
+      },
+      "alpha": {
+       "est": 0.26893,
+       "ci": [
+        0.26312,
+        0.27455
+       ]
+      },
+      "beta_per_bp": {
+       "est": 0.039956,
+       "ci": [
+        0.037578,
+        0.042749
+       ]
+      },
+      "alpha_minus_c": {
+       "est": 0.21563,
+       "ci": [
+        0.20826,
+        0.22326
+       ]
+      },
+      "r2": 0.8348
+     },
+     "failure_model_any": {
+      "c": {
+       "est": 0.071398,
+       "ci": [
+        0.062807,
+        0.08096
+       ]
+      },
+      "alpha": {
+       "est": 0.32838,
+       "ci": [
+        0.32268,
+        0.33373
+       ]
+      },
+      "beta_per_bp": {
+       "est": 0.035573,
+       "ci": [
+        0.033561,
+        0.037779
+       ]
+      },
+      "alpha_minus_c": {
+       "est": 0.25698,
+       "ci": [
+        0.24745,
+        0.2669
+       ]
+      },
+      "r2": 0.8527
+     },
+     "failure_model_grid": {
+      "c": {
+       "est": 0.060226,
+       "ci": [
+        0.052089,
+        0.069311
+       ]
+      },
+      "alpha": {
+       "est": 0.30018,
+       "ci": [
+        0.29436,
+        0.30565
+       ]
+      },
+      "beta_per_bp": {
+       "est": 0.036984,
+       "ci": [
+        0.034825,
+        0.039347
+       ]
+      },
+      "alpha_minus_c": {
+       "est": 0.23995,
+       "ci": [
+        0.23135,
+        0.24905
+       ]
+      },
+      "r2": 0.8633
+     },
+     "slippage_model": {
+      "slope_bp_per_bp": {
+       "est": -0.11742,
+       "ci": [
+        -0.12209,
+        -0.11347
+       ]
+      },
+      "intercept_bp": {
+       "est": 0.0014314,
+       "ci": [
+        0.0013432,
+        0.0015165
+       ]
+      },
+      "r2": 0.9557
+     }
+    },
+    "EXPLORATORY_failed_probes_markout_1s_from_arrival_bp": {
+     "est": 0.25889,
+     "ci": [
+      0.24148,
+      0.27677
+     ]
+    }
+   },
+   "500ms": {
+    "probes": 13129692,
+    "mean_slippage_bp": {
+     "est": 0.0016157,
+     "ci": [
+      0.00152,
+      0.0017082
+     ]
+    },
+    "share_better": {
+     "est": 0.25281,
+     "ci": [
+      0.2384,
+      0.26773
+     ]
+    },
+    "failure_rate_thr": {
+     "est": 0.21874,
+     "ci": [
+      0.2047,
+      0.23324
+     ]
+    },
+    "failure_rate_any": {
+     "est": 0.25061,
+     "ci": [
+      0.23615,
+      0.26556
+     ]
+    },
+    "failure_rate_grid": {
+     "est": 0.23316,
+     "ci": [
+      0.21882,
+      0.24794
+     ]
+    },
+    "corr_failure_vol_10min_same": {
+     "est": 0.92233,
+     "ci": [
+      0.91068,
+      0.93323
+     ]
+    },
+    "corr_failure_vol_10min_prev": {
+     "est": 0.8369,
+     "ci": [
+      0.81809,
+      0.85206
+     ]
+    },
+    "markout_1.1s": {
+     "share_of_probes_in_used_bins": 0.999955,
+     "failure_model_thr": {
+      "c": {
+       "est": 0.036595,
+       "ci": [
+        0.030937,
+        0.042971
+       ]
+      },
+      "alpha": {
+       "est": 0.55963,
+       "ci": [
+        0.55224,
+        0.56636
+       ]
+      },
+      "beta_per_bp": {
+       "est": 0.067065,
+       "ci": [
+        0.061145,
+        0.074007
+       ]
+      },
+      "alpha_minus_c": {
+       "est": 0.52304,
+       "ci": [
+        0.51536,
+        0.53081
+       ]
+      },
+      "r2": 0.6071
+     },
+     "failure_model_any": {
+      "c": {
+       "est": 0.057412,
+       "ci": [
+        0.051139,
+        0.064368
+       ]
+      },
+      "alpha": {
+       "est": 0.64198,
+       "ci": [
+        0.63633,
+        0.64767
+       ]
+      },
+      "beta_per_bp": {
+       "est": 0.048026,
+       "ci": [
+        0.044137,
+        0.052391
+       ]
+      },
+      "alpha_minus_c": {
+       "est": 0.58457,
+       "ci": [
+        0.57507,
+        0.59426
+       ]
+      },
+      "r2": 0.7658
+     },
+     "failure_model_grid": {
+      "c": {
+       "est": 0.042965,
+       "ci": [
+        0.036957,
+        0.049745
+       ]
+      },
+      "alpha": {
+       "est": 0.60934,
+       "ci": [
+        0.60318,
+        0.61522
+       ]
+      },
+      "beta_per_bp": {
+       "est": 0.054343,
+       "ci": [
+        0.049832,
+        0.059365
+       ]
+      },
+      "alpha_minus_c": {
+       "est": 0.56638,
+       "ci": [
+        0.55748,
+        0.57549
+       ]
+      },
+      "r2": 0.755
+     },
+     "slippage_model": {
+      "slope_bp_per_bp": {
+       "est": -0.4844,
+       "ci": [
+        -0.49003,
+        -0.47969
+       ]
+      },
+      "intercept_bp": {
+       "est": 0.00087409,
+       "ci": [
+        0.00081349,
+        0.00093234
+       ]
+      },
+      "r2": 0.9955
+     }
+    },
+    "markout_0.7s": {
+     "share_of_probes_in_used_bins": 0.999962,
+     "failure_model_thr": {
+      "c": {
+       "est": 0.014456,
+       "ci": [
+        0.011985,
+        0.017223
+       ]
+      },
+      "alpha": {
+       "est": 0.72137,
+       "ci": [
+        0.71461,
+        0.72743
+       ]
+      },
+      "beta_per_bp": {
+       "est": 0.071097,
+       "ci": [
+        0.064333,
+        0.079398
+       ]
+      },
+      "alpha_minus_c": {
+       "est": 0.70691,
+       "ci": [
+        0.7011,
+        0.71236
+       ]
+      },
+      "r2": 0.3813
+     },
+     "failure_model_any": {
+      "c": {
+       "est": 0.036451,
+       "ci": [
+        0.033391,
+        0.039808
+       ]
+      },
+      "alpha": {
+       "est": 0.81892,
+       "ci": [
+        0.81513,
+        0.82293
+       ]
+      },
+      "beta_per_bp": {
+       "est": 0.037574,
+       "ci": [
+        0.034531,
+        0.040899
+       ]
+      },
+      "alpha_minus_c": {
+       "est": 0.78247,
+       "ci": [
+        0.77646,
+        0.78836
+       ]
+      },
+      "r2": 0.6948
+     },
+     "failure_model_grid": {
+      "c": {
+       "est": 0.020271,
+       "ci": [
+        0.01754,
+        0.0233
+       ]
+      },
+      "alpha": {
+       "est": 0.78686,
+       "ci": [
+        0.78276,
+        0.79093
+       ]
+      },
+      "beta_per_bp": {
+       "est": 0.047396,
+       "ci": [
+        0.043424,
+        0.051977
+       ]
+      },
+      "alpha_minus_c": {
+       "est": 0.76659,
+       "ci": [
+        0.76124,
+        0.77201
+       ]
+      },
+      "r2": 0.6193
+     },
+     "slippage_model": {
+      "slope_bp_per_bp": {
+       "est": -0.74719,
+       "ci": [
+        -0.75077,
+        -0.74407
+       ]
+      },
+      "intercept_bp": {
+       "est": 0.00045464,
+       "ci": [
+        0.00041882,
+        0.00048912
+       ]
+      },
+      "r2": 0.9992
+     }
+    },
+    "markout_2s": {
+     "share_of_probes_in_used_bins": 0.999951,
+     "failure_model_thr": {
+      "c": {
+       "est": 0.066388,
+       "ci": [
+        0.057455,
+        0.076206
+       ]
+      },
+      "alpha": {
+       "est": 0.41897,
+       "ci": [
+        0.40985,
+        0.42733
+       ]
+      },
+      "beta_per_bp": {
+       "est": 0.052857,
+       "ci": [
+        0.048159,
+        0.058589
+       ]
+      },
+      "alpha_minus_c": {
+       "est": 0.35258,
+       "ci": [
+        0.34439,
+        0.36092
+       ]
+      },
+      "r2": 0.7416
+     },
+     "failure_model_any": {
+      "c": {
+       "est": 0.087397,
+       "ci": [
+        0.077603,
+        0.097879
+       ]
+      },
+      "alpha": {
+       "est": 0.48444,
+       "ci": [
+        0.47689,
+        0.49158
+       ]
+      },
+      "beta_per_bp": {
+       "est": 0.044344,
+       "ci": [
+        0.040522,
+        0.048792
+       ]
+      },
+      "alpha_minus_c": {
+       "est": 0.39704,
+       "ci": [
+        0.38691,
+        0.40744
+       ]
+      },
+      "r2": 0.7901
+     },
+     "failure_model_grid": {
+      "c": {
+       "est": 0.073911,
+       "ci": [
+        0.064479,
+        0.084221
+       ]
+      },
+      "alpha": {
+       "est": 0.45468,
+       "ci": [
+        0.44664,
+        0.4623
+       ]
+      },
+      "beta_per_bp": {
+       "est": 0.047483,
+       "ci": [
+        0.043409,
+        0.05228
+       ]
+      },
+      "alpha_minus_c": {
+       "est": 0.38076,
+       "ci": [
+        0.3715,
+        0.39035
+       ]
+      },
+      "r2": 0.7921
+     },
+     "slippage_model": {
+      "slope_bp_per_bp": {
+       "est": -0.27114,
+       "ci": [
+        -0.27617,
+        -0.26662
+       ]
+      },
+      "intercept_bp": {
+       "est": 0.0012171,
+       "ci": [
+        0.001141,
+        0.0012898
+       ]
+      },
+      "r2": 0.9881
+     }
+    },
+    "EXPLORATORY_failed_probes_markout_1s_from_arrival_bp": {
+     "est": 0.16702,
+     "ci": [
+      0.15197,
+      0.18157
+     ]
+    }
+   },
+   "verdicts_at_100ms": {
+    "failure_jumps_at_markout_0": "consistent",
+    "failure_rises_with_markout": "consistent",
+    "slippage_worsens_with_markout": "consistent",
+    "failure_rises_with_volatility": "consistent"
+   }
+  }
+ }
+}

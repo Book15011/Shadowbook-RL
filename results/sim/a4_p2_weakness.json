@@ -1,0 +1,1734 @@
+{
+ "source": "/tmp/review_checks/a4/v1/p2_score.json",
+ "rules": "A-10 (user, 2026-12-11; fixed before V1): organise Pillar 2 weaknesses by economic mechanism for the A4 report.\nWeakness entries are not independent problems: bucket dimensions overlap (a size bucket and its size x vol cells\nshare units), the two targets share flow, and horizons share events. So the report counts unique powered\ncombinations and flags the findings that are most defensible, rather than counting entries.\n\nMechanism of each weakness entry (exactly one; by rule and bucket family):\n  uncertainty_calibration  rule (iii) intervals, any family\n  size_scaling             rule (ii) slope, any family; rules (i) / (iv) in size, part, size_x_part, btc; D1's P2-A\n                           participation profile D_p (A-4: size and participation scaling)\n  amplitude                rules (i) / (iv) in the 'all' bucket; the pooled DerSimonian-Laird mean\n  state_sensitivity        rules (i) / (iv) in vol, depth, spread, size_x_vol, size_x_depth, size_x_spread\n  persistence              D1 verdicts 'weakness': P2-B Dbar per size bucket and pooled; P2-A D_scale (1 vs 5 min)\n  mechanical_execution     Pillar 1, P2-C and P2-E (filled from their own outputs; none here)\nA combination = (model, study x horizon, target, bucket). Per mechanism x model the summary reports: entries; unique\ncombinations; unique (study x horizon, bucket) collapsed over targets; horizons affected; the sign split (bias < 0 =\nthe model over-predicts); the median relative bias; and the PRIORITY subset, where all of these hold:\n  (a) survives the broad Holm family (A-7);\n  (b) the same model, study x horizon, bucket, rule and bias sign on both targets (R-raw and R-ctl);\n  (c) present in V1-random as well as V1-all;\n  (d) recurs across related conditions: P2-B at two or more of the five horizons, or P2-A at both 1 and 5 minutes\n      (same model, bucket, rule and sign);\n  (a), (c) and (d) must hold on BOTH targets, not only on the entry's own.\nCandidates only (E2, E3, E2x0.5, E2x1.5), as the section-11 rules; baselines' D1 verdicts stay in the P2 output. D1\nentries (D_p under size_scaling_d1, Dbar and D_scale under persistence) have no Holm family: priority = weakness with\nthe same sign on both targets, in V1-all and V1-random. P2-A's D1 uses E2's shape, so its entries are E2's.\nEconomic significance is already part of every rule.\n",
+ "by_mechanism": {
+  "amplitude": {
+   "E2": {
+    "entries": 16,
+    "unique_combinations": 15,
+    "unique_over_targets": 8,
+    "horizons": [
+     "A_1m",
+     "B_0",
+     "B_1s",
+     "B_300s",
+     "B_5s",
+     "B_60s"
+    ],
+    "over_prediction_share": 1.0,
+    "median_rel_bias": -0.5179,
+    "priority_entries": 10,
+    "priority_unique_over_targets": 5,
+    "priority_examples": [
+     [
+      "B_0",
+      "pooled:DL_mu",
+      "i_bias"
+     ],
+     [
+      "B_1s",
+      "pooled:DL_mu",
+      "i_bias"
+     ],
+     [
+      "B_300s",
+      "pooled:DL_mu",
+      "i_bias"
+     ],
+     [
+      "B_5s",
+      "pooled:DL_mu",
+      "i_bias"
+     ],
+     [
+      "B_60s",
+      "pooled:DL_mu",
+      "i_bias"
+     ]
+    ]
+   },
+   "E3": {
+    "entries": 21,
+    "unique_combinations": 19,
+    "unique_over_targets": 11,
+    "horizons": [
+     "A_1m",
+     "B_0",
+     "B_1s",
+     "B_300s",
+     "B_5s",
+     "B_60s"
+    ],
+    "over_prediction_share": 1.0,
+    "median_rel_bias": -0.6308,
+    "priority_entries": 10,
+    "priority_unique_over_targets": 5,
+    "priority_examples": [
+     [
+      "B_0",
+      "pooled:DL_mu",
+      "i_bias"
+     ],
+     [
+      "B_1s",
+      "pooled:DL_mu",
+      "i_bias"
+     ],
+     [
+      "B_300s",
+      "pooled:DL_mu",
+      "i_bias"
+     ],
+     [
+      "B_5s",
+      "pooled:DL_mu",
+      "i_bias"
+     ],
+     [
+      "B_60s",
+      "pooled:DL_mu",
+      "i_bias"
+     ]
+    ]
+   },
+   "E2x0.5": {
+    "entries": 10,
+    "unique_combinations": 10,
+    "unique_over_targets": 5,
+    "horizons": [
+     "A_1m",
+     "A_5m",
+     "B_0"
+    ],
+    "over_prediction_share": 0.2,
+    "median_rel_bias": 0.5103,
+    "priority_entries": 8,
+    "priority_unique_over_targets": 4,
+    "priority_examples": [
+     [
+      "A_1m",
+      "all:0",
+      "i_bias"
+     ],
+     [
+      "A_1m",
+      "pooled:DL_mu",
+      "i_bias"
+     ],
+     [
+      "A_5m",
+      "all:0",
+      "i_bias"
+     ],
+     [
+      "A_5m",
+      "pooled:DL_mu",
+      "i_bias"
+     ]
+    ]
+   },
+   "E2x1.5": {
+    "entries": 32,
+    "unique_combinations": 28,
+    "unique_over_targets": 14,
+    "horizons": [
+     "A_1m",
+     "A_5m",
+     "B_0",
+     "B_1s",
+     "B_300s",
+     "B_5s",
+     "B_60s"
+    ],
+    "over_prediction_share": 1.0,
+    "median_rel_bias": -0.5652,
+    "priority_entries": 26,
+    "priority_unique_over_targets": 13,
+    "priority_examples": [
+     [
+      "A_1m",
+      "all:0",
+      "i_bias"
+     ],
+     [
+      "A_1m",
+      "pooled:DL_mu",
+      "i_bias"
+     ],
+     [
+      "A_5m",
+      "all:0",
+      "i_bias"
+     ],
+     [
+      "A_5m",
+      "pooled:DL_mu",
+      "i_bias"
+     ],
+     [
+      "B_0",
+      "all:0",
+      "i_bias"
+     ],
+     [
+      "B_0",
+      "pooled:DL_mu",
+      "i_bias"
+     ],
+     [
+      "B_1s",
+      "all:0",
+      "i_bias"
+     ],
+     [
+      "B_1s",
+      "pooled:DL_mu",
+      "i_bias"
+     ],
+     [
+      "B_300s",
+      "all:0",
+      "i_bias"
+     ],
+     [
+      "B_300s",
+      "pooled:DL_mu",
+      "i_bias"
+     ],
+     [
+      "B_5s",
+      "pooled:DL_mu",
+      "i_bias"
+     ],
+     [
+      "B_60s",
+      "all:0",
+      "i_bias"
+     ],
+     [
+      "B_60s",
+      "pooled:DL_mu",
+      "i_bias"
+     ]
+    ]
+   }
+  },
+  "size_scaling": {
+   "E3": {
+    "entries": 725,
+    "unique_combinations": 559,
+    "unique_over_targets": 288,
+    "horizons": [
+     "A_1m",
+     "A_5m",
+     "B_0",
+     "B_1s",
+     "B_300s",
+     "B_5s",
+     "B_60s"
+    ],
+    "over_prediction_share": 1.0,
+    "median_rel_bias": -0.6131,
+    "priority_entries": 536,
+    "priority_unique_over_targets": 213,
+    "priority_examples": [
+     [
+      "A_1m",
+      "part:2",
+      "i_bias"
+     ],
+     [
+      "A_1m",
+      "size:0",
+      "i_bias"
+     ],
+     [
+      "A_1m",
+      "size:0",
+      "ii_slope"
+     ],
+     [
+      "A_1m",
+      "size:1",
+      "i_bias"
+     ],
+     [
+      "A_1m",
+      "size:2",
+      "i_bias"
+     ],
+     [
+      "A_1m",
+      "size:2",
+      "ii_slope"
+     ],
+     [
+      "A_1m",
+      "size_x_depth:7",
+      "ii_slope"
+     ],
+     [
+      "A_1m",
+      "size_x_part:13",
+      "i_bias"
+     ],
+     [
+      "A_1m",
+      "size_x_part:2",
+      "i_bias"
+     ],
+     [
+      "A_1m",
+      "size_x_part:3",
+      "i_bias"
+     ],
+     [
+      "A_1m",
+      "size_x_part:7",
+      "i_bias"
+     ],
+     [
+      "A_1m",
+      "size_x_part:8",
+      "i_bias"
+     ],
+     [
+      "A_1m",
+      "size_x_spread:0",
+      "ii_slope"
+     ],
+     [
+      "A_1m",
+      "size_x_spread:4",
+      "ii_slope"
+     ],
+     [
+      "A_1m",
+      "size_x_vol:0",
+      "ii_slope"
+     ],
+     [
+      "A_5m",
+      "part:2",
+      "i_bias"
+     ],
+     [
+      "A_5m",
+      "size:0",
+      "i_bias"
+     ],
+     [
+      "A_5m",
+      "size:1",
+      "i_bias"
+     ],
+     [
+      "A_5m",
+      "size:2",
+      "i_bias"
+     ],
+     [
+      "A_5m",
+      "size:2",
+      "ii_slope"
+     ],
+     [
+      "A_5m",
+      "size_x_part:13",
+      "i_bias"
+     ],
+     [
+      "A_5m",
+      "size_x_part:2",
+      "i_bias"
+     ],
+     [
+      "A_5m",
+      "size_x_part:3",
+      "i_bias"
+     ],
+     [
+      "A_5m",
+      "size_x_part:7",
+      "i_bias"
+     ],
+     [
+      "A_5m",
+      "size_x_part:8",
+      "i_bias"
+     ]
+    ]
+   },
+   "E2x0.5": {
+    "entries": 266,
+    "unique_combinations": 221,
+    "unique_over_targets": 123,
+    "horizons": [
+     "A_1m",
+     "A_5m",
+     "B_0",
+     "B_1s",
+     "B_300s",
+     "B_5s",
+     "B_60s"
+    ],
+    "over_prediction_share": 0.4436,
+    "median_rel_bias": 0.3419,
+    "priority_entries": 122,
+    "priority_unique_over_targets": 53,
+    "priority_examples": [
+     [
+      "A_1m",
+      "all:0",
+      "ii_slope"
+     ],
+     [
+      "A_1m",
+      "depth:0",
+      "ii_slope"
+     ],
+     [
+      "A_1m",
+      "part:4",
+      "i_bias"
+     ],
+     [
+      "A_1m",
+      "part:4",
+      "ii_slope"
+     ],
+     [
+      "A_1m",
+      "size:3",
+      "i_bias"
+     ],
+     [
+      "A_1m",
+      "size:4",
+      "i_bias"
+     ],
+     [
+      "A_1m",
+      "size:4",
+      "ii_slope"
+     ],
+     [
+      "A_1m",
+      "size_x_depth:12",
+      "ii_slope"
+     ],
+     [
+      "A_1m",
+      "size_x_part:14",
+      "i_bias"
+     ],
+     [
+      "A_1m",
+      "size_x_part:19",
+      "i_bias"
+     ],
+     [
+      "A_1m",
+      "size_x_part:24",
+      "i_bias"
+     ],
+     [
+      "A_1m",
+      "size_x_part:24",
+      "ii_slope"
+     ],
+     [
+      "A_1m",
+      "size_x_part:9",
+      "i_bias"
+     ],
+     [
+      "A_1m",
+      "size_x_spread:8",
+      "ii_slope"
+     ],
+     [
+      "A_1m",
+      "size_x_vol:14",
+      "ii_slope"
+     ],
+     [
+      "A_1m",
+      "spread:0",
+      "ii_slope"
+     ],
+     [
+      "A_1m",
+      "vol:2",
+      "ii_slope"
+     ],
+     [
+      "A_5m",
+      "all:0",
+      "ii_slope"
+     ],
+     [
+      "A_5m",
+      "depth:0",
+      "ii_slope"
+     ],
+     [
+      "A_5m",
+      "part:4",
+      "i_bias"
+     ],
+     [
+      "A_5m",
+      "part:4",
+      "ii_slope"
+     ],
+     [
+      "A_5m",
+      "size:3",
+      "i_bias"
+     ],
+     [
+      "A_5m",
+      "size:4",
+      "i_bias"
+     ],
+     [
+      "A_5m",
+      "size:4",
+      "ii_slope"
+     ],
+     [
+      "A_5m",
+      "size_x_depth:12",
+      "ii_slope"
+     ]
+    ]
+   },
+   "E2x1.5": {
+    "entries": 933,
+    "unique_combinations": 667,
+    "unique_over_targets": 338,
+    "horizons": [
+     "A_1m",
+     "A_5m",
+     "B_0",
+     "B_1s",
+     "B_300s",
+     "B_5s",
+     "B_60s"
+    ],
+    "over_prediction_share": 1.0,
+    "median_rel_bias": -0.6924,
+    "priority_entries": 792,
+    "priority_unique_over_targets": 298,
+    "priority_examples": [
+     [
+      "A_1m",
+      "depth:1",
+      "ii_slope"
+     ],
+     [
+      "A_1m",
+      "depth:2",
+      "ii_slope"
+     ],
+     [
+      "A_1m",
+      "part:1",
+      "i_bias"
+     ],
+     [
+      "A_1m",
+      "part:2",
+      "i_bias"
+     ],
+     [
+      "A_1m",
+      "part:3",
+      "i_bias"
+     ],
+     [
+      "A_1m",
+      "part:4",
+      "i_bias"
+     ],
+     [
+      "A_1m",
+      "size:0",
+      "i_bias"
+     ],
+     [
+      "A_1m",
+      "size:0",
+      "ii_slope"
+     ],
+     [
+      "A_1m",
+      "size:1",
+      "i_bias"
+     ],
+     [
+      "A_1m",
+      "size:1",
+      "ii_slope"
+     ],
+     [
+      "A_1m",
+      "size:1",
+      "iv_skill"
+     ],
+     [
+      "A_1m",
+      "size:2",
+      "i_bias"
+     ],
+     [
+      "A_1m",
+      "size:2",
+      "ii_slope"
+     ],
+     [
+      "A_1m",
+      "size:2",
+      "iv_skill"
+     ],
+     [
+      "A_1m",
+      "size:3",
+      "i_bias"
+     ],
+     [
+      "A_1m",
+      "size:3",
+      "iv_skill"
+     ],
+     [
+      "A_1m",
+      "size:4",
+      "i_bias"
+     ],
+     [
+      "A_1m",
+      "size_x_depth:0",
+      "ii_slope"
+     ],
+     [
+      "A_1m",
+      "size_x_depth:10",
+      "ii_slope"
+     ],
+     [
+      "A_1m",
+      "size_x_depth:6",
+      "ii_slope"
+     ],
+     [
+      "A_1m",
+      "size_x_depth:7",
+      "ii_slope"
+     ],
+     [
+      "A_1m",
+      "size_x_part:1",
+      "i_bias"
+     ],
+     [
+      "A_1m",
+      "size_x_part:12",
+      "i_bias"
+     ],
+     [
+      "A_1m",
+      "size_x_part:12",
+      "iv_skill"
+     ],
+     [
+      "A_1m",
+      "size_x_part:13",
+      "i_bias"
+     ]
+    ]
+   },
+   "E2": {
+    "entries": 618,
+    "unique_combinations": 501,
+    "unique_over_targets": 268,
+    "horizons": [
+     "A_1m",
+     "A_5m",
+     "B_0",
+     "B_1s",
+     "B_300s",
+     "B_5s",
+     "B_60s"
+    ],
+    "over_prediction_share": 0.9951,
+    "median_rel_bias": -0.5893,
+    "priority_entries": 460,
+    "priority_unique_over_targets": 188,
+    "priority_examples": [
+     [
+      "A_1m",
+      "part:2",
+      "i_bias"
+     ],
+     [
+      "A_1m",
+      "size:0",
+      "i_bias"
+     ],
+     [
+      "A_1m",
+      "size:1",
+      "i_bias"
+     ],
+     [
+      "A_1m",
+      "size:2",
+      "i_bias"
+     ],
+     [
+      "A_1m",
+      "size_x_part:13",
+      "i_bias"
+     ],
+     [
+      "A_1m",
+      "size_x_part:2",
+      "i_bias"
+     ],
+     [
+      "A_1m",
+      "size_x_part:3",
+      "i_bias"
+     ],
+     [
+      "A_1m",
+      "size_x_part:4",
+      "i_bias"
+     ],
+     [
+      "A_1m",
+      "size_x_part:7",
+      "i_bias"
+     ],
+     [
+      "A_1m",
+      "size_x_part:8",
+      "i_bias"
+     ],
+     [
+      "A_1m",
+      "size_x_vol:0",
+      "ii_slope"
+     ],
+     [
+      "A_5m",
+      "part:2",
+      "i_bias"
+     ],
+     [
+      "A_5m",
+      "size:0",
+      "i_bias"
+     ],
+     [
+      "A_5m",
+      "size:1",
+      "i_bias"
+     ],
+     [
+      "A_5m",
+      "size:2",
+      "i_bias"
+     ],
+     [
+      "A_5m",
+      "size_x_part:13",
+      "i_bias"
+     ],
+     [
+      "A_5m",
+      "size_x_part:2",
+      "i_bias"
+     ],
+     [
+      "A_5m",
+      "size_x_part:3",
+      "i_bias"
+     ],
+     [
+      "A_5m",
+      "size_x_part:4",
+      "i_bias"
+     ],
+     [
+      "A_5m",
+      "size_x_part:7",
+      "i_bias"
+     ],
+     [
+      "A_5m",
+      "size_x_part:8",
+      "i_bias"
+     ],
+     [
+      "A_5m",
+      "size_x_vol:0",
+      "ii_slope"
+     ],
+     [
+      "B_0",
+      "btc:1",
+      "i_bias"
+     ],
+     [
+      "B_0",
+      "btc:1",
+      "ii_slope"
+     ],
+     [
+      "B_0",
+      "btc:2",
+      "i_bias"
+     ]
+    ]
+   }
+  },
+  "size_scaling_d1": {
+   "E2": {
+    "entries": 1,
+    "unique_over_targets": 1,
+    "priority_unique_over_targets": 0,
+    "priority_examples": []
+   }
+  },
+  "state_sensitivity": {
+   "E2": {
+    "entries": 659,
+    "unique_combinations": 469,
+    "unique_over_targets": 254,
+    "horizons": [
+     "A_1m",
+     "A_5m",
+     "B_0",
+     "B_1s",
+     "B_300s",
+     "B_5s",
+     "B_60s"
+    ],
+    "over_prediction_share": 0.997,
+    "median_rel_bias": -0.5991,
+    "priority_entries": 526,
+    "priority_unique_over_targets": 186,
+    "priority_examples": [
+     [
+      "A_1m",
+      "depth:2",
+      "i_bias"
+     ],
+     [
+      "A_1m",
+      "size_x_depth:0",
+      "i_bias"
+     ],
+     [
+      "A_1m",
+      "size_x_depth:11",
+      "i_bias"
+     ],
+     [
+      "A_1m",
+      "size_x_depth:3",
+      "i_bias"
+     ],
+     [
+      "A_1m",
+      "size_x_depth:4",
+      "i_bias"
+     ],
+     [
+      "A_1m",
+      "size_x_depth:6",
+      "i_bias"
+     ],
+     [
+      "A_1m",
+      "size_x_depth:7",
+      "i_bias"
+     ],
+     [
+      "A_1m",
+      "size_x_depth:8",
+      "i_bias"
+     ],
+     [
+      "A_1m",
+      "size_x_spread:0",
+      "i_bias"
+     ],
+     [
+      "A_1m",
+      "size_x_spread:2",
+      "i_bias"
+     ],
+     [
+      "A_1m",
+      "size_x_spread:4",
+      "i_bias"
+     ],
+     [
+      "A_1m",
+      "size_x_vol:0",
+      "i_bias"
+     ],
+     [
+      "A_1m",
+      "size_x_vol:1",
+      "i_bias"
+     ],
+     [
+      "A_1m",
+      "size_x_vol:3",
+      "i_bias"
+     ],
+     [
+      "A_1m",
+      "size_x_vol:4",
+      "i_bias"
+     ],
+     [
+      "A_1m",
+      "size_x_vol:6",
+      "i_bias"
+     ],
+     [
+      "A_1m",
+      "size_x_vol:8",
+      "i_bias"
+     ],
+     [
+      "A_1m",
+      "size_x_vol:9",
+      "i_bias"
+     ],
+     [
+      "A_1m",
+      "vol:0",
+      "i_bias"
+     ],
+     [
+      "A_5m",
+      "depth:2",
+      "i_bias"
+     ],
+     [
+      "A_5m",
+      "size_x_depth:0",
+      "i_bias"
+     ],
+     [
+      "A_5m",
+      "size_x_depth:11",
+      "i_bias"
+     ],
+     [
+      "A_5m",
+      "size_x_depth:3",
+      "i_bias"
+     ],
+     [
+      "A_5m",
+      "size_x_depth:4",
+      "i_bias"
+     ],
+     [
+      "A_5m",
+      "size_x_depth:6",
+      "i_bias"
+     ]
+    ]
+   },
+   "E3": {
+    "entries": 724,
+    "unique_combinations": 492,
+    "unique_over_targets": 262,
+    "horizons": [
+     "A_1m",
+     "A_5m",
+     "B_0",
+     "B_1s",
+     "B_300s",
+     "B_5s",
+     "B_60s"
+    ],
+    "over_prediction_share": 0.9986,
+    "median_rel_bias": -0.6334,
+    "priority_entries": 570,
+    "priority_unique_over_targets": 192,
+    "priority_examples": [
+     [
+      "A_1m",
+      "size_x_depth:0",
+      "i_bias"
+     ],
+     [
+      "A_1m",
+      "size_x_depth:3",
+      "i_bias"
+     ],
+     [
+      "A_1m",
+      "size_x_depth:4",
+      "i_bias"
+     ],
+     [
+      "A_1m",
+      "size_x_depth:6",
+      "i_bias"
+     ],
+     [
+      "A_1m",
+      "size_x_depth:7",
+      "i_bias"
+     ],
+     [
+      "A_1m",
+      "size_x_depth:8",
+      "i_bias"
+     ],
+     [
+      "A_1m",
+      "size_x_spread:0",
+      "i_bias"
+     ],
+     [
+      "A_1m",
+      "size_x_spread:2",
+      "i_bias"
+     ],
+     [
+      "A_1m",
+      "size_x_spread:4",
+      "i_bias"
+     ],
+     [
+      "A_1m",
+      "size_x_vol:0",
+      "i_bias"
+     ],
+     [
+      "A_1m",
+      "size_x_vol:1",
+      "i_bias"
+     ],
+     [
+      "A_1m",
+      "size_x_vol:4",
+      "i_bias"
+     ],
+     [
+      "A_1m",
+      "size_x_vol:5",
+      "i_bias"
+     ],
+     [
+      "A_1m",
+      "size_x_vol:8",
+      "i_bias"
+     ],
+     [
+      "A_5m",
+      "size_x_depth:0",
+      "i_bias"
+     ],
+     [
+      "A_5m",
+      "size_x_depth:3",
+      "i_bias"
+     ],
+     [
+      "A_5m",
+      "size_x_depth:4",
+      "i_bias"
+     ],
+     [
+      "A_5m",
+      "size_x_depth:6",
+      "i_bias"
+     ],
+     [
+      "A_5m",
+      "size_x_spread:0",
+      "i_bias"
+     ],
+     [
+      "A_5m",
+      "size_x_spread:2",
+      "i_bias"
+     ],
+     [
+      "A_5m",
+      "size_x_spread:4",
+      "i_bias"
+     ],
+     [
+      "A_5m",
+      "size_x_vol:0",
+      "i_bias"
+     ],
+     [
+      "A_5m",
+      "size_x_vol:1",
+      "i_bias"
+     ],
+     [
+      "A_5m",
+      "size_x_vol:4",
+      "i_bias"
+     ],
+     [
+      "A_5m",
+      "size_x_vol:5",
+      "i_bias"
+     ]
+    ]
+   },
+   "E2x1.5": {
+    "entries": 1030,
+    "unique_combinations": 616,
+    "unique_over_targets": 317,
+    "horizons": [
+     "A_1m",
+     "A_5m",
+     "B_0",
+     "B_1s",
+     "B_300s",
+     "B_5s",
+     "B_60s"
+    ],
+    "over_prediction_share": 1.0,
+    "median_rel_bias": -0.7049,
+    "priority_entries": 910,
+    "priority_unique_over_targets": 290,
+    "priority_examples": [
+     [
+      "A_1m",
+      "depth:0",
+      "i_bias"
+     ],
+     [
+      "A_1m",
+      "depth:1",
+      "i_bias"
+     ],
+     [
+      "A_1m",
+      "depth:2",
+      "i_bias"
+     ],
+     [
+      "A_1m",
+      "size_x_depth:0",
+      "i_bias"
+     ],
+     [
+      "A_1m",
+      "size_x_depth:10",
+      "i_bias"
+     ],
+     [
+      "A_1m",
+      "size_x_depth:10",
+      "iv_skill"
+     ],
+     [
+      "A_1m",
+      "size_x_depth:11",
+      "i_bias"
+     ],
+     [
+      "A_1m",
+      "size_x_depth:12",
+      "i_bias"
+     ],
+     [
+      "A_1m",
+      "size_x_depth:13",
+      "i_bias"
+     ],
+     [
+      "A_1m",
+      "size_x_depth:14",
+      "i_bias"
+     ],
+     [
+      "A_1m",
+      "size_x_depth:3",
+      "i_bias"
+     ],
+     [
+      "A_1m",
+      "size_x_depth:3",
+      "iv_skill"
+     ],
+     [
+      "A_1m",
+      "size_x_depth:4",
+      "i_bias"
+     ],
+     [
+      "A_1m",
+      "size_x_depth:4",
+      "iv_skill"
+     ],
+     [
+      "A_1m",
+      "size_x_depth:5",
+      "i_bias"
+     ],
+     [
+      "A_1m",
+      "size_x_depth:6",
+      "i_bias"
+     ],
+     [
+      "A_1m",
+      "size_x_depth:6",
+      "iv_skill"
+     ],
+     [
+      "A_1m",
+      "size_x_depth:7",
+      "i_bias"
+     ],
+     [
+      "A_1m",
+      "size_x_depth:7",
+      "iv_skill"
+     ],
+     [
+      "A_1m",
+      "size_x_depth:8",
+      "i_bias"
+     ],
+     [
+      "A_1m",
+      "size_x_depth:8",
+      "iv_skill"
+     ],
+     [
+      "A_1m",
+      "size_x_depth:9",
+      "i_bias"
+     ],
+     [
+      "A_1m",
+      "size_x_depth:9",
+      "iv_skill"
+     ],
+     [
+      "A_1m",
+      "size_x_spread:0",
+      "i_bias"
+     ],
+     [
+      "A_1m",
+      "size_x_spread:2",
+      "i_bias"
+     ]
+    ]
+   },
+   "E2x0.5": {
+    "entries": 226,
+    "unique_combinations": 210,
+    "unique_over_targets": 123,
+    "horizons": [
+     "A_1m",
+     "A_5m",
+     "B_0",
+     "B_1s",
+     "B_300s",
+     "B_5s",
+     "B_60s"
+    ],
+    "over_prediction_share": 0.4602,
+    "median_rel_bias": 0.2957,
+    "priority_entries": 112,
+    "priority_unique_over_targets": 56,
+    "priority_examples": [
+     [
+      "A_1m",
+      "depth:0",
+      "i_bias"
+     ],
+     [
+      "A_1m",
+      "size_x_depth:12",
+      "i_bias"
+     ],
+     [
+      "A_1m",
+      "size_x_depth:13",
+      "i_bias"
+     ],
+     [
+      "A_1m",
+      "size_x_depth:6",
+      "i_bias"
+     ],
+     [
+      "A_1m",
+      "size_x_depth:9",
+      "i_bias"
+     ],
+     [
+      "A_1m",
+      "size_x_spread:6",
+      "i_bias"
+     ],
+     [
+      "A_1m",
+      "size_x_spread:8",
+      "i_bias"
+     ],
+     [
+      "A_1m",
+      "size_x_vol:10",
+      "i_bias"
+     ],
+     [
+      "A_1m",
+      "size_x_vol:11",
+      "i_bias"
+     ],
+     [
+      "A_1m",
+      "size_x_vol:13",
+      "i_bias"
+     ],
+     [
+      "A_1m",
+      "size_x_vol:14",
+      "i_bias"
+     ],
+     [
+      "A_1m",
+      "size_x_vol:8",
+      "i_bias"
+     ],
+     [
+      "A_1m",
+      "spread:0",
+      "i_bias"
+     ],
+     [
+      "A_1m",
+      "vol:2",
+      "i_bias"
+     ],
+     [
+      "A_5m",
+      "depth:0",
+      "i_bias"
+     ],
+     [
+      "A_5m",
+      "size_x_depth:12",
+      "i_bias"
+     ],
+     [
+      "A_5m",
+      "size_x_depth:13",
+      "i_bias"
+     ],
+     [
+      "A_5m",
+      "size_x_depth:6",
+      "i_bias"
+     ],
+     [
+      "A_5m",
+      "size_x_depth:9",
+      "i_bias"
+     ],
+     [
+      "A_5m",
+      "size_x_spread:6",
+      "i_bias"
+     ],
+     [
+      "A_5m",
+      "size_x_spread:8",
+      "i_bias"
+     ],
+     [
+      "A_5m",
+      "size_x_vol:10",
+      "i_bias"
+     ],
+     [
+      "A_5m",
+      "size_x_vol:11",
+      "i_bias"
+     ],
+     [
+      "A_5m",
+      "size_x_vol:13",
+      "i_bias"
+     ],
+     [
+      "A_5m",
+      "size_x_vol:14",
+      "i_bias"
+     ]
+    ]
+   }
+  },
+  "persistence": {},
+  "uncertainty_calibration": {
+   "E2x1.5": {
+    "entries": 110,
+    "unique_combinations": 110,
+    "unique_over_targets": 63,
+    "horizons": [
+     "A_1m",
+     "A_5m",
+     "B_0",
+     "B_1s",
+     "B_300s",
+     "B_5s",
+     "B_60s"
+    ],
+    "over_prediction_share": 1.0,
+    "median_rel_bias": -0.7315,
+    "priority_entries": 50,
+    "priority_unique_over_targets": 25,
+    "priority_examples": [
+     [
+      "B_0",
+      "btc:0",
+      "iii_intervals"
+     ],
+     [
+      "B_0",
+      "size:5",
+      "iii_intervals"
+     ],
+     [
+      "B_0",
+      "size_x_depth:15",
+      "iii_intervals"
+     ],
+     [
+      "B_0",
+      "size_x_depth:16",
+      "iii_intervals"
+     ],
+     [
+      "B_0",
+      "size_x_spread:10",
+      "iii_intervals"
+     ],
+     [
+      "B_0",
+      "size_x_spread:11",
+      "iii_intervals"
+     ],
+     [
+      "B_0",
+      "size_x_spread:3",
+      "iii_intervals"
+     ],
+     [
+      "B_0",
+      "size_x_spread:5",
+      "iii_intervals"
+     ],
+     [
+      "B_0",
+      "size_x_spread:7",
+      "iii_intervals"
+     ],
+     [
+      "B_0",
+      "size_x_spread:9",
+      "iii_intervals"
+     ],
+     [
+      "B_0",
+      "size_x_vol:16",
+      "iii_intervals"
+     ],
+     [
+      "B_0",
+      "size_x_vol:17",
+      "iii_intervals"
+     ],
+     [
+      "B_1s",
+      "btc:0",
+      "iii_intervals"
+     ],
+     [
+      "B_1s",
+      "size:5",
+      "iii_intervals"
+     ],
+     [
+      "B_1s",
+      "size_x_depth:16",
+      "iii_intervals"
+     ],
+     [
+      "B_1s",
+      "size_x_spread:11",
+      "iii_intervals"
+     ],
+     [
+      "B_1s",
+      "size_x_spread:3",
+      "iii_intervals"
+     ],
+     [
+      "B_1s",
+      "size_x_spread:5",
+      "iii_intervals"
+     ],
+     [
+      "B_1s",
+      "size_x_spread:7",
+      "iii_intervals"
+     ],
+     [
+      "B_1s",
+      "size_x_spread:9",
+      "iii_intervals"
+     ],
+     [
+      "B_1s",
+      "size_x_vol:16",
+      "iii_intervals"
+     ],
+     [
+      "B_1s",
+      "size_x_vol:17",
+      "iii_intervals"
+     ],
+     [
+      "B_1s",
+      "spread:1",
+      "iii_intervals"
+     ],
+     [
+      "B_300s",
+      "size_x_spread:7",
+      "iii_intervals"
+     ],
+     [
+      "B_60s",
+      "spread:1",
+      "iii_intervals"
+     ]
+    ]
+   },
+   "E3": {
+    "entries": 113,
+    "unique_combinations": 113,
+    "unique_over_targets": 66,
+    "horizons": [
+     "A_1m",
+     "B_0",
+     "B_1s",
+     "B_300s",
+     "B_5s"
+    ],
+    "over_prediction_share": 1.0,
+    "median_rel_bias": -0.6823,
+    "priority_entries": 42,
+    "priority_unique_over_targets": 21,
+    "priority_examples": [
+     [
+      "B_0",
+      "btc:2",
+      "iii_intervals"
+     ],
+     [
+      "B_0",
+      "size:5",
+      "iii_intervals"
+     ],
+     [
+      "B_0",
+      "size_x_depth:15",
+      "iii_intervals"
+     ],
+     [
+      "B_0",
+      "size_x_depth:16",
+      "iii_intervals"
+     ],
+     [
+      "B_0",
+      "size_x_spread:10",
+      "iii_intervals"
+     ],
+     [
+      "B_0",
+      "size_x_spread:11",
+      "iii_intervals"
+     ],
+     [
+      "B_0",
+      "size_x_spread:3",
+      "iii_intervals"
+     ],
+     [
+      "B_0",
+      "size_x_spread:7",
+      "iii_intervals"
+     ],
+     [
+      "B_0",
+      "size_x_spread:9",
+      "iii_intervals"
+     ],
+     [
+      "B_0",
+      "size_x_vol:11",
+      "iii_intervals"
+     ],
+     [
+      "B_0",
+      "size_x_vol:15",
+      "iii_intervals"
+     ],
+     [
+      "B_0",
+      "size_x_vol:16",
+      "iii_intervals"
+     ],
+     [
+      "B_0",
+      "size_x_vol:17",
+      "iii_intervals"
+     ],
+     [
+      "B_1s",
+      "size:5",
+      "iii_intervals"
+     ],
+     [
+      "B_1s",
+      "size_x_depth:16",
+      "iii_intervals"
+     ],
+     [
+      "B_1s",
+      "size_x_spread:11",
+      "iii_intervals"
+     ],
+     [
+      "B_1s",
+      "size_x_spread:9",
+      "iii_intervals"
+     ],
+     [
+      "B_1s",
+      "size_x_vol:15",
+      "iii_intervals"
+     ],
+     [
+      "B_1s",
+      "size_x_vol:16",
+      "iii_intervals"
+     ],
+     [
+      "B_5s",
+      "size_x_depth:16",
+      "iii_intervals"
+     ],
+     [
+      "B_5s",
+      "size_x_vol:17",
+      "iii_intervals"
+     ]
+    ]
+   },
+   "E2": {
+    "entries": 90,
+    "unique_combinations": 90,
+    "unique_over_targets": 56,
+    "horizons": [
+     "B_0",
+     "B_1s",
+     "B_300s",
+     "B_5s"
+    ],
+    "over_prediction_share": 0.9889,
+    "median_rel_bias": -0.603,
+    "priority_entries": 16,
+    "priority_unique_over_targets": 8,
+    "priority_examples": [
+     [
+      "B_0",
+      "size:5",
+      "iii_intervals"
+     ],
+     [
+      "B_0",
+      "size_x_depth:15",
+      "iii_intervals"
+     ],
+     [
+      "B_0",
+      "size_x_depth:16",
+      "iii_intervals"
+     ],
+     [
+      "B_0",
+      "size_x_spread:11",
+      "iii_intervals"
+     ],
+     [
+      "B_0",
+      "size_x_spread:9",
+      "iii_intervals"
+     ],
+     [
+      "B_0",
+      "size_x_vol:17",
+      "iii_intervals"
+     ],
+     [
+      "B_1s",
+      "size_x_depth:16",
+      "iii_intervals"
+     ],
+     [
+      "B_1s",
+      "size_x_spread:9",
+      "iii_intervals"
+     ]
+    ]
+   },
+   "E2x0.5": {
+    "entries": 29,
+    "unique_combinations": 29,
+    "unique_over_targets": 25,
+    "horizons": [
+     "B_0",
+     "B_300s"
+    ],
+    "over_prediction_share": 0.8621,
+    "median_rel_bias": -0.1051,
+    "priority_entries": 0,
+    "priority_unique_over_targets": 0,
+    "priority_examples": []
+   }
+  },
+  "mechanical_execution": {
+   "note": "filled from Pillar 1, P2-C and P2-E outputs"
+  }
+ }
+}

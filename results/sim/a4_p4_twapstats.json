@@ -1,0 +1,580 @@
+{
+ "set": "V1",
+ "rules": "A4 Pillar 4 (prereg section 7; references and their use fixed at F1, docs/sim_validation_literature.md sections 2-5\nand results/sim/f1_values.json): comparison with published live evidence. Readings of the text are A-17 in\ndocs/a4_inventory.md. Descriptive: consistency with a published value is not validation. Nothing is tuned.\n\nReading rule (section 7): \"consistent\" = inside the published interval; where none is given, the same sign and shape\n(the weaker check). For shapes read from a CI against a range: consistent = the CI inside it, inconsistent = the CI\nentirely outside it, not demonstrated = overlap. Every comparison also lists its venue and period differences.\n\ntwap  (Talos; V1, or FITA for the smoke run). Simulated TWAP (the 10-slice TWAP of D2) maker share by participation.\n  Windows: starts at 5-minute boundaries whose next 30 minutes are gap-free, uniformly at random (seed 20261213),\n  at most 3 per day and >= 60 minutes apart (V1: all 91 days; smoke: 12 windows). Fixed sizes: 20 / 50 / 100 BTC over\n  10 minutes and 50 / 100 / 200 BTC over 30 minutes (inside Talos's 10-60 minutes; chosen from FIT-b market volumes\n  so that both Talos buckets fill), buy and sell, E2 (primary) and E0, episode seed 9,400,000 + window index.\n  Sensitivity E2_cross_off: the same runs without the env's cross_fill: depth rule (a resting order that the market\n  crosses also trades with the standing opposite size). The maker share depends strongly on that rule, so the level must\n  not be read without it.\n  Participation = Q / (Q + V), V = the tape's taker volume over the scheduled horizon (a live order is part of the\n  market volume it is compared with); Q / V is a sensitivity. Buckets [5%, 10%) and [10%, 15%) (Talos).\n  Statistic: the median over orders of the maker share of the filled quantity, per bucket, pooled over durations and\n  per duration; day bootstrap. Talos gives medians and no interval, so the check is the shape: the share falls from\n  the first bucket to the second. consistent: the 95% CI of the fall is above 0; inconsistent: below 0; else not\n  demonstrated. Fewer than 10 days in a bucket: not estimable. Levels are reported beside Talos's, without a rule.\nunits (Donier & Bonart; Zarinelli et al.; V1, or FITB for the smoke run), P2 extracts, targets raw and ctl (as P2):\n  exponent   P2-A 1 and 5 min: r = Y sigma (Q/V)^d, d on 0.05..1.50 (step 0.01), Y >= 0, weighted LS in bps.\n             Donier & Bonart publish d about 0.5 without an interval: consistent = the 95% CI of d lies inside\n             (0, 1), rising and concave; whether the CI holds 0.5 is reported. (Their 0.4 is the exponent on the\n             trading rate, not on size, so it is not compared here.)\n  size shape log form r = sigma a log10(1 + b Q/V), b on 10^0..10^7 (71 points), against the power law (two\n             parameters each): the sign of SSE_power - SSE_log (Zarinelli et al.: log fits better). consistent: CI\n             above 0.\n  surface    r = Y sigma eta^d F^g, eta = |N| / G, F = G / V_D, d and g on 0.05..1.50 (step 0.01, then a quadratic\n             step to the optimum between grid points), on their domain eta > 1e-3, F < 0.5. The comparison of section 7\n             is the cell A_pooled|raw|surf: duration varies only when 1 and 5 min are pooled, and raw is P2-A's primary\n             target. The other cells (per horizon, ctl, and eta < 0.3, their filter) are sensitivities.\n             Published 0.52 +- 0.01 and 0.54 +- 0.01; F1 reads the +- as one standard error, so section 7's interval rule\n             applies, with the interval value +- 1.96 SE: consistent = our point estimate inside it; inconsistent = our\n             95% CI does not overlap it; else not demonstrated. Whether both CIs lie inside (0, 1) is reported as\n             rising_and_concave; it is not the verdict.\n  decay      P2-B: lambda(h) = sum w x r(h) / sum w x^2 with x = E2's 300-s prediction (as D1); ratios\n             lambda(60 s) and lambda(300 s) over lambda(next snapshot), the burst's completion. Published: about 2/3 of\n             the peak (equities, shape only). shape-consistent = the CI lies inside (0, 1), a partial decay; whether it\n             holds 2/3 is reported. Sensitivity: over lambda(1 s). A burst is not a metaorder: more flow of the same\n             sign usually follows it, so a ratio above 1 shows continued flow and response, not a causal absence of\n             decay.\nElsewhere: Albers et al. (2025), latency of minimum-size taker orders: p4_latency.py.\nNot done: external 1% depth, no citable source at F1 (and ob200 reaches 2 bps only, Amendment 1).\nCIs: 95% percentile day bootstrap, 2,000 resamples, seed 20261209; fits are repeated in every resample.\n",
+ "code_md5": {
+  "scripts/sim/p4_compare.py": "fcb7dcf7361f7fb7e5c4533eedd69225",
+  "scripts/sim/d2_intervention.py": "b6d2860e8ef5a708257cfccd3f71c5b3",
+  "scripts/sim/p2_score.py": "fa9b885054e43d455f6826a5e0b4a3c3",
+  "results/sim/f1_values.json": "fe152c03eec7f8250dc341441dcdcb34",
+  "benchmarks/t20_members.py": "13dcbf2d967023465ebc7530351248ef",
+  "benchmarks/t16_r4_mech.py": "df8d25971fa877a9bb9a7c11596cf7b7",
+  "benchmarks/t15_risk.py": "ca2cbabecca660f365955f84e5329177",
+  "benchmarks/t9_headroom.py": "eefd38d0b285c8ffa0a98a8b8d50e6cd",
+  "benchmarks/t9_diag.py": "423c8084b0a48803b8e55a47adbeeb63",
+  "benchmarks/t7_learn.py": "5594201d9bff931668c4b11296a573a4",
+  "src/agents/scripted_l3.py": "80dc8d55b56efdd8eb0afd52469fe916",
+  "scripts/phase2a_sanity_suite.py": "fdf22e13317aa8d44d19fdabc52bcaa0",
+  "src/envs/wrappers.py": "f1b9a6b7febcac5a9222679bdd485e9f",
+  "src/envs/env_config.py": "b6b2d65cfd923e69fd7ed04e6e667fd7",
+  "src/train/train_l2_system.py": "75b06676bac30e65901c1a2b1afee394",
+  "src/envs/lob_execution_env.py": "7054adc3957c35836cffddfd1ab4529c",
+  "src/envs/market_impact.py": "19e821fa178b697a805cd32bafc82bc4",
+  "src/envs/impact_state.py": "f34ff9feee1365b05cc00057018dd234",
+  "results/t20_impact_calib.json": "393e9ea10eb3942261aa5b5bf8c03577",
+  "configs/system_v3.yaml": "461ea2aa60fb1d76738528ed23ad4d4e"
+ },
+ "windows": 273,
+ "days": 91,
+ "talos": {
+  "5-10%": 0.88,
+  "10-15%": 0.69,
+  "durations_min": [
+   10,
+   60
+  ],
+  "period": "2023Q1"
+ },
+ "cells": {
+  "E2|pooled": {
+   "0.05-0.1": {
+    "orders": 754,
+    "days": 86,
+    "median_maker_share": 0.9178,
+    "ci": [
+     0.9007,
+     0.9253
+    ],
+    "mean_maker_share": 0.8838
+   },
+   "0.1-0.15": {
+    "orders": 514,
+    "days": 89,
+    "median_maker_share": 0.8899,
+    "ci": [
+     0.876,
+     0.9019
+    ],
+    "mean_maker_share": 0.8636
+   },
+   "fall": {
+    "estimate": 0.028,
+    "ci": [
+     0.0095,
+     0.0409
+    ],
+    "verdict": "consistent"
+   }
+  },
+  "E2|pooled|Q_over_tape": {
+   "0.05-0.1": {
+    "orders": 718,
+    "days": 86,
+    "median_maker_share": 0.9181,
+    "ci": [
+     0.9031,
+     0.9292
+    ],
+    "mean_maker_share": 0.886
+   },
+   "0.1-0.15": {
+    "orders": 444,
+    "days": 88,
+    "median_maker_share": 0.8976,
+    "ci": [
+     0.8839,
+     0.9091
+    ],
+    "mean_maker_share": 0.8712
+   },
+   "fall": {
+    "estimate": 0.0205,
+    "ci": [
+     0.0031,
+     0.0346
+    ],
+    "verdict": "consistent"
+   }
+  },
+  "E2|10min": {
+   "0.05-0.1": {
+    "orders": 330,
+    "days": 79,
+    "median_maker_share": 0.8749,
+    "ci": [
+     0.8557,
+     0.8971
+    ],
+    "mean_maker_share": 0.8442
+   },
+   "0.1-0.15": {
+    "orders": 232,
+    "days": 75,
+    "median_maker_share": 0.8499,
+    "ci": [
+     0.8258,
+     0.8802
+    ],
+    "mean_maker_share": 0.8258
+   },
+   "fall": {
+    "estimate": 0.0249,
+    "ci": [
+     -0.0035,
+     0.0522
+    ],
+    "verdict": "not demonstrated"
+   }
+  },
+  "E2|10min|Q_over_tape": {
+   "0.05-0.1": {
+    "orders": 314,
+    "days": 77,
+    "median_maker_share": 0.879,
+    "ci": [
+     0.8597,
+     0.898
+    ],
+    "mean_maker_share": 0.8463
+   },
+   "0.1-0.15": {
+    "orders": 200,
+    "days": 67,
+    "median_maker_share": 0.8511,
+    "ci": [
+     0.8298,
+     0.8802
+    ],
+    "mean_maker_share": 0.8334
+   },
+   "fall": {
+    "estimate": 0.0279,
+    "ci": [
+     -0.0049,
+     0.0544
+    ],
+    "verdict": "not demonstrated"
+   }
+  },
+  "E2|30min": {
+   "0.05-0.1": {
+    "orders": 424,
+    "days": 86,
+    "median_maker_share": 0.9394,
+    "ci": [
+     0.929,
+     0.9505
+    ],
+    "mean_maker_share": 0.9146
+   },
+   "0.1-0.15": {
+    "orders": 282,
+    "days": 81,
+    "median_maker_share": 0.9198,
+    "ci": [
+     0.9019,
+     0.938
+    ],
+    "mean_maker_share": 0.8948
+   },
+   "fall": {
+    "estimate": 0.0196,
+    "ci": [
+     0.0064,
+     0.0394
+    ],
+    "verdict": "consistent"
+   }
+  },
+  "E2|30min|Q_over_tape": {
+   "0.05-0.1": {
+    "orders": 404,
+    "days": 85,
+    "median_maker_share": 0.9464,
+    "ci": [
+     0.9316,
+     0.954
+    ],
+    "mean_maker_share": 0.9168
+   },
+   "0.1-0.15": {
+    "orders": 244,
+    "days": 75,
+    "median_maker_share": 0.9257,
+    "ci": [
+     0.9176,
+     0.9409
+    ],
+    "mean_maker_share": 0.9022
+   },
+   "fall": {
+    "estimate": 0.0207,
+    "ci": [
+     0.0012,
+     0.0308
+    ],
+    "verdict": "consistent"
+   }
+  },
+  "E0|pooled": {
+   "0.05-0.1": {
+    "orders": 754,
+    "days": 86,
+    "median_maker_share": 0.9352,
+    "ci": [
+     0.9252,
+     0.9466
+    ],
+    "mean_maker_share": 0.9019
+   },
+   "0.1-0.15": {
+    "orders": 514,
+    "days": 89,
+    "median_maker_share": 0.9219,
+    "ci": [
+     0.9056,
+     0.9345
+    ],
+    "mean_maker_share": 0.8852
+   },
+   "fall": {
+    "estimate": 0.0133,
+    "ci": [
+     0.0008,
+     0.028
+    ],
+    "verdict": "consistent"
+   }
+  },
+  "E0|pooled|Q_over_tape": {
+   "0.05-0.1": {
+    "orders": 718,
+    "days": 86,
+    "median_maker_share": 0.9376,
+    "ci": [
+     0.9308,
+     0.9497
+    ],
+    "mean_maker_share": 0.9038
+   },
+   "0.1-0.15": {
+    "orders": 444,
+    "days": 88,
+    "median_maker_share": 0.9268,
+    "ci": [
+     0.9181,
+     0.9384
+    ],
+    "mean_maker_share": 0.8919
+   },
+   "fall": {
+    "estimate": 0.0108,
+    "ci": [
+     -0.0005,
+     0.0244
+    ],
+    "verdict": "not demonstrated"
+   }
+  },
+  "E0|10min": {
+   "0.05-0.1": {
+    "orders": 330,
+    "days": 79,
+    "median_maker_share": 0.8896,
+    "ci": [
+     0.8732,
+     0.9
+    ],
+    "mean_maker_share": 0.8598
+   },
+   "0.1-0.15": {
+    "orders": 232,
+    "days": 75,
+    "median_maker_share": 0.8759,
+    "ci": [
+     0.8572,
+     0.8974
+    ],
+    "mean_maker_share": 0.8426
+   },
+   "fall": {
+    "estimate": 0.0137,
+    "ci": [
+     -0.0065,
+     0.0319
+    ],
+    "verdict": "not demonstrated"
+   }
+  },
+  "E0|10min|Q_over_tape": {
+   "0.05-0.1": {
+    "orders": 314,
+    "days": 77,
+    "median_maker_share": 0.8951,
+    "ci": [
+     0.8767,
+     0.9052
+    ],
+    "mean_maker_share": 0.8624
+   },
+   "0.1-0.15": {
+    "orders": 200,
+    "days": 67,
+    "median_maker_share": 0.881,
+    "ci": [
+     0.8594,
+     0.8976
+    ],
+    "mean_maker_share": 0.8496
+   },
+   "fall": {
+    "estimate": 0.0141,
+    "ci": [
+     -0.0085,
+     0.0336
+    ],
+    "verdict": "not demonstrated"
+   }
+  },
+  "E0|30min": {
+   "0.05-0.1": {
+    "orders": 424,
+    "days": 86,
+    "median_maker_share": 0.9612,
+    "ci": [
+     0.9497,
+     0.9736
+    ],
+    "mean_maker_share": 0.9347
+   },
+   "0.1-0.15": {
+    "orders": 282,
+    "days": 81,
+    "median_maker_share": 0.9502,
+    "ci": [
+     0.9381,
+     0.9634
+    ],
+    "mean_maker_share": 0.9202
+   },
+   "fall": {
+    "estimate": 0.011,
+    "ci": [
+     -0.0018,
+     0.0239
+    ],
+    "verdict": "not demonstrated"
+   }
+  },
+  "E0|30min|Q_over_tape": {
+   "0.05-0.1": {
+    "orders": 404,
+    "days": 85,
+    "median_maker_share": 0.963,
+    "ci": [
+     0.9501,
+     0.9745
+    ],
+    "mean_maker_share": 0.936
+   },
+   "0.1-0.15": {
+    "orders": 244,
+    "days": 75,
+    "median_maker_share": 0.9541,
+    "ci": [
+     0.9386,
+     0.9706
+    ],
+    "mean_maker_share": 0.9265
+   },
+   "fall": {
+    "estimate": 0.0089,
+    "ci": [
+     -0.0062,
+     0.0239
+    ],
+    "verdict": "not demonstrated"
+   }
+  },
+  "E2_cross_off|pooled": {
+   "0.05-0.1": {
+    "orders": 754,
+    "days": 86,
+    "median_maker_share": 0.7529,
+    "ci": [
+     0.7371,
+     0.7732
+    ],
+    "mean_maker_share": 0.7366
+   },
+   "0.1-0.15": {
+    "orders": 514,
+    "days": 89,
+    "median_maker_share": 0.6704,
+    "ci": [
+     0.6498,
+     0.7001
+    ],
+    "mean_maker_share": 0.6663
+   },
+   "fall": {
+    "estimate": 0.0824,
+    "ci": [
+     0.0617,
+     0.1035
+    ],
+    "verdict": "consistent"
+   }
+  },
+  "E2_cross_off|pooled|Q_over_tape": {
+   "0.05-0.1": {
+    "orders": 718,
+    "days": 86,
+    "median_maker_share": 0.7685,
+    "ci": [
+     0.7461,
+     0.7863
+    ],
+    "mean_maker_share": 0.7455
+   },
+   "0.1-0.15": {
+    "orders": 444,
+    "days": 88,
+    "median_maker_share": 0.6888,
+    "ci": [
+     0.6644,
+     0.7195
+    ],
+    "mean_maker_share": 0.6826
+   },
+   "fall": {
+    "estimate": 0.0797,
+    "ci": [
+     0.0459,
+     0.1027
+    ],
+    "verdict": "consistent"
+   }
+  },
+  "E2_cross_off|10min": {
+   "0.05-0.1": {
+    "orders": 330,
+    "days": 79,
+    "median_maker_share": 0.6834,
+    "ci": [
+     0.6511,
+     0.7056
+    ],
+    "mean_maker_share": 0.6748
+   },
+   "0.1-0.15": {
+    "orders": 232,
+    "days": 75,
+    "median_maker_share": 0.6136,
+    "ci": [
+     0.5836,
+     0.6415
+    ],
+    "mean_maker_share": 0.6122
+   },
+   "fall": {
+    "estimate": 0.0697,
+    "ci": [
+     0.0366,
+     0.0996
+    ],
+    "verdict": "consistent"
+   }
+  },
+  "E2_cross_off|10min|Q_over_tape": {
+   "0.05-0.1": {
+    "orders": 314,
+    "days": 77,
+    "median_maker_share": 0.6935,
+    "ci": [
+     0.6582,
+     0.715
+    ],
+    "mean_maker_share": 0.685
+   },
+   "0.1-0.15": {
+    "orders": 200,
+    "days": 67,
+    "median_maker_share": 0.623,
+    "ci": [
+     0.5915,
+     0.6549
+    ],
+    "mean_maker_share": 0.6251
+   },
+   "fall": {
+    "estimate": 0.0705,
+    "ci": [
+     0.0295,
+     0.1014
+    ],
+    "verdict": "consistent"
+   }
+  },
+  "E2_cross_off|30min": {
+   "0.05-0.1": {
+    "orders": 424,
+    "days": 86,
+    "median_maker_share": 0.8057,
+    "ci": [
+     0.7791,
+     0.8186
+    ],
+    "mean_maker_share": 0.7848
+   },
+   "0.1-0.15": {
+    "orders": 282,
+    "days": 81,
+    "median_maker_share": 0.7233,
+    "ci": [
+     0.6939,
+     0.7549
+    ],
+    "mean_maker_share": 0.7109
+   },
+   "fall": {
+    "estimate": 0.0824,
+    "ci": [
+     0.0484,
+     0.1088
+    ],
+    "verdict": "consistent"
+   }
+  },
+  "E2_cross_off|30min|Q_over_tape": {
+   "0.05-0.1": {
+    "orders": 404,
+    "days": 85,
+    "median_maker_share": 0.8125,
+    "ci": [
+     0.7925,
+     0.8269
+    ],
+    "mean_maker_share": 0.7925
+   },
+   "0.1-0.15": {
+    "orders": 244,
+    "days": 75,
+    "median_maker_share": 0.7538,
+    "ci": [
+     0.7143,
+     0.7822
+    ],
+    "mean_maker_share": 0.7298
+   },
+   "fall": {
+    "estimate": 0.0587,
+    "ci": [
+     0.0307,
+     0.0938
+    ],
+    "verdict": "consistent"
+   }
+  }
+ },
+ "differences": "Talos: its own TWAP logic, multi-venue, multi-asset, spot and derivatives, 2023 Q1, vendor-reported, order count not stated. Ours: one venue, BTC perpetual, 2025-26, the simulator's queue model, a 10-slice TWAP that rests at the touch and crosses at slice end. The maker share depends on the env's cross_fill rule (cells E2 and E2_cross_off). RPI trades are not in the tape volume"
+}

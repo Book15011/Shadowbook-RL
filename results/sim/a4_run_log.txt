@@ -1,0 +1,57 @@
+## run_a4_part1.out
+22:36:26 start p2_extract
+22:36:47 done p2_extract
+22:36:48 start p2_score
+22:41:11 done p2_score
+22:41:11 start p2c
+22:41:51 done p2c
+22:41:51 start p2e
+22:42:04 done p2e
+22:42:04 start p2_weakness
+22:42:05 done p2_weakness
+22:42:05 start p4_units
+22:42:23 done p4_units
+22:42:23 start p4_latency
+22:42:44 done p4_latency
+22:42:44 start p4_windows
+22:42:45 done p4_windows
+22:42:45 start p4_twap
+## run_a4_part2.out
+22:55:19 start p4_twap
+## run_a4.out
+23:10:02 start p4_twap
+23:32:35 done p4_twap
+23:32:35 start p4_twapstats
+23:32:36 done p4_twapstats
+23:32:36 start p3_ja_full
+23:38:44 done p3_ja_full
+23:38:44 start p3_ja_grid
+00:04:39 done p3_ja_grid
+00:04:40 start p3_part2
+00:52:02 done p3_part2
+00:52:02 start p1_env
+00:56:23 done p1_env
+00:56:24 start p1_hft
+00:56:40 done p1_hft
+00:56:40 start p1_score
+00:56:47 done p1_score
+00:56:47 start d2_windows
+00:56:48 done d2_windows
+00:56:49 start d2_run
+04:44:15 done d2_run
+04:44:15 start d2_analyse
+04:44:18 done d2_analyse
+04:44:19 A4 ALL DONE
+## md5 of the original outputs
+ad800c3e645ee10d95a19536fa91741b  v1/p1.json
+31cc1dbf9273f0b3eabd015502203d32  v1/p2_score.json
+75dab0fe34570d82db0ffeb757a60ed5  v1/p2_weakness.json
+2a9a37def613050bc5addba7d8a4bb65  v1/p2c.json
+7a7e04bf5b6afe71e2135425885fa0fd  v1/p2e.json
+4896ad7dcd7f74fba01af215078c45a5  v1/p3_part2.json
+fceb795d62f18de3b5290e3b9e6ee363  v1/p4_latency.json
+6274e5ab6699a6b8dd4d77ae55e7ddb3  v1/p4_twapstats.json
+95397e7298241e7f37f8cd818fbb5133  v1/p4_units.json
+87ef9b447b002d93f367eeebdb12ad8d  d2_V1/d2_results.json
+9dc80794ac9e031c145726cbd49ef949  d2_V1/windows.json
+7ea1b73d97d0b39f3407bf5d3a47f1f4  p4_V1/windows.json

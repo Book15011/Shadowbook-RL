@@ -1,0 +1,488 @@
+{
+ "set": "V1",
+ "days": 91,
+ "rules": "A4 Pillar 4 (prereg section 7; references and their use fixed at F1, docs/sim_validation_literature.md sections 2-5\nand results/sim/f1_values.json): comparison with published live evidence. Readings of the text are A-17 in\ndocs/a4_inventory.md. Descriptive: consistency with a published value is not validation. Nothing is tuned.\n\nReading rule (section 7): \"consistent\" = inside the published interval; where none is given, the same sign and shape\n(the weaker check). For shapes read from a CI against a range: consistent = the CI inside it, inconsistent = the CI\nentirely outside it, not demonstrated = overlap. Every comparison also lists its venue and period differences.\n\ntwap  (Talos; V1, or FITA for the smoke run). Simulated TWAP (the 10-slice TWAP of D2) maker share by participation.\n  Windows: starts at 5-minute boundaries whose next 30 minutes are gap-free, uniformly at random (seed 20261213),\n  at most 3 per day and >= 60 minutes apart (V1: all 91 days; smoke: 12 windows). Fixed sizes: 20 / 50 / 100 BTC over\n  10 minutes and 50 / 100 / 200 BTC over 30 minutes (inside Talos's 10-60 minutes; chosen from FIT-b market volumes\n  so that both Talos buckets fill), buy and sell, E2 (primary) and E0, episode seed 9,400,000 + window index.\n  Sensitivity E2_cross_off: the same runs without the env's cross_fill: depth rule (a resting order that the market\n  crosses also trades with the standing opposite size). The maker share depends strongly on that rule, so the level must\n  not be read without it.\n  Participation = Q / (Q + V), V = the tape's taker volume over the scheduled horizon (a live order is part of the\n  market volume it is compared with); Q / V is a sensitivity. Buckets [5%, 10%) and [10%, 15%) (Talos).\n  Statistic: the median over orders of the maker share of the filled quantity, per bucket, pooled over durations and\n  per duration; day bootstrap. Talos gives medians and no interval, so the check is the shape: the share falls from\n  the first bucket to the second. consistent: the 95% CI of the fall is above 0; inconsistent: below 0; else not\n  demonstrated. Fewer than 10 days in a bucket: not estimable. Levels are reported beside Talos's, without a rule.\nunits (Donier & Bonart; Zarinelli et al.; V1, or FITB for the smoke run), P2 extracts, targets raw and ctl (as P2):\n  exponent   P2-A 1 and 5 min: r = Y sigma (Q/V)^d, d on 0.05..1.50 (step 0.01), Y >= 0, weighted LS in bps.\n             Donier & Bonart publish d about 0.5 without an interval: consistent = the 95% CI of d lies inside\n             (0, 1), rising and concave; whether the CI holds 0.5 is reported. (Their 0.4 is the exponent on the\n             trading rate, not on size, so it is not compared here.)\n  size shape log form r = sigma a log10(1 + b Q/V), b on 10^0..10^7 (71 points), against the power law (two\n             parameters each): the sign of SSE_power - SSE_log (Zarinelli et al.: log fits better). consistent: CI\n             above 0.\n  surface    r = Y sigma eta^d F^g, eta = |N| / G, F = G / V_D, d and g on 0.05..1.50 (step 0.01, then a quadratic\n             step to the optimum between grid points), on their domain eta > 1e-3, F < 0.5. The comparison of section 7\n             is the cell A_pooled|raw|surf: duration varies only when 1 and 5 min are pooled, and raw is P2-A's primary\n             target. The other cells (per horizon, ctl, and eta < 0.3, their filter) are sensitivities.\n             Published 0.52 +- 0.01 and 0.54 +- 0.01; F1 reads the +- as one standard error, so section 7's interval rule\n             applies, with the interval value +- 1.96 SE: consistent = our point estimate inside it; inconsistent = our\n             95% CI does not overlap it; else not demonstrated. Whether both CIs lie inside (0, 1) is reported as\n             rising_and_concave; it is not the verdict.\n  decay      P2-B: lambda(h) = sum w x r(h) / sum w x^2 with x = E2's 300-s prediction (as D1); ratios\n             lambda(60 s) and lambda(300 s) over lambda(next snapshot), the burst's completion. Published: about 2/3 of\n             the peak (equities, shape only). shape-consistent = the CI lies inside (0, 1), a partial decay; whether it\n             holds 2/3 is reported. Sensitivity: over lambda(1 s). A burst is not a metaorder: more flow of the same\n             sign usually follows it, so a ratio above 1 shows continued flow and response, not a causal absence of\n             decay.\nElsewhere: Albers et al. (2025), latency of minimum-size taker orders: p4_latency.py.\nNot done: external 1% depth, no citable source at F1 (and ob200 reaches 2 bps only, Amendment 1).\nCIs: 95% percentile day bootstrap, 2,000 resamples, seed 20261209; fits are repeated in every resample.\n",
+ "code_md5": {
+  "scripts/sim/p4_compare.py": "fcb7dcf7361f7fb7e5c4533eedd69225",
+  "scripts/sim/d2_intervention.py": "b6d2860e8ef5a708257cfccd3f71c5b3",
+  "scripts/sim/p2_score.py": "fa9b885054e43d455f6826a5e0b4a3c3",
+  "results/sim/f1_values.json": "fe152c03eec7f8250dc341441dcdcb34"
+ },
+ "published": {
+  "bitcoin_delta": 0.5,
+  "bitcoin_delta_prime": 0.4,
+  "zarinelli_full_power": {
+   "Y": [
+    0.15,
+    0.01
+   ],
+   "delta": [
+    0.47,
+    0.02
+   ],
+   "delta_se_text": 0.01,
+   "E_RMS": 6.7
+  },
+  "zarinelli_full_log": {
+   "a": [
+    0.028,
+    0.001
+   ],
+   "b": [
+    465,
+    33
+   ],
+   "E_RMS": 2.8
+  },
+  "zarinelli_surface_power": {
+   "Y": [
+    0.207,
+    0.005
+   ],
+   "delta": [
+    0.52,
+    0.01
+   ],
+   "gamma1": [
+    0.54,
+    0.01
+   ],
+   "E_RMS": 2.46
+  },
+  "zarinelli_surface_log": {
+   "a": [
+    0.035,
+    0.001
+   ],
+   "b": [
+    60,
+    3
+   ],
+   "c": [
+    61,
+    2
+   ],
+   "E_RMS": 1.44
+  },
+  "decay_permanent_over_peak_equities": "approx 2/3 (slightly higher)",
+  "decay_isolated_btc": "consistent with zero",
+  "talos_median_maker_rate": {
+   "5-10%": 0.88,
+   "10-15%": 0.69,
+   "durations_min": [
+    10,
+    60
+   ],
+   "period": "2023Q1"
+  },
+  "albers_2025": "not accessed",
+  "kaiko_1pct_depth": "no citable source"
+ },
+ "differences": {
+  "Donier & Bonart (2015)": "metaorders with known owners on MtGox BTC/USD, 2011-2013; ours is the response to net taker flow in fixed time buckets",
+  "Zarinelli et al. (2015)": "institutional metaorders in US equities (Ancerno), 2007-2009, high-low volatility, peak at completion; ours is net flow in time buckets and single bursts"
+ },
+ "cells": {
+  "A_1m|raw|exponent": {
+   "d": 0.59,
+   "d_ci": [
+    0.56,
+    0.61
+   ],
+   "Y": 1.8785,
+   "grid_edge_share": 0.0,
+   "holds_0.5": false,
+   "shape": "consistent"
+  },
+  "A_1m|raw|size_shape": {
+   "log_b": 2511.886431509582,
+   "log_a": 0.0644,
+   "b_grid_edge_share": 0.0,
+   "rel_SSE_power_minus_log": -0.01585,
+   "ci": [
+    -0.02165,
+    -0.01079
+   ],
+   "log_fits_better": "inconsistent"
+  },
+  "A_5m|raw|exponent": {
+   "d": 0.69,
+   "d_ci": [
+    0.66,
+    0.72
+   ],
+   "Y": 4.2615,
+   "grid_edge_share": 0.0,
+   "holds_0.5": false,
+   "shape": "consistent"
+  },
+  "A_5m|raw|size_shape": {
+   "log_b": 398.1071705534973,
+   "log_a": 0.2441,
+   "b_grid_edge_share": 0.0,
+   "rel_SSE_power_minus_log": -0.01596,
+   "ci": [
+    -0.02219,
+    -0.009458
+   ],
+   "log_fits_better": "inconsistent"
+  },
+  "A_1m|raw|surf": {
+   "role": "sensitivity",
+   "delta": 0.5381,
+   "delta_ci": [
+    0.5047,
+    0.574
+   ],
+   "gamma": 0.5981,
+   "gamma_ci": [
+    0.5651,
+    0.6291
+   ],
+   "Y_at_grid_point": 1.9265,
+   "units": 130158,
+   "published_interval_verdict": {
+    "delta": "consistent",
+    "gamma": "inconsistent"
+   },
+   "rising_and_concave": "yes"
+  },
+  "A_1m|raw|surf_eta03": {
+   "role": "sensitivity",
+   "delta": 0.9109,
+   "delta_ci": [
+    0.66,
+    1.369
+   ],
+   "gamma": 0.7365,
+   "gamma_ci": [
+    0.6581,
+    0.8311
+   ],
+   "Y_at_grid_point": 7.4597,
+   "units": 53608,
+   "published_interval_verdict": {
+    "delta": "inconsistent",
+    "gamma": "inconsistent"
+   },
+   "rising_and_concave": "undecided"
+  },
+  "A_5m|raw|surf": {
+   "role": "sensitivity",
+   "delta": 0.5264,
+   "delta_ci": [
+    0.485,
+    0.5748
+   ],
+   "gamma": 0.7322,
+   "gamma_ci": [
+    0.7008,
+    0.7651
+   ],
+   "Y_at_grid_point": 4.3282,
+   "units": 25939,
+   "published_interval_verdict": {
+    "delta": "consistent",
+    "gamma": "inconsistent"
+   },
+   "rising_and_concave": "yes"
+  },
+  "A_5m|raw|surf_eta03": {
+   "role": "sensitivity",
+   "delta": 0.7651,
+   "delta_ci": [
+    0.6437,
+    0.8891
+   ],
+   "gamma": 0.7723,
+   "gamma_ci": [
+    0.7225,
+    0.8197
+   ],
+   "Y_at_grid_point": 7.7973,
+   "units": 15847,
+   "published_interval_verdict": {
+    "delta": "inconsistent",
+    "gamma": "inconsistent"
+   },
+   "rising_and_concave": "yes"
+  },
+  "A_pooled|raw|surf": {
+   "role": "primary",
+   "delta": 0.4981,
+   "delta_ci": [
+    0.4701,
+    0.5306
+   ],
+   "gamma": 0.6852,
+   "gamma_ci": [
+    0.6614,
+    0.7093
+   ],
+   "Y_at_grid_point": 3.3338,
+   "units": 156097,
+   "published_interval_verdict": {
+    "delta": "not demonstrated",
+    "gamma": "inconsistent"
+   },
+   "rising_and_concave": "yes"
+  },
+  "A_pooled|raw|surf_eta03": {
+   "role": "sensitivity",
+   "delta": 0.7948,
+   "delta_ci": [
+    0.6616,
+    0.9514
+   ],
+   "gamma": 0.776,
+   "gamma_ci": [
+    0.7366,
+    0.8144
+   ],
+   "Y_at_grid_point": 8.2261,
+   "units": 69455,
+   "published_interval_verdict": {
+    "delta": "inconsistent",
+    "gamma": "inconsistent"
+   },
+   "rising_and_concave": "yes"
+  },
+  "B_60s|raw|decay_over_next_snapshot": {
+   "ratio": 1.4849,
+   "ci": [
+    1.3986,
+    1.5773
+   ],
+   "holds_two_thirds": false,
+   "shape": "inconsistent"
+  },
+  "B_300s|raw|decay_over_next_snapshot": {
+   "ratio": 1.4877,
+   "ci": [
+    1.32,
+    1.651
+   ],
+   "holds_two_thirds": false,
+   "shape": "inconsistent"
+  },
+  "B_60s|raw|decay_over_1s": {
+   "ratio": 0.9941,
+   "ci": [
+    0.9343,
+    1.0578
+   ],
+   "holds_two_thirds": false,
+   "shape": "not demonstrated"
+  },
+  "B_300s|raw|decay_over_1s": {
+   "ratio": 0.996,
+   "ci": [
+    0.8816,
+    1.1061
+   ],
+   "holds_two_thirds": false,
+   "shape": "not demonstrated"
+  },
+  "A_1m|ctl|exponent": {
+   "d": 0.58,
+   "d_ci": [
+    0.56,
+    0.6
+   ],
+   "Y": 1.8245,
+   "grid_edge_share": 0.0,
+   "holds_0.5": false,
+   "shape": "consistent"
+  },
+  "A_1m|ctl|size_shape": {
+   "log_b": 3162.2776601683795,
+   "log_a": 0.0589,
+   "b_grid_edge_share": 0.0,
+   "rel_SSE_power_minus_log": -0.01635,
+   "ci": [
+    -0.02265,
+    -0.01101
+   ],
+   "log_fits_better": "inconsistent"
+  },
+  "A_5m|ctl|exponent": {
+   "d": 0.68,
+   "d_ci": [
+    0.66,
+    0.71
+   ],
+   "Y": 4.1311,
+   "grid_edge_share": 0.0,
+   "holds_0.5": false,
+   "shape": "consistent"
+  },
+  "A_5m|ctl|size_shape": {
+   "log_b": 398.1071705534973,
+   "log_a": 0.2506,
+   "b_grid_edge_share": 0.0,
+   "rel_SSE_power_minus_log": -0.017,
+   "ci": [
+    -0.02414,
+    -0.01016
+   ],
+   "log_fits_better": "inconsistent"
+  },
+  "A_1m|ctl|surf": {
+   "role": "sensitivity",
+   "delta": 0.5527,
+   "delta_ci": [
+    0.5194,
+    0.5886
+   ],
+   "gamma": 0.5855,
+   "gamma_ci": [
+    0.5535,
+    0.6153
+   ],
+   "Y_at_grid_point": 1.8987,
+   "units": 130158,
+   "published_interval_verdict": {
+    "delta": "not demonstrated",
+    "gamma": "not demonstrated"
+   },
+   "rising_and_concave": "yes"
+  },
+  "A_1m|ctl|surf_eta03": {
+   "role": "sensitivity",
+   "delta": 0.9148,
+   "delta_ci": [
+    0.672,
+    1.3399
+   ],
+   "gamma": 0.7273,
+   "gamma_ci": [
+    0.6496,
+    0.8171
+   ],
+   "Y_at_grid_point": 7.357,
+   "units": 53608,
+   "published_interval_verdict": {
+    "delta": "inconsistent",
+    "gamma": "inconsistent"
+   },
+   "rising_and_concave": "undecided"
+  },
+  "A_5m|ctl|surf": {
+   "role": "sensitivity",
+   "delta": 0.5318,
+   "delta_ci": [
+    0.4921,
+    0.579
+   ],
+   "gamma": 0.7205,
+   "gamma_ci": [
+    0.6898,
+    0.7522
+   ],
+   "Y_at_grid_point": 4.2409,
+   "units": 25939,
+   "published_interval_verdict": {
+    "delta": "consistent",
+    "gamma": "inconsistent"
+   },
+   "rising_and_concave": "yes"
+  },
+  "A_5m|ctl|surf_eta03": {
+   "role": "sensitivity",
+   "delta": 0.7679,
+   "delta_ci": [
+    0.6527,
+    0.8867
+   ],
+   "gamma": 0.764,
+   "gamma_ci": [
+    0.7158,
+    0.8108
+   ],
+   "Y_at_grid_point": 7.624,
+   "units": 15847,
+   "published_interval_verdict": {
+    "delta": "inconsistent",
+    "gamma": "inconsistent"
+   },
+   "rising_and_concave": "yes"
+  },
+  "A_pooled|ctl|surf": {
+   "role": "sensitivity",
+   "delta": 0.5058,
+   "delta_ci": [
+    0.4784,
+    0.5379
+   ],
+   "gamma": 0.673,
+   "gamma_ci": [
+    0.6496,
+    0.6962
+   ],
+   "Y_at_grid_point": 3.0979,
+   "units": 156097,
+   "published_interval_verdict": {
+    "delta": "consistent",
+    "gamma": "inconsistent"
+   },
+   "rising_and_concave": "yes"
+  },
+  "A_pooled|ctl|surf_eta03": {
+   "role": "sensitivity",
+   "delta": 0.7979,
+   "delta_ci": [
+    0.6697,
+    0.9502
+   ],
+   "gamma": 0.7681,
+   "gamma_ci": [
+    0.7295,
+    0.8052
+   ],
+   "Y_at_grid_point": 8.1628,
+   "units": 69455,
+   "published_interval_verdict": {
+    "delta": "inconsistent",
+    "gamma": "inconsistent"
+   },
+   "rising_and_concave": "yes"
+  },
+  "B_60s|ctl|decay_over_next_snapshot": {
+   "ratio": 1.2372,
+   "ci": [
+    1.1465,
+    1.332
+   ],
+   "holds_two_thirds": false,
+   "shape": "inconsistent"
+  },
+  "B_300s|ctl|decay_over_next_snapshot": {
+   "ratio": 1.3563,
+   "ci": [
+    1.1752,
+    1.5299
+   ],
+   "holds_two_thirds": false,
+   "shape": "inconsistent"
+  },
+  "B_60s|ctl|decay_over_1s": {
+   "ratio": 0.9035,
+   "ci": [
+    0.8349,
+    0.9776
+   ],
+   "holds_two_thirds": false,
+   "shape": "consistent"
+  },
+  "B_300s|ctl|decay_over_1s": {
+   "ratio": 0.9905,
+   "ci": [
+    0.8561,
+    1.1212
+   ],
+   "holds_two_thirds": false,
+   "shape": "not demonstrated"
+  }
+ },
+ "secs": 17.0
+}
