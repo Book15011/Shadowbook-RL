@@ -1,0 +1,1411 @@
+{
+ "fill_files": 107,
+ "book_files": 107,
+ "days": {
+  "2025-12-15": {
+   "rows": 1136550,
+   "taker_rows": 568275,
+   "twap_rows": 38963,
+   "liq_rows": 5323,
+   "addresses": 15735,
+   "book_rows": 1376,
+   "sides": [
+    "buy",
+    "sell"
+   ],
+   "maker_rows_minus_pairs": 0
+  },
+  "2025-12-16": {
+   "rows": 947260,
+   "taker_rows": 473630,
+   "twap_rows": 52743,
+   "liq_rows": 1485,
+   "addresses": 12598,
+   "book_rows": 1440,
+   "sides": [
+    "buy",
+    "sell"
+   ],
+   "maker_rows_minus_pairs": 0
+  },
+  "2025-12-17": {
+   "rows": 1046360,
+   "taker_rows": 523180,
+   "twap_rows": 42536,
+   "liq_rows": 4477,
+   "addresses": 13224,
+   "book_rows": 1440,
+   "sides": [
+    "buy",
+    "sell"
+   ],
+   "maker_rows_minus_pairs": 0
+  },
+  "2025-12-18": {
+   "rows": 1043496,
+   "taker_rows": 521748,
+   "twap_rows": 38374,
+   "liq_rows": 5384,
+   "addresses": 13571,
+   "book_rows": 1440,
+   "sides": [
+    "buy",
+    "sell"
+   ],
+   "maker_rows_minus_pairs": 0
+  },
+  "2025-12-19": {
+   "rows": 1037550,
+   "taker_rows": 518775,
+   "twap_rows": 57805,
+   "liq_rows": 3116,
+   "addresses": 12309,
+   "book_rows": 1440,
+   "sides": [
+    "buy",
+    "sell"
+   ],
+   "maker_rows_minus_pairs": 0
+  },
+  "2025-12-20": {
+   "rows": 241978,
+   "taker_rows": 120989,
+   "twap_rows": 22798,
+   "liq_rows": 10,
+   "addresses": 6387,
+   "book_rows": 1439,
+   "sides": [
+    "buy",
+    "sell"
+   ],
+   "maker_rows_minus_pairs": 0
+  },
+  "2025-12-21": {
+   "rows": 385034,
+   "taker_rows": 192517,
+   "twap_rows": 21567,
+   "liq_rows": 362,
+   "addresses": 7199,
+   "book_rows": 1440,
+   "sides": [
+    "buy",
+    "sell"
+   ],
+   "maker_rows_minus_pairs": 0
+  },
+  "2025-12-22": {
+   "rows": 855026,
+   "taker_rows": 427513,
+   "twap_rows": 30660,
+   "liq_rows": 3641,
+   "addresses": 12285,
+   "book_rows": 1440,
+   "sides": [
+    "buy",
+    "sell"
+   ],
+   "maker_rows_minus_pairs": 0
+  },
+  "2025-12-23": {
+   "rows": 741650,
+   "taker_rows": 370825,
+   "twap_rows": 31535,
+   "liq_rows": 2365,
+   "addresses": 10925,
+   "book_rows": 1440,
+   "sides": [
+    "buy",
+    "sell"
+   ],
+   "maker_rows_minus_pairs": 0
+  },
+  "2025-12-24": {
+   "rows": 537224,
+   "taker_rows": 268612,
+   "twap_rows": 32550,
+   "liq_rows": 1229,
+   "addresses": 8703,
+   "book_rows": 1440,
+   "sides": [
+    "buy",
+    "sell"
+   ],
+   "maker_rows_minus_pairs": 0
+  },
+  "2025-12-25": {
+   "rows": 411262,
+   "taker_rows": 205631,
+   "twap_rows": 32337,
+   "liq_rows": 1233,
+   "addresses": 7424,
+   "book_rows": 1440,
+   "sides": [
+    "buy",
+    "sell"
+   ],
+   "maker_rows_minus_pairs": 0
+  },
+  "2025-12-26": {
+   "rows": 747462,
+   "taker_rows": 373731,
+   "twap_rows": 30933,
+   "liq_rows": 2952,
+   "addresses": 9840,
+   "book_rows": 1440,
+   "sides": [
+    "buy",
+    "sell"
+   ],
+   "maker_rows_minus_pairs": 0
+  },
+  "2025-12-27": {
+   "rows": 175126,
+   "taker_rows": 87563,
+   "twap_rows": 18574,
+   "liq_rows": 34,
+   "addresses": 5862,
+   "book_rows": 1440,
+   "sides": [
+    "buy",
+    "sell"
+   ],
+   "maker_rows_minus_pairs": 0
+  },
+  "2025-12-28": {
+   "rows": 220922,
+   "taker_rows": 110461,
+   "twap_rows": 19180,
+   "liq_rows": 9,
+   "addresses": 6266,
+   "book_rows": 1440,
+   "sides": [
+    "buy",
+    "sell"
+   ],
+   "maker_rows_minus_pairs": 0
+  },
+  "2025-12-29": {
+   "rows": 853636,
+   "taker_rows": 426818,
+   "twap_rows": 44474,
+   "liq_rows": 2769,
+   "addresses": 12514,
+   "book_rows": 1440,
+   "sides": [
+    "buy",
+    "sell"
+   ],
+   "maker_rows_minus_pairs": 0
+  },
+  "2025-12-30": {
+   "rows": 573024,
+   "taker_rows": 286512,
+   "twap_rows": 30350,
+   "liq_rows": 1106,
+   "addresses": 9982,
+   "book_rows": 1440,
+   "sides": [
+    "buy",
+    "sell"
+   ],
+   "maker_rows_minus_pairs": 0
+  },
+  "2025-12-31": {
+   "rows": 439404,
+   "taker_rows": 219702,
+   "twap_rows": 29954,
+   "liq_rows": 1101,
+   "addresses": 8863,
+   "book_rows": 1440,
+   "sides": [
+    "buy",
+    "sell"
+   ],
+   "maker_rows_minus_pairs": 0
+  },
+  "2026-01-01": {
+   "rows": 268138,
+   "taker_rows": 134069,
+   "twap_rows": 22490,
+   "liq_rows": 375,
+   "addresses": 7430,
+   "book_rows": 1440,
+   "sides": [
+    "buy",
+    "sell"
+   ],
+   "maker_rows_minus_pairs": 0
+  },
+  "2026-01-02": {
+   "rows": 804192,
+   "taker_rows": 402096,
+   "twap_rows": 45032,
+   "liq_rows": 2225,
+   "addresses": 12342,
+   "book_rows": 1440,
+   "sides": [
+    "buy",
+    "sell"
+   ],
+   "maker_rows_minus_pairs": 0
+  },
+  "2026-01-03": {
+   "rows": 345198,
+   "taker_rows": 172599,
+   "twap_rows": 33312,
+   "liq_rows": 126,
+   "addresses": 9070,
+   "book_rows": 1440,
+   "sides": [
+    "buy",
+    "sell"
+   ],
+   "maker_rows_minus_pairs": 0
+  },
+  "2026-01-04": {
+   "rows": 441252,
+   "taker_rows": 220626,
+   "twap_rows": 44479,
+   "liq_rows": 1340,
+   "addresses": 11442,
+   "book_rows": 1440,
+   "sides": [
+    "buy",
+    "sell"
+   ],
+   "maker_rows_minus_pairs": 0
+  },
+  "2026-01-05": {
+   "rows": 944184,
+   "taker_rows": 472092,
+   "twap_rows": 65864,
+   "liq_rows": 2840,
+   "addresses": 15715,
+   "book_rows": 1440,
+   "sides": [
+    "buy",
+    "sell"
+   ],
+   "maker_rows_minus_pairs": 0
+  },
+  "2026-01-06": {
+   "rows": 865010,
+   "taker_rows": 432505,
+   "twap_rows": 54065,
+   "liq_rows": 3955,
+   "addresses": 14816,
+   "book_rows": 1440,
+   "sides": [
+    "buy",
+    "sell"
+   ],
+   "maker_rows_minus_pairs": 0
+  },
+  "2026-01-07": {
+   "rows": 759180,
+   "taker_rows": 379590,
+   "twap_rows": 43971,
+   "liq_rows": 1946,
+   "addresses": 12874,
+   "book_rows": 1440,
+   "sides": [
+    "buy",
+    "sell"
+   ],
+   "maker_rows_minus_pairs": 0
+  },
+  "2026-01-08": {
+   "rows": 867406,
+   "taker_rows": 433703,
+   "twap_rows": 43391,
+   "liq_rows": 3688,
+   "addresses": 14415,
+   "book_rows": 1440,
+   "sides": [
+    "buy",
+    "sell"
+   ],
+   "maker_rows_minus_pairs": 0
+  },
+  "2026-01-09": {
+   "rows": 684926,
+   "taker_rows": 342463,
+   "twap_rows": 33106,
+   "liq_rows": 1958,
+   "addresses": 11124,
+   "book_rows": 1440,
+   "sides": [
+    "buy",
+    "sell"
+   ],
+   "maker_rows_minus_pairs": 0
+  },
+  "2026-01-10": {
+   "rows": 135532,
+   "taker_rows": 67766,
+   "twap_rows": 13199,
+   "liq_rows": 33,
+   "addresses": 6260,
+   "book_rows": 1440,
+   "sides": [
+    "buy",
+    "sell"
+   ],
+   "maker_rows_minus_pairs": 0
+  },
+  "2026-01-11": {
+   "rows": 246606,
+   "taker_rows": 123303,
+   "twap_rows": 20740,
+   "liq_rows": 12,
+   "addresses": 7105,
+   "book_rows": 1440,
+   "sides": [
+    "buy",
+    "sell"
+   ],
+   "maker_rows_minus_pairs": 0
+  },
+  "2026-01-12": {
+   "rows": 630876,
+   "taker_rows": 315438,
+   "twap_rows": 33305,
+   "liq_rows": 1815,
+   "addresses": 12348,
+   "book_rows": 1440,
+   "sides": [
+    "buy",
+    "sell"
+   ],
+   "maker_rows_minus_pairs": 0
+  },
+  "2026-01-13": {
+   "rows": 912496,
+   "taker_rows": 456248,
+   "twap_rows": 58957,
+   "liq_rows": 3851,
+   "addresses": 16139,
+   "book_rows": 1440,
+   "sides": [
+    "buy",
+    "sell"
+   ],
+   "maker_rows_minus_pairs": 0
+  },
+  "2026-01-14": {
+   "rows": 1148624,
+   "taker_rows": 574312,
+   "twap_rows": 97181,
+   "liq_rows": 2574,
+   "addresses": 16541,
+   "book_rows": 1440,
+   "sides": [
+    "buy",
+    "sell"
+   ],
+   "maker_rows_minus_pairs": 0
+  },
+  "2026-01-15": {
+   "rows": 982742,
+   "taker_rows": 491371,
+   "twap_rows": 83094,
+   "liq_rows": 2989,
+   "addresses": 14117,
+   "book_rows": 1440,
+   "sides": [
+    "buy",
+    "sell"
+   ],
+   "maker_rows_minus_pairs": 0
+  },
+  "2026-01-16": {
+   "rows": 750138,
+   "taker_rows": 375069,
+   "twap_rows": 57614,
+   "liq_rows": 1557,
+   "addresses": 12082,
+   "book_rows": 1440,
+   "sides": [
+    "buy",
+    "sell"
+   ],
+   "maker_rows_minus_pairs": 0
+  },
+  "2026-01-17": {
+   "rows": 317200,
+   "taker_rows": 158600,
+   "twap_rows": 39200,
+   "liq_rows": 1,
+   "addresses": 7132,
+   "book_rows": 1439,
+   "sides": [
+    "buy",
+    "sell"
+   ],
+   "maker_rows_minus_pairs": 0
+  },
+  "2026-01-18": {
+   "rows": 375600,
+   "taker_rows": 187800,
+   "twap_rows": 35682,
+   "liq_rows": 2210,
+   "addresses": 9617,
+   "book_rows": 1440,
+   "sides": [
+    "buy",
+    "sell"
+   ],
+   "maker_rows_minus_pairs": 0
+  },
+  "2026-01-19": {
+   "rows": 784714,
+   "taker_rows": 392357,
+   "twap_rows": 52169,
+   "liq_rows": 3462,
+   "addresses": 14626,
+   "book_rows": 1440,
+   "sides": [
+    "buy",
+    "sell"
+   ],
+   "maker_rows_minus_pairs": 0
+  },
+  "2026-01-20": {
+   "rows": 1235432,
+   "taker_rows": 617716,
+   "twap_rows": 70080,
+   "liq_rows": 9470,
+   "addresses": 18393,
+   "book_rows": 1440,
+   "sides": [
+    "buy",
+    "sell"
+   ],
+   "maker_rows_minus_pairs": 0
+  },
+  "2026-01-21": {
+   "rows": 1190780,
+   "taker_rows": 595390,
+   "twap_rows": 67499,
+   "liq_rows": 6224,
+   "addresses": 15761,
+   "book_rows": 1440,
+   "sides": [
+    "buy",
+    "sell"
+   ],
+   "maker_rows_minus_pairs": 0
+  },
+  "2026-01-22": {
+   "rows": 907280,
+   "taker_rows": 453640,
+   "twap_rows": 33771,
+   "liq_rows": 1332,
+   "addresses": 11823,
+   "book_rows": 1440,
+   "sides": [
+    "buy",
+    "sell"
+   ],
+   "maker_rows_minus_pairs": 0
+  },
+  "2026-01-23": {
+   "rows": 844826,
+   "taker_rows": 422413,
+   "twap_rows": 43108,
+   "liq_rows": 2745,
+   "addresses": 11466,
+   "book_rows": 1440,
+   "sides": [
+    "buy",
+    "sell"
+   ],
+   "maker_rows_minus_pairs": 0
+  },
+  "2026-01-24": {
+   "rows": 214342,
+   "taker_rows": 107171,
+   "twap_rows": 27861,
+   "liq_rows": 11,
+   "addresses": 6075,
+   "book_rows": 1440,
+   "sides": [
+    "buy",
+    "sell"
+   ],
+   "maker_rows_minus_pairs": 0
+  },
+  "2026-01-25": {
+   "rows": 742262,
+   "taker_rows": 371131,
+   "twap_rows": 44648,
+   "liq_rows": 5635,
+   "addresses": 14403,
+   "book_rows": 1440,
+   "sides": [
+    "buy",
+    "sell"
+   ],
+   "maker_rows_minus_pairs": 0
+  },
+  "2026-01-26": {
+   "rows": 775478,
+   "taker_rows": 387739,
+   "twap_rows": 53317,
+   "liq_rows": 2125,
+   "addresses": 12228,
+   "book_rows": 1440,
+   "sides": [
+    "buy",
+    "sell"
+   ],
+   "maker_rows_minus_pairs": 0
+  },
+  "2026-01-27": {
+   "rows": 708996,
+   "taker_rows": 354498,
+   "twap_rows": 50800,
+   "liq_rows": 2564,
+   "addresses": 11123,
+   "book_rows": 1440,
+   "sides": [
+    "buy",
+    "sell"
+   ],
+   "maker_rows_minus_pairs": 0
+  },
+  "2026-01-28": {
+   "rows": 777236,
+   "taker_rows": 388618,
+   "twap_rows": 60397,
+   "liq_rows": 1454,
+   "addresses": 12130,
+   "book_rows": 1440,
+   "sides": [
+    "buy",
+    "sell"
+   ],
+   "maker_rows_minus_pairs": 0
+  },
+  "2026-01-29": {
+   "rows": 1300340,
+   "taker_rows": 650170,
+   "twap_rows": 70900,
+   "liq_rows": 9997,
+   "addresses": 19789,
+   "book_rows": 1440,
+   "sides": [
+    "buy",
+    "sell"
+   ],
+   "maker_rows_minus_pairs": 0
+  },
+  "2026-01-30": {
+   "rows": 1509538,
+   "taker_rows": 754769,
+   "twap_rows": 96555,
+   "liq_rows": 8954,
+   "addresses": 18001,
+   "book_rows": 1440,
+   "sides": [
+    "buy",
+    "sell"
+   ],
+   "maker_rows_minus_pairs": 0
+  },
+  "2026-01-31": {
+   "rows": 1650608,
+   "taker_rows": 825304,
+   "twap_rows": 90980,
+   "liq_rows": 16246,
+   "addresses": 20701,
+   "book_rows": 1440,
+   "sides": [
+    "buy",
+    "sell"
+   ],
+   "maker_rows_minus_pairs": 0
+  },
+  "2026-02-01": {
+   "rows": 1475760,
+   "taker_rows": 737880,
+   "twap_rows": 81068,
+   "liq_rows": 5912,
+   "addresses": 14264,
+   "book_rows": 1440,
+   "sides": [
+    "buy",
+    "sell"
+   ],
+   "maker_rows_minus_pairs": 0
+  },
+  "2026-02-02": {
+   "rows": 1554684,
+   "taker_rows": 777342,
+   "twap_rows": 88857,
+   "liq_rows": 5990,
+   "addresses": 16856,
+   "book_rows": 1440,
+   "sides": [
+    "buy",
+    "sell"
+   ],
+   "maker_rows_minus_pairs": 0
+  },
+  "2026-02-03": {
+   "rows": 1454804,
+   "taker_rows": 727402,
+   "twap_rows": 67351,
+   "liq_rows": 7199,
+   "addresses": 18406,
+   "book_rows": 1440,
+   "sides": [
+    "buy",
+    "sell"
+   ],
+   "maker_rows_minus_pairs": 0
+  },
+  "2026-02-04": {
+   "rows": 1294288,
+   "taker_rows": 647144,
+   "twap_rows": 71610,
+   "liq_rows": 6414,
+   "addresses": 17358,
+   "book_rows": 1440,
+   "sides": [
+    "buy",
+    "sell"
+   ],
+   "maker_rows_minus_pairs": 0
+  },
+  "2026-02-05": {
+   "rows": 2436954,
+   "taker_rows": 1218477,
+   "twap_rows": 117143,
+   "liq_rows": 26733,
+   "addresses": 28516,
+   "book_rows": 1440,
+   "sides": [
+    "buy",
+    "sell"
+   ],
+   "maker_rows_minus_pairs": 0
+  },
+  "2026-02-06": {
+   "rows": 1854084,
+   "taker_rows": 927042,
+   "twap_rows": 103863,
+   "liq_rows": 18684,
+   "addresses": 25735,
+   "book_rows": 1440,
+   "sides": [
+    "buy",
+    "sell"
+   ],
+   "maker_rows_minus_pairs": 0
+  },
+  "2026-02-07": {
+   "rows": 895108,
+   "taker_rows": 447554,
+   "twap_rows": 58353,
+   "liq_rows": 4092,
+   "addresses": 15461,
+   "book_rows": 1440,
+   "sides": [
+    "buy",
+    "sell"
+   ],
+   "maker_rows_minus_pairs": 0
+  },
+  "2026-02-08": {
+   "rows": 697612,
+   "taker_rows": 348806,
+   "twap_rows": 50831,
+   "liq_rows": 5478,
+   "addresses": 14944,
+   "book_rows": 1440,
+   "sides": [
+    "buy",
+    "sell"
+   ],
+   "maker_rows_minus_pairs": 0
+  },
+  "2026-02-09": {
+   "rows": 822640,
+   "taker_rows": 411320,
+   "twap_rows": 43298,
+   "liq_rows": 3920,
+   "addresses": 15256,
+   "book_rows": 1440,
+   "sides": [
+    "buy",
+    "sell"
+   ],
+   "maker_rows_minus_pairs": 0
+  },
+  "2026-02-10": {
+   "rows": 775254,
+   "taker_rows": 387627,
+   "twap_rows": 46611,
+   "liq_rows": 2566,
+   "addresses": 14071,
+   "book_rows": 1440,
+   "sides": [
+    "buy",
+    "sell"
+   ],
+   "maker_rows_minus_pairs": 0
+  },
+  "2026-02-11": {
+   "rows": 953186,
+   "taker_rows": 476593,
+   "twap_rows": 55729,
+   "liq_rows": 5876,
+   "addresses": 16750,
+   "book_rows": 1440,
+   "sides": [
+    "buy",
+    "sell"
+   ],
+   "maker_rows_minus_pairs": 0
+  },
+  "2026-02-12": {
+   "rows": 951018,
+   "taker_rows": 475509,
+   "twap_rows": 68440,
+   "liq_rows": 3076,
+   "addresses": 14763,
+   "book_rows": 1440,
+   "sides": [
+    "buy",
+    "sell"
+   ],
+   "maker_rows_minus_pairs": 0
+  },
+  "2026-02-13": {
+   "rows": 839502,
+   "taker_rows": 419751,
+   "twap_rows": 48529,
+   "liq_rows": 2901,
+   "addresses": 14418,
+   "book_rows": 1440,
+   "sides": [
+    "buy",
+    "sell"
+   ],
+   "maker_rows_minus_pairs": 0
+  },
+  "2026-02-14": {
+   "rows": 514852,
+   "taker_rows": 257426,
+   "twap_rows": 41168,
+   "liq_rows": 2059,
+   "addresses": 12757,
+   "book_rows": 1440,
+   "sides": [
+    "buy",
+    "sell"
+   ],
+   "maker_rows_minus_pairs": 0
+  },
+  "2026-02-15": {
+   "rows": 621010,
+   "taker_rows": 310505,
+   "twap_rows": 44323,
+   "liq_rows": 2315,
+   "addresses": 13507,
+   "book_rows": 1440,
+   "sides": [
+    "buy",
+    "sell"
+   ],
+   "maker_rows_minus_pairs": 0
+  },
+  "2026-02-16": {
+   "rows": 575342,
+   "taker_rows": 287671,
+   "twap_rows": 33310,
+   "liq_rows": 3016,
+   "addresses": 12616,
+   "book_rows": 1440,
+   "sides": [
+    "buy",
+    "sell"
+   ],
+   "maker_rows_minus_pairs": 0
+  },
+  "2026-02-17": {
+   "rows": 652042,
+   "taker_rows": 326021,
+   "twap_rows": 44121,
+   "liq_rows": 2127,
+   "addresses": 12529,
+   "book_rows": 1440,
+   "sides": [
+    "buy",
+    "sell"
+   ],
+   "maker_rows_minus_pairs": 0
+  },
+  "2026-02-18": {
+   "rows": 697862,
+   "taker_rows": 348931,
+   "twap_rows": 53722,
+   "liq_rows": 2771,
+   "addresses": 13228,
+   "book_rows": 1440,
+   "sides": [
+    "buy",
+    "sell"
+   ],
+   "maker_rows_minus_pairs": 0
+  },
+  "2026-02-19": {
+   "rows": 858256,
+   "taker_rows": 429128,
+   "twap_rows": 64833,
+   "liq_rows": 1537,
+   "addresses": 13428,
+   "book_rows": 1440,
+   "sides": [
+    "buy",
+    "sell"
+   ],
+   "maker_rows_minus_pairs": 0
+  },
+  "2026-02-20": {
+   "rows": 1097088,
+   "taker_rows": 548544,
+   "twap_rows": 64195,
+   "liq_rows": 2536,
+   "addresses": 13845,
+   "book_rows": 1440,
+   "sides": [
+    "buy",
+    "sell"
+   ],
+   "maker_rows_minus_pairs": 0
+  },
+  "2026-02-21": {
+   "rows": 512254,
+   "taker_rows": 256127,
+   "twap_rows": 41232,
+   "liq_rows": 454,
+   "addresses": 10956,
+   "book_rows": 1440,
+   "sides": [
+    "buy",
+    "sell"
+   ],
+   "maker_rows_minus_pairs": 0
+  },
+  "2026-02-22": {
+   "rows": 432466,
+   "taker_rows": 216233,
+   "twap_rows": 39028,
+   "liq_rows": 737,
+   "addresses": 10177,
+   "book_rows": 1440,
+   "sides": [
+    "buy",
+    "sell"
+   ],
+   "maker_rows_minus_pairs": 0
+  },
+  "2026-02-23": {
+   "rows": 1196514,
+   "taker_rows": 598257,
+   "twap_rows": 61677,
+   "liq_rows": 6972,
+   "addresses": 18864,
+   "book_rows": 1440,
+   "sides": [
+    "buy",
+    "sell"
+   ],
+   "maker_rows_minus_pairs": 0
+  },
+  "2026-02-24": {
+   "rows": 1175056,
+   "taker_rows": 587528,
+   "twap_rows": 66648,
+   "liq_rows": 4036,
+   "addresses": 16557,
+   "book_rows": 1440,
+   "sides": [
+    "buy",
+    "sell"
+   ],
+   "maker_rows_minus_pairs": 0
+  },
+  "2026-02-25": {
+   "rows": 1371646,
+   "taker_rows": 685823,
+   "twap_rows": 90112,
+   "liq_rows": 7305,
+   "addresses": 18150,
+   "book_rows": 1440,
+   "sides": [
+    "buy",
+    "sell"
+   ],
+   "maker_rows_minus_pairs": 0
+  },
+  "2026-02-26": {
+   "rows": 1012066,
+   "taker_rows": 506033,
+   "twap_rows": 52093,
+   "liq_rows": 1664,
+   "addresses": 14048,
+   "book_rows": 1440,
+   "sides": [
+    "buy",
+    "sell"
+   ],
+   "maker_rows_minus_pairs": 0
+  },
+  "2026-02-27": {
+   "rows": 934810,
+   "taker_rows": 467405,
+   "twap_rows": 54081,
+   "liq_rows": 2984,
+   "addresses": 14171,
+   "book_rows": 1440,
+   "sides": [
+    "buy",
+    "sell"
+   ],
+   "maker_rows_minus_pairs": 0
+  },
+  "2026-02-28": {
+   "rows": 1166250,
+   "taker_rows": 583125,
+   "twap_rows": 66923,
+   "liq_rows": 6325,
+   "addresses": 17167,
+   "book_rows": 1440,
+   "sides": [
+    "buy",
+    "sell"
+   ],
+   "maker_rows_minus_pairs": 0
+  },
+  "2026-03-01": {
+   "rows": 1083114,
+   "taker_rows": 541557,
+   "twap_rows": 87631,
+   "liq_rows": 5511,
+   "addresses": 14031,
+   "book_rows": 1440,
+   "sides": [
+    "buy",
+    "sell"
+   ],
+   "maker_rows_minus_pairs": 0
+  },
+  "2026-03-02": {
+   "rows": 1351056,
+   "taker_rows": 675528,
+   "twap_rows": 82729,
+   "liq_rows": 4790,
+   "addresses": 16546,
+   "book_rows": 1440,
+   "sides": [
+    "buy",
+    "sell"
+   ],
+   "maker_rows_minus_pairs": 0
+  },
+  "2026-03-03": {
+   "rows": 1361104,
+   "taker_rows": 680552,
+   "twap_rows": 79649,
+   "liq_rows": 3394,
+   "addresses": 15763,
+   "book_rows": 1440,
+   "sides": [
+    "buy",
+    "sell"
+   ],
+   "maker_rows_minus_pairs": 0
+  },
+  "2026-03-04": {
+   "rows": 1665104,
+   "taker_rows": 832552,
+   "twap_rows": 85728,
+   "liq_rows": 8632,
+   "addresses": 21713,
+   "book_rows": 1440,
+   "sides": [
+    "buy",
+    "sell"
+   ],
+   "maker_rows_minus_pairs": 0
+  },
+  "2026-03-05": {
+   "rows": 1234346,
+   "taker_rows": 617173,
+   "twap_rows": 85494,
+   "liq_rows": 2349,
+   "addresses": 16489,
+   "book_rows": 1440,
+   "sides": [
+    "buy",
+    "sell"
+   ],
+   "maker_rows_minus_pairs": 0
+  },
+  "2026-03-06": {
+   "rows": 1239918,
+   "taker_rows": 619959,
+   "twap_rows": 67525,
+   "liq_rows": 4341,
+   "addresses": 16639,
+   "book_rows": 1440,
+   "sides": [
+    "buy",
+    "sell"
+   ],
+   "maker_rows_minus_pairs": 0
+  },
+  "2026-03-07": {
+   "rows": 590404,
+   "taker_rows": 295202,
+   "twap_rows": 45683,
+   "liq_rows": 1692,
+   "addresses": 12073,
+   "book_rows": 1440,
+   "sides": [
+    "buy",
+    "sell"
+   ],
+   "maker_rows_minus_pairs": 0
+  },
+  "2026-03-08": {
+   "rows": 966224,
+   "taker_rows": 483112,
+   "twap_rows": 54824,
+   "liq_rows": 5869,
+   "addresses": 14288,
+   "book_rows": 1440,
+   "sides": [
+    "buy",
+    "sell"
+   ],
+   "maker_rows_minus_pairs": 0
+  },
+  "2026-03-09": {
+   "rows": 1325306,
+   "taker_rows": 662653,
+   "twap_rows": 65533,
+   "liq_rows": 3784,
+   "addresses": 17481,
+   "book_rows": 1440,
+   "sides": [
+    "buy",
+    "sell"
+   ],
+   "maker_rows_minus_pairs": 0
+  },
+  "2026-03-10": {
+   "rows": 1288678,
+   "taker_rows": 644339,
+   "twap_rows": 66506,
+   "liq_rows": 4375,
+   "addresses": 20332,
+   "book_rows": 1440,
+   "sides": [
+    "buy",
+    "sell"
+   ],
+   "maker_rows_minus_pairs": 0
+  },
+  "2026-03-11": {
+   "rows": 951398,
+   "taker_rows": 475699,
+   "twap_rows": 48977,
+   "liq_rows": 1992,
+   "addresses": 17320,
+   "book_rows": 1440,
+   "sides": [
+    "buy",
+    "sell"
+   ],
+   "maker_rows_minus_pairs": 0
+  },
+  "2026-03-12": {
+   "rows": 1157388,
+   "taker_rows": 578694,
+   "twap_rows": 64857,
+   "liq_rows": 1860,
+   "addresses": 16519,
+   "book_rows": 1440,
+   "sides": [
+    "buy",
+    "sell"
+   ],
+   "maker_rows_minus_pairs": 0
+  },
+  "2026-03-13": {
+   "rows": 1451956,
+   "taker_rows": 725978,
+   "twap_rows": 89678,
+   "liq_rows": 6556,
+   "addresses": 22603,
+   "book_rows": 1440,
+   "sides": [
+    "buy",
+    "sell"
+   ],
+   "maker_rows_minus_pairs": 0
+  },
+  "2026-03-14": {
+   "rows": 534838,
+   "taker_rows": 267419,
+   "twap_rows": 49670,
+   "liq_rows": 300,
+   "addresses": 10829,
+   "book_rows": 1440,
+   "sides": [
+    "buy",
+    "sell"
+   ],
+   "maker_rows_minus_pairs": 0
+  },
+  "2026-03-15": {
+   "rows": 753640,
+   "taker_rows": 376820,
+   "twap_rows": 35587,
+   "liq_rows": 1924,
+   "addresses": 14194,
+   "book_rows": 1440,
+   "sides": [
+    "buy",
+    "sell"
+   ],
+   "maker_rows_minus_pairs": 0
+  },
+  "2026-03-16": {
+   "rows": 1366912,
+   "taker_rows": 683456,
+   "twap_rows": 63337,
+   "liq_rows": 5201,
+   "addresses": 19628,
+   "book_rows": 1440,
+   "sides": [
+    "buy",
+    "sell"
+   ],
+   "maker_rows_minus_pairs": 0
+  },
+  "2026-03-17": {
+   "rows": 1244980,
+   "taker_rows": 622490,
+   "twap_rows": 64304,
+   "liq_rows": 4021,
+   "addresses": 17251,
+   "book_rows": 1440,
+   "sides": [
+    "buy",
+    "sell"
+   ],
+   "maker_rows_minus_pairs": 0
+  },
+  "2026-03-18": {
+   "rows": 1107906,
+   "taker_rows": 553953,
+   "twap_rows": 59666,
+   "liq_rows": 5659,
+   "addresses": 17885,
+   "book_rows": 1440,
+   "sides": [
+    "buy",
+    "sell"
+   ],
+   "maker_rows_minus_pairs": 0
+  },
+  "2026-03-19": {
+   "rows": 1308644,
+   "taker_rows": 654322,
+   "twap_rows": 75469,
+   "liq_rows": 4621,
+   "addresses": 20033,
+   "book_rows": 1440,
+   "sides": [
+    "buy",
+    "sell"
+   ],
+   "maker_rows_minus_pairs": 0
+  },
+  "2026-03-20": {
+   "rows": 1202256,
+   "taker_rows": 601128,
+   "twap_rows": 54038,
+   "liq_rows": 1980,
+   "addresses": 13510,
+   "book_rows": 1440,
+   "sides": [
+    "buy",
+    "sell"
+   ],
+   "maker_rows_minus_pairs": 0
+  },
+  "2026-03-21": {
+   "rows": 466900,
+   "taker_rows": 233450,
+   "twap_rows": 30980,
+   "liq_rows": 2128,
+   "addresses": 10971,
+   "book_rows": 1440,
+   "sides": [
+    "buy",
+    "sell"
+   ],
+   "maker_rows_minus_pairs": 0
+  },
+  "2026-03-22": {
+   "rows": 870886,
+   "taker_rows": 435443,
+   "twap_rows": 45599,
+   "liq_rows": 2925,
+   "addresses": 15184,
+   "book_rows": 1440,
+   "sides": [
+    "buy",
+    "sell"
+   ],
+   "maker_rows_minus_pairs": 0
+  },
+  "2026-03-23": {
+   "rows": 1570290,
+   "taker_rows": 785145,
+   "twap_rows": 71019,
+   "liq_rows": 4940,
+   "addresses": 18571,
+   "book_rows": 1440,
+   "sides": [
+    "buy",
+    "sell"
+   ],
+   "maker_rows_minus_pairs": 0
+  },
+  "2026-03-24": {
+   "rows": 1223916,
+   "taker_rows": 611958,
+   "twap_rows": 66523,
+   "liq_rows": 2489,
+   "addresses": 15569,
+   "book_rows": 1440,
+   "sides": [
+    "buy",
+    "sell"
+   ],
+   "maker_rows_minus_pairs": 0
+  },
+  "2026-03-25": {
+   "rows": 1082292,
+   "taker_rows": 541146,
+   "twap_rows": 40638,
+   "liq_rows": 1265,
+   "addresses": 14165,
+   "book_rows": 1440,
+   "sides": [
+    "buy",
+    "sell"
+   ],
+   "maker_rows_minus_pairs": 0
+  },
+  "2026-03-26": {
+   "rows": 1067874,
+   "taker_rows": 533937,
+   "twap_rows": 60478,
+   "liq_rows": 3159,
+   "addresses": 16278,
+   "book_rows": 1440,
+   "sides": [
+    "buy",
+    "sell"
+   ],
+   "maker_rows_minus_pairs": 0
+  },
+  "2026-03-27": {
+   "rows": 1083802,
+   "taker_rows": 541901,
+   "twap_rows": 49448,
+   "liq_rows": 5445,
+   "addresses": 18947,
+   "book_rows": 1440,
+   "sides": [
+    "buy",
+    "sell"
+   ],
+   "maker_rows_minus_pairs": 0
+  },
+  "2026-03-28": {
+   "rows": 581534,
+   "taker_rows": 290767,
+   "twap_rows": 41588,
+   "liq_rows": 490,
+   "addresses": 12319,
+   "book_rows": 1440,
+   "sides": [
+    "buy",
+    "sell"
+   ],
+   "maker_rows_minus_pairs": 0
+  },
+  "2026-03-29": {
+   "rows": 766922,
+   "taker_rows": 383461,
+   "twap_rows": 34610,
+   "liq_rows": 3625,
+   "addresses": 13041,
+   "book_rows": 1440,
+   "sides": [
+    "buy",
+    "sell"
+   ],
+   "maker_rows_minus_pairs": 0
+  },
+  "2026-03-30": {
+   "rows": 1179858,
+   "taker_rows": 589929,
+   "twap_rows": 59281,
+   "liq_rows": 2513,
+   "addresses": 15768,
+   "book_rows": 1440,
+   "sides": [
+    "buy",
+    "sell"
+   ],
+   "maker_rows_minus_pairs": 0
+  },
+  "2026-03-31": {
+   "rows": 1496744,
+   "taker_rows": 748372,
+   "twap_rows": 58842,
+   "liq_rows": 4759,
+   "addresses": 15432,
+   "book_rows": 1440,
+   "sides": [
+    "buy",
+    "sell"
+   ],
+   "maker_rows_minus_pairs": 0
+  }
+ },
+ "column_differences": {},
+ "checks": {
+  "files": true,
+  "columns_and_types": true,
+  "fills_every_day": true,
+  "twap_labels_every_day": true,
+  "books_every_day": true,
+  "sides_are_buy_and_sell": true,
+  "every_maker_row_has_one_taker_row": true,
+  "liquidation_labels_in_window": true
+ },
+ "days_below_1430_book_snapshots": {
+  "2025-12-15": 1376
+ }
+}

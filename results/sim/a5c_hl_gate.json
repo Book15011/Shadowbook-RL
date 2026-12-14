@@ -1,0 +1,61 @@
+{
+ "definition": "A5-C, Hyperliquid: the reserved-window test of 5.37 with the choices of Amendment 7.\nPrimary: lambda = sum w x y / sum w x^2 under estimand (iii), with the reported 95% CI (outermost bounds of the two-way\nCV3 jackknife t-interval and the WCR intervals on days and on account clusters, B = 9,999), exactly as p3_holdout.py\n(same functions, same seed, same order of random draws; `infer` is its code).\nThe test passes iff (C1) the blind gate passes (at least 30 effective clusters and 100 masters; membership and weights\nonly), AND lambda is reliable (5.33 C1), AND U < (1 + K_R1) / 2 = 0.68188. If the gate or reliability fails, the test\ncounts as not passed and lambda is an estimate only.\nReported beside it, with no effect on the verdict: U against (1 + K_RAW) / 2 (the 0.429 sensitivity); the master-day\nweighting (5.37); one-day / multi-day masters and lambda by month (5.36, 5.37); lambda per stratum and the residual\nbias of k E2 per stratum: sum w (y - k x) / sum w in bp, two-way CV3 jackknife CI, for k = K_R1, K_RAW and 1 (5.37:\ntaker share, drift tercile, reference cell).\nNot computed: rules R0-R4 and U_ref's level check (made on June-August), the loss tests of 5.33, the decomposition.\nModes:\n  gate      membership and weights only; the realised cost is never read.\n  full      everything. Reserved window: needs a5_common.guard and a written gate file.\n  check_ja  'full' on the June-August table (seen data): must reproduce results/sim/p3_holdout.json (a5_checks.py).",
+ "mode": "gate",
+ "commit": "6faea29aa771763321fea49cea21bdcadf349d9f",
+ "seed": 20261214,
+ "B": 9999,
+ "numpy_version": "2.2.6",
+ "window_scored": [
+  "2025-12-16T00:00:00+00:00",
+  "2026-04-01T00:00:00+00:00"
+ ],
+ "inputs_md5": {
+  "table": "f2fe660861471b4b42198d74951741a9",
+  "benchmark_v2": "98b8c665718b71db0b13756d0faba07e",
+  "a5_hl_confirm.py": "839a90300c78ae210ee8b55d92ccc86f",
+  "a5_common.py": "638d8e3c361a1f912a06ce107997cd8e",
+  "p3_holdout.py": "3f4f7fb054f05fa9551aa81cf37fd872",
+  "p3_amp_transfer.py": "08a6ccd070bdf499e99f0ee5c7fc6a02",
+  "p3_estimand.py": "9e2f4d3b6180fcf11529dd61c947f7dc",
+  "p3_window_check.py": "f4149624a1cb5eea933f55e95391def8",
+  "p3_inst_v2.py": "a1350cb670f9dd57a15f80ee01ad2ca0"
+ },
+ "gate": {
+  "iii": {
+   "n": 7587,
+   "masters": 510,
+   "clusters": 509,
+   "days": 106,
+   "effective_clusters_kish_estimand_weight": 508.00781249999994,
+   "pass": true
+  },
+  "md": {
+   "n": 7587,
+   "masters": 510,
+   "clusters": 509,
+   "days": 106,
+   "effective_clusters_kish_estimand_weight": 83.59385879950798,
+   "pass": true
+  }
+ },
+ "sample": {
+  "keep": 123755,
+  "masters_keep": 7476,
+  "clusters_keep": 6432,
+  "inst_v2_bounds": {
+   "Q_over_VD": [
+    3.162559125386937e-05,
+    0.0007741411465231657
+   ],
+   "participation": [
+    0.007730532202445344,
+    0.4175661744618477
+   ],
+   "duration_s": [
+    60,
+    1800
+   ]
+  }
+ },
+ "secs": 8.2
+}

@@ -1,0 +1,12 @@
+guard ok 6faea29aa771763321fea49cea21bdcadf349d9f
+09:10:41 start p2_extract
+09:10:57 done p2_extract
+09:10:57 start hl_table
+09:17:09 done hl_table
+09:17:09 start hl_gate
+09:17:17 done hl_gate
+09:17:17 start p2_score
+09:18:23 done p2_score
+09:18:23 start hl_full
+09:19:20 done hl_full
+09:19:20 A5C ALL DONE
