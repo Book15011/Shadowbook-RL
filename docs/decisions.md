@@ -783,3 +783,16 @@ Jun–Aug is listed here:
     Bybit and Hyperliquid scripts refuse and create nothing.
 - **A choice made before opening:** prereg 5.13 asks for at least 1,430 book snapshots per day. The frozen June–August pipeline
   only reports this rule. The reserved run does the same; any such day is a logged deviation.
+
+### 2026-12-14 — A5-C scored once: E2 × 0.364 is not confirmed
+
+- **Result:** Bybit V2 passed; the Hyperliquid reserved window did not (upper end 0.695, limit 0.682). Both were required (5.37).
+  `docs/a5c_results.md`.
+- **Consequence, fixed in advance:** the expanded ensemble is kept. No simulator change. E2 × 0.364 is not adopted as the
+  central amplitude.
+- **Run:** one job on 6faea29 (tag `a5c-freeze-v1`), no stop and no rerun. Raw outputs committed (3467dc8) before either was read.
+- **Deviations:** 69.5% of taker volume with a mapped account, below the target of 90% (C3, 5.4). The history day 2025-12-15 has
+  1,376 book snapshots, below 1,430 (5.13); it is not scored.
+- **Not done, on purpose:** no other interval method, no switch to × 0.429, no pooling of windows, no search for the cause.
+- **Both sealed data sets are now used.** They cannot confirm another amplitude.
+- **Waiting for the user's next message** before any other diagnostic. The December 2025 order-level data stay sealed.

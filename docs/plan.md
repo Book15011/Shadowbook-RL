@@ -184,6 +184,7 @@ Rule: explain each strategy's or agent's behaviour before building the next one.
   - Next: A4 (with Pillar 3 part 2 and D1 / D2), unchanged in scope.
 - **The user's decisions after the results (2026-12-11):**
   - E2 × 0.364 is the leading A5 candidate. It is a modelling choice: a burst is not a parent order.
+    **Update 2026-12-14: not confirmed on sealed data (`docs/a5c_results.md`). The expanded ensemble is kept.**
   - The three limitations stay explicit (`docs/p3_holdout_results.md` §10).
   - Observation consistency is a provisional Part B requirement, with D2-T's per-feature report deciding any
     exemption (`docs/a4_addenda.md` O).

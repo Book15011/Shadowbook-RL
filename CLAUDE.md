@@ -10,20 +10,23 @@ Update them at the end of every task.
 
 ## Current phase and next step
 
-- **Phase:** A5-C, the frozen amplitude confirmation (approved 2026-12-14; prereg Amendment 7; `scripts/sim/a5_*.py`,
-  `run_a5c.sh`). The code is frozen at the tag `a5c-freeze-v1`. **Everything else in `docs/a5_protocol.md` is on hold** until
-  the user's next message. The December 2025 order-level data (Zenodo) stay sealed. Background: `docs/a4_results.md` (tables:
-  `docs/a4_tables.md`; raw results: `results/sim/a4_*.json*`, commit 30e14ba, run on 76a4d33).
+- **Phase:** A5-C is done (2026-12-14): **E2 x 0.364 is not confirmed** (`docs/a5c_results.md`; tables: `docs/a5c_tables.md`;
+  prereg Amendment 7; tag `a5c-freeze-v1`; raw: `results/sim/a5c_*`, commit 3467dc8). Bybit V2 passed; the Hyperliquid reserved
+  window missed its limit narrowly (lambda 0.304, upper end 0.695, limit 0.682). The expanded ensemble is kept; no simulator change.
+  - **Next step: wait for the user's next message** (a broader direction and the missing independent review). M0–M7 and the data
+    options of `docs/a5_protocol.md` are on hold. Start no other diagnostic. The December 2025 order-level data (Zenodo) stay
+    sealed; using them needs separate approval.
+  - Bybit V2 and the reserved Hyperliquid window are now used. They cannot confirm another amplitude.
+- **A4 (done 2026-12-13):** `docs/a4_results.md` (tables: `docs/a4_tables.md`; raw results: `results/sim/a4_*.json*`, commit
+  30e14ba, run on 76a4d33).
   - **Outcome:** Pillar 1 agrees with hftbacktest in the primary comparison. Pillar 2's headline claim is not supported:
     E2 fits large 5-minute flows and over-predicts large bursts about threefold. Pillar 3's path during execution is a
     demonstrated weakness; decay, dispersion and TWAP triggers did not fire. D2: only R4 against CONST3 depends on the
     impact model, so no Part B claim may rest on it.
-  - **Proposed A5 change (one):** E2 x 0.364 through its frozen confirmation (prereg 5.37). Open V2 and `data/hl_btc_confirm/`
-    only after the user has approved the candidate and the reading of the Bybit test (`docs/a4_results.md` §7.3).
-- **History:** the prereg is v0.2 plus Amendments 1 to 6. The user approved F1 and F2 (2026-12-08). Partial history day
+- **History:** the prereg is v0.2 plus Amendments 1 to 7. The user approved F1 and F2 (2026-12-08). Partial history day
   2025-08-21: used (user decision).
 - **Data:** `data/raw_simval_bybit/` (gitignored), 200 V1 / V2 days: ob200 top-20 + depth bands, trades,
-  liquidations. Integrity: `results/sim/a1_integrity.json`. V2 is read only in A5.
+  liquidations. Integrity: `results/sim/a1_integrity.json`. V2 was read once, in A5-C.
 - **Done:** F1 v1.0 (`docs/sim_validation_literature.md`, `results/sim/f1_values.json`; prereg Amendment 3).
 - **Done:** F2 (`results/sim/f2_frozen.json`, md5 9358a015…; prereg Amendment 4). Code: `scripts/sim/p2_extract.py`,
   `p2_models.py`, `f2_freeze.py` (reused at A4).
@@ -42,17 +45,17 @@ Update them at the end of every task.
   `docs/p3_holdout_results.md`, `results/sim/p3_holdout.json`; code `scripts/sim/p3_holdout_table.py` (frozen
   inputs in gitignored `data/hl_meta/p3_holdout_frozen_inputs.json`) and `p3_holdout.py`. Part 2 is in
   `results/sim/a4_p3_part2.json`.
-  The user accepted R1 (2026-12-11): E2 × 0.364 is the leading A5 candidate (a modelling choice). The limitations
+  The user accepted R1 (2026-12-11): E2 × 0.364 was the leading A5 candidate (not confirmed in A5-C). The limitations
   (master-day weighting, pre-start drift, aggregate under-prediction) stay in every conclusion.
   O2 is in `results/sim/a4_d2t_o2.json` (F-70); the identity shuffle (5.22) has not run.
   `docs/a4_addenda.md`: observation consistency (D2-T addition; a provisional Part B requirement) and the
   cross-exchange diagnostics X1–X3 (documented, not run).
-  `data/hl_btc_confirm/` stays sealed until A5.
+  `data/hl_btc_confirm/` was read once, in A5-C.
   Barone & Lillo values (`results/sim/f1_addendum_barone_lillo.json`) and the Tokyo shuffle values
   (`results/sim/tse_shuffle_values.json`) stay unread by the main session until their freeze / diagnostic.
   Metadata pull: `scripts/sim/hl_meta_pull.py` -> `data/hl_meta/` (complete). The final power analysis picked
-  Option A, so HL BTC 2025-12-15..2026-03-31 is downloaded to `data/hl_btc_confirm/` (107 days, complete; A5
-  confirmation only; unread).
+  Option A, so HL BTC 2025-12-15..2026-03-31 is downloaded to `data/hl_btc_confirm/` (107 days, complete; used
+  in A5-C).
 - **E3 has a short-timescale transient only (14%, 60 s half-life) and no slow-decay component.** Pillar 3 tests
   decay at 5–30 min; long-run permanence is bracketed in the simulator ensemble, not validated.
 

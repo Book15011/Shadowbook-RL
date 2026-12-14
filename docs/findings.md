@@ -564,3 +564,19 @@ three times too strong for large bursts (net taker flow in 100 ms).**
 - Hypothesis, not tested: this is why R4 and CONST3 swap places in E3 (`docs/a5_protocol.md`, M3).
 - *Source:* `results/sim/a4_d2.json` (`strategy_stats`, `passive_share`). *Status:* **confirmed** (the shares); the cause of the swap
   is open.
+
+**F-72 · E2 × 0.364 is not confirmed as the central impact amplitude (A5-C, sealed data, scored once).**
+- Bybit V2: no slope weakness in 32 powered burst buckets at 300 s, on both targets (passed). Hyperliquid, 2025-12-16 to
+  2026-03-31: λ = 0.304 [−0.094, 0.695] against a limit of 0.682 (**not passed**). Both were required.
+- The miss is narrow. Two of the three interval methods give 0.680 and 0.678; the frozen rule takes the largest. The chance of passing
+  was put at about 1 in 5 to 1 in 2 beforehand, even for a correct candidate.
+- 69.5% of taker volume has a mapped account (target 90%). The effect on λ is unknown.
+- *Source:* `docs/a5c_results.md`, `results/sim/a5c_p2.json.gz`, `results/sim/a5c_hl.json`. *Status:* **confirmed** (the test result).
+
+**F-73 · Two sealed data sets also speak against E2 at full amplitude.**
+- Bybit V2 bursts at 300 s: slope weaknesses in 21 (R-raw) and 20 (R-ctl) of 51 powered buckets, as on V1 (25 and 24 of 49).
+- Hyperliquid reserved window: the interval of λ excludes 1, under the primary estimand and with master-day weighting
+  (0.325 [−0.164, 0.805]).
+- For 5-minute aggregate flow on V2 (R-raw), E2 still fits the largest size bucket (15.15 bp predicted, 14.64 realised) and predicts
+  too much over all sizes (7.34 against 5.76). E2 × 0.364 predicts 5.51 and 2.67.
+- *Source:* as F-72. *Status:* **confirmed**. It says that E2 is too large for bursts and metaorders, not which amplitude is right.
