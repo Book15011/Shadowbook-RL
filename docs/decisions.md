@@ -757,3 +757,29 @@ Jun–Aug is listed here:
 - **Second correction to the A4 report:** E3's predicted retention after 5 minutes is 0.92, not 0.93 (0.93 is the 30-minute value).
 - **Correction to the A4 report:** λ's interval under (iii) is part 1's frozen [−0.22, 0.88]. The report had quoted part 2's
   repetition with another seed, [−0.24, 0.88]. No conclusion changes.
+
+### 2026-12-14 — Track A5-C approved; its code prepared, reviewed and frozen
+
+- **The user approved Track A5-C only**, with choices C1–C7 as recommended, and asked for this order: prepare the scoring code,
+  have it reviewed independently, freeze it, run each test once, report. This approves opening Bybit V2 and the reserved
+  Hyperliquid window for that purpose, after the freeze.
+- **Everything else is on hold:** M0–M7 and the data options. A broader direction and the missing independent review will
+  follow in the user's next message.
+- **The order-level data of December 2025 stay sealed** until A5-C is completed, scored and reported; later use needs separate
+  approval. We read this as the Zenodo data set (Albers et al., `docs/a3_feasibility.md` §2). It was never downloaded.
+- **Amendment 7** of the prereg holds C1–C7, the details fixed before opening, and the results of the known-answer tests.
+- **Design:** no frozen script changes. The new `a5_*.py` files only replace a date window or add a scaled E2. The sealed data can
+  be opened only from the tagged, clean and pushed commit.
+- **Independent review (one reviewer, two passes, seen data only).** No error in either pass rule. The reviewer recomputed the V1
+  burst test and the June–August λ with separate code and got the same values. It also ran the V2 and reserved code paths on
+  seen data with shifted dates, with no difference.
+  - Pass 1 listed ten points, all fixed. The main ones: the Hyperliquid stage would have crashed on a stratum with one account
+    cluster; the Bybit result would have existed before the Hyperliquid files were checked; the structural check was weaker than
+    described; the rules for a stopped run were missing; C2's wording was missing in one combination of results.
+  - Pass 2 confirmed the fixes and asked for two corrections to the text of Amendment 7. They were made, together with four small
+    improvements (names of kept partial outputs, a stricter trade-pairing count, short book days in the report, notes on how
+    to start the job). These last edits were checked by tests, not by a third review pass.
+  - The guard was not tested by the reviewer. We tested it: without the flag, and with the flag but without the tag, the
+    Bybit and Hyperliquid scripts refuse and create nothing.
+- **A choice made before opening:** prereg 5.13 asks for at least 1,430 book snapshots per day. The frozen June–August pipeline
+  only reports this rule. The reserved run does the same; any such day is a logged deviation.

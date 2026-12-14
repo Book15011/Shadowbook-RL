@@ -10,8 +10,9 @@ Update them at the end of every task.
 
 ## Current phase and next step
 
-- **Phase:** A4 is done (2026-12-13). The user approved the post-A4 direction; **the A5 protocol
-  (`docs/a5_protocol.md`, draft) waits for approval, and nothing in it has run.** Background: `docs/a4_results.md` (tables:
+- **Phase:** A5-C, the frozen amplitude confirmation (approved 2026-12-14; prereg Amendment 7; `scripts/sim/a5_*.py`,
+  `run_a5c.sh`). The code is frozen at the tag `a5c-freeze-v1`. **Everything else in `docs/a5_protocol.md` is on hold** until
+  the user's next message. The December 2025 order-level data (Zenodo) stay sealed. Background: `docs/a4_results.md` (tables:
   `docs/a4_tables.md`; raw results: `results/sim/a4_*.json*`, commit 30e14ba, run on 76a4d33).
   - **Outcome:** Pillar 1 agrees with hftbacktest in the primary comparison. Pillar 2's headline claim is not supported:
     E2 fits large 5-minute flows and over-predicts large bursts about threefold. Pillar 3's path during execution is a

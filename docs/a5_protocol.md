@@ -1,6 +1,7 @@
 # A5 research protocol (DRAFT 3 for the user's review)
 
-- **Status:** draft, 2026-12-13. Nothing in it has run. No sealed data was opened to write it.
+- **Status:** §3 (Track A5-C) approved by the user on 2026-12-14 with C1–C7 as recommended (prereg Amendment 7). **Everything else
+  is on hold** until the user's next message. Draft of 2026-12-13.
 - **Basis:** the user's post-A4 direction (2026-12-13), `docs/a4_results.md`, the prereg (Amendments 1–6),
   `docs/a4_addenda.md`, `docs/IMPACT_AUDIT.md`, and the code and result files named below.
 - **Open item: the independent review was not received.** The direction refers to an attached review and draft plan.

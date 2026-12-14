@@ -2798,3 +2798,81 @@ Inputs, all on June–August under (iii) with the reported 95% CI:
   rules stay as sensitivities (each changes one rule), and §11's materiality rule is applied to all of them.
 - The reviewer had run all 316 starts when this was written, to count defects. They reported counts only, and no comparison
   result over the 316 starts had been read on our side (A-19).
+
+### Amendment 7 (2026-12-14): the A5-C confirmation; written and frozen before any sealed file was opened
+- **Approval:** the user approved Track A5-C only, with choices C1–C7 of `docs/a5_protocol.md` §3.2 as recommended
+  (2026-12-14). The user's order: prepare the code, have it reviewed independently, freeze it, run each test once, report.
+- **On hold until the user's next message:** M0–M7, the data options and every other part of the protocol.
+- **Stays sealed:** the order-level data of December 2025 (Zenodo, Albers et al.; `docs/a3_feasibility.md` §2). It was never
+  downloaded, and no A5-C script refers to it. Using it after A5-C needs separate approval. The reserved window's own fills
+  and one-minute books from 15 to 31 December 2025 are a different data set and belong to the frozen test (5.37).
+- **Unchanged:** the candidate (E2 × 0.364), both tests, both limits, estimand (iii), and "both must pass" (5.37).
+
+#### The choices
+
+| | Frozen choice |
+|---|---|
+| C1 | 5.36's blind gate (30 effective clusters, 100 masters) and 5.33 C1's reliability rule apply to the reserved window. The gate runs before any cost is read. If either fails, the Hyperliquid test is **not passed** and λ is an estimate only. This adds a condition that 5.37 does not state; it can only make passing harder |
+| C2 | If E2 × 1 also passes the Bybit test on V2, the candidate may still be adopted, but the report says "the Bybit test was uninformative" wherever the result is quoted |
+| C3 | The frozen account mapping and exclusion lists are kept. The mapped share of taker volume is reported; below 90% it is a logged deviation from 5.4 |
+| C4 | The Bybit test covers every powered P2-B bucket at 300 s, on R-raw and on R-ctl |
+| C5 | 2025-12-15 is history only; scoring starts on 2025-12-16. Nothing after 2026-03-31 is read |
+| C6 | With fewer than 18 powered buckets for the candidate on either target, the Bybit test is reported as uninformative, with C2's wording |
+| C7 | Seeds and resample counts are those of `p2_score.py` and `p3_holdout.py`. If a run fails after opening, only the error is fixed, the fix is reviewed and logged, and both outputs are kept |
+
+#### Details fixed here, before opening
+- **Multiplier and limit:** k_R1 is used unrounded, 0.507809 / 1.396 = 0.36376, as in `p3_holdout.py`. The limit is
+  (1 + k_R1) / 2 = 0.68188. 5.37 prints both rounded (0.364, 0.682). The unrounded limit is the stricter one.
+- **"E2 × 1 also passes" (C2):** no slope weakness for E2 in any powered bucket, on both targets.
+- **Holm step:** A4's primary families (A-7). The broad family is reported beside it.
+- **Bybit scope:** P2-B at 300 s (the test) and P2-A at 1 and 5 minutes (reported, 5.37). The other P2-B horizons, the
+  D1 curves and the block tables are not computed.
+- **Sensitivities cannot change the verdict:** E2 × 0.429 on both tests, and the master-day weighting. A pass is called "robust to
+  window-invariant weighting" only if the master-day U is also below 0.68188 and its own gate and reliability rule pass. The
+  wording rule of 5.37 for H₁ (U below 1) is unchanged.
+- **Hyperliquid scope:** the test; the master-day weighting; one-day and multi-day masters and λ by month (the frozen
+  composition items of 5.36 and 5.37); λ and the residual bias by stratum. Rules R0–R4, the U_ref level check, the loss tests of
+  5.33, the decomposition and the window-length table of 5.37 are not computed.
+- **Residual bias by stratum (5.37):** Σ w (y − k x) / Σ w in bp, with the weights of estimand (iii) and the two-way jackknife
+  interval. Descriptive. A positive value means that the model under-predicts the realised cost.
+- **Structural check:** before the Hyperliquid table is built, a check of labels and counts looks for: 107 fill and book
+  files; every column the code reads, with the type of a seen file; fills, TWAP labels and books on every day; `side` equal to
+  buy or sell; exactly one taker row for every maker row; liquidation labels in the window. If it fails, the run stops before any
+  cost is computed and the user is asked. Going on then needs a dated amendment and a new tag.
+- **Days below 1,430 book snapshots (5.13):** kept and reported, because the frozen June–August pipeline reports this rule and does
+  not apply it. Any such day is a logged deviation from 5.13.
+- **Buckets with power for E2 but not for the candidate** (protocol §3.2): slope and interval, cost error at the median, bias and
+  detectable bias of the candidate are shown, with the label "no power: not a test". They do not enter the verdict.
+- **Order of the job:** all blind stages first (Bybit extraction, Hyperliquid table, Hyperliquid gate), then the two tests.
+- **One job, results unseen:** the raw outputs are committed before either is read. The logs hold no result.
+- **Stopped runs (C7):** a stage that stopped because the machine or the connection failed may be run again on the same commit.
+  After an error in the code, only that error is fixed, the fix is reviewed, and the commit gets the next tag
+  (`a5c-freeze-v2`, …); v1 is never moved. Finished stages are not run again, unless the reviewed fix changes that stage: then it
+  and every later stage that uses its output are run again. First and partial outputs are always kept. Every such event is logged
+  in `docs/decisions.md`. While the job runs, nothing in the worktree may change.
+
+#### Code (`scripts/sim/`)
+
+| File | What it does | What is frozen and unchanged |
+|---|---|---|
+| `a5_common.py` | Constants and the opening guard: a flag, a freeze tag, a clean and pushed `sim-v1` | — |
+| `a5_p2_extract.py` | Allows the 96 V2 days | `a4_p2_extract.py`, `p2_extract.py` |
+| `a5_p2_score.py` | Adds E2 × 0.364 and E2 × 0.429 and reads off the test | `p2_score.py`, `p2_models.py` |
+| `a5_hl_table.py` | Replaces the date window; structural check | `p3_holdout_table.py` |
+| `a5_hl_confirm.py` | Gate, λ, reliability, the test, strata | Functions of `p3_amp_transfer.py`, `p3_estimand.py`, `p3_window_check.py` |
+| `a5_checks.py` | Known-answer tests | — |
+| `a5_report.py`, `run_a5c.sh` | Tables; the single job | — |
+
+#### Known-answer tests on data already seen (2026-12-14, on the frozen files)
+
+| Check | Compared | Differences |
+|---|---|---|
+| Bybit V1 extraction against A4 | 104 days, every array | 0 |
+| Bybit V1 scoring against A4 | 418,658 numbers; the scaled models against E2 (slope / k) | 0 |
+| Hyperliquid April–May table | 51 arrays (the Bybit benchmark flag against `p3_inst_v2.npz`) | 0 |
+| Hyperliquid June–August table | 51 arrays | 0 |
+| June–August λ, interval, strata, composition, master-day | 376 numbers of `p3_holdout.json` | 0 |
+| Structural check on 2026-05-22..08-31 | 102 days | passed |
+
+On V1 the candidate has no slope weakness in 36 powered buckets, on both targets (E2: 25 and 24 in 49). These are checks, not
+tests: V1 and June–August are the data that suggested the candidate.
